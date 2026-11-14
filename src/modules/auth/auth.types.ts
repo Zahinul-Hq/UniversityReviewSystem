@@ -3,6 +3,7 @@ export type SessionUser = {
   username: string;
   universityDepartmentId: string;
   isVerified: boolean;
+  role: string;
 };
 
 export type AuthSession = {

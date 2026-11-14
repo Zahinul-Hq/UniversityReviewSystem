@@ -50,6 +50,41 @@
       "when": 1794120277183,
       "tag": "0006_marvelous_wolfpack",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794170275719,
+      "tag": "0007_primary_email_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794397824618,
+      "tag": "0008_pink_microchip",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794438641969,
+      "tag": "0009_bizarre_butterfly",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794480000000,
+      "tag": "0010_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794598150412,
+      "tag": "0011_review_rating_range",
+      "breakpoints": true
     }
   ]
 }

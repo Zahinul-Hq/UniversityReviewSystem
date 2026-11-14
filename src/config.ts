@@ -30,10 +30,22 @@ type DBConfig = {
   migrationConfig: MigrationConfig;
 };
 
+type EmailConfig = {
+  resendApiKey: string | undefined;
+  resendFromAddress: string | undefined;
+  appBaseUrl: string | undefined;
+};
+
+type AdminConfig = {
+  emails: string[];
+};
+
 export class Config {
   api: APIConfig;
   dbConfig: DBConfig;
   session: SessionConfig;
+  email: EmailConfig;
+  admin: AdminConfig;
 
   constructor() {
     this.api = {
@@ -51,6 +63,23 @@ export class Config {
       secret: envOrThrow("SESSION_SECRET"),
       name: envOrThrow("SESSION_NAME"),
       maxAge: parseInt(envOrThrow("SESSION_MAX_AGE"), 10),
+    };
+
+    this.email = {
+      resendApiKey: process.env.RESEND_API_KEY,
+      resendFromAddress: process.env.RESEND_FROM_ADDRESS,
+      appBaseUrl:
+        process.env.APP_BASE_URL ??
+        (this.api.platform === "prod"
+          ? undefined
+          : `http://localhost:${this.api.port}`),
+    };
+
+    this.admin = {
+      emails: (process.env.ADMIN_EMAILS ?? "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean),
     };
   }
 }

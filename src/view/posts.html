@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Chirpy: Student University Reviews</title>
+    <meta name="description" content="Read and share anonymous student reviews of universities, faculty, academics, and campus life.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Chirpy: Student University Reviews">
+    <meta property="og:description" content="Read and share anonymous student reviews of universities, faculty, academics, and campus life.">
+    <meta property="og:image" content="/app/assets/logo.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="site-kind" content="software">
+    <meta name="page-type" content="software">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/app/assets/logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app/assets/system.css">
+    <link rel="stylesheet" href="/app/assets/motion/motion.css">
+    <link rel="stylesheet" href="/app/assets/layout/layout.css">
+    <link rel="stylesheet" href="/app/styles/theme.css">
+    <link rel="stylesheet" href="/app/styles/posts.css">
+    <script>
+      document.documentElement.classList.add("m-enter");
+      setTimeout(() => document.documentElement.classList.add("m-enter-done"), 700);
+    </script>
+  </head>
+  <body class="posts-body">
+    <header class="app-header">
+      <div class="wrap app-header__inner">
+        <a class="skip-link" href="#posts-main">Skip to content</a>
+        <a class="app-brand" href="/app/posts.html" aria-label="Chirpy home">
+          <img src="/app/assets/logo.png" alt="" width="40" height="40">
+          <span>Chirpy</span>
+        </a>
+        <nav class="app-nav" aria-label="Primary navigation">
+          <a class="app-nav__link app-nav__link--active" href="/app/posts.html" aria-current="page">Reviews</a>
+          <a class="app-nav__link" href="/app/university-reviews.html">
+            <span class="app-nav__full">University ratings</span>
+            <span class="app-nav__short">Ratings</span>
+          </a>
+          <a class="app-nav__link" href="/app/rate-university.html">Rate</a>
+          <a class="app-nav__link" href="/app/">Account</a>
+        </nav>
+        <div class="app-header__user" id="header-user-status"></div>
+      </div>
+    </header>
+
+    <main id="posts-main" class="posts-main">
+      <section class="posts-hero" data-enter aria-labelledby="posts-hero-title">
+        <div class="wrap">
+          <div class="posts-hero__content">
+            <p class="posts-kicker">Chirpy reviews</p>
+            <h1 id="posts-hero-title">Student reviews, organized by university</h1>
+            <p class="posts-lead">Browse anonymous experiences about academics, teaching, campus life, and more.</p>
+          </div>
+          <button class="btn btn--primary posts-hero__action" id="open-composer" type="button" aria-haspopup="dialog" aria-controls="composer-dialog">Write a review</button>
+        </div>
+      </section>
+
+      <section class="posts-section" aria-label="Browse reviews">
+        <div class="wrap grid posts-grid">
+          <div class="posts-feed-column">
+            <div class="filter-card">
+              <div class="filter-card__head">
+                <h2>Filter reviews</h2>
+                <button class="filter-reset-btn" id="filter-reset-btn" type="button">Reset filters</button>
+              </div>
+
+              <div class="field">
+                <label for="filter-university">University</label>
+                <select id="filter-university">
+                  <option value="">All universities</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="filter-sentiment">Sentiment</label>
+                <select id="filter-sentiment">
+                  <option value="">All sentiments</option>
+                  <option value="positive">Positive</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="negative">Negative</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="filter-tag">Topic</label>
+                <select id="filter-tag">
+                  <option value="">All topics</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="filter-sort">Sort by</label>
+                <select id="filter-sort">
+                  <option value="newest">Newest first</option>
+                  <option value="top">Highest voted</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="feed-header" id="feed-header">
+              <h2 id="feed-count-heading">Reviews</h2>
+              <span class="feed-indicator" id="feed-active-filter-text" aria-live="polite"></span>
+            </div>
+
+            <!-- Feed Status / Alert -->
+            <div class="feed-status" id="feed-status" role="status" aria-live="polite"></div>
+
+            <!-- Posts List Container -->
+            <div class="posts-list" id="posts-list" role="feed" aria-labelledby="feed-count-heading" aria-busy="true">
+              <div class="posts-skeleton">
+                <div class="post-card post-card--skeleton"></div>
+                <div class="post-card post-card--skeleton"></div>
+                <div class="post-card post-card--skeleton"></div>
+              </div>
+            </div>
+
+            <!-- Pagination Controls -->
+            <nav class="pagination-bar" id="pagination-bar" aria-label="Review pagination" hidden>
+              <button class="btn btn--secondary btn--sm" id="prev-page-btn" type="button" disabled>Previous</button>
+              <span class="pagination-info" id="pagination-info">Page 1 of 1</span>
+              <button class="btn btn--secondary btn--sm" id="next-page-btn" type="button" disabled>Next</button>
+            </nav>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <dialog class="modal-dialog composer-dialog" id="composer-dialog" aria-labelledby="composer-dialog-title" aria-describedby="composer-dialog-description">
+      <div class="modal-dialog__surface">
+        <div class="modal-dialog__head">
+          <h2 id="composer-dialog-title">Share your review</h2>
+          <button class="modal-dialog__close" id="composer-dialog-close" type="button" aria-label="Close review form">✕</button>
+        </div>
+        <p class="composer-card__hint" id="composer-dialog-description">Your review is anonymous. Your username and email are never shown.</p>
+
+        <div class="composer-unauth" id="composer-unauth">
+          <p>Sign in to write a review from your university or vote on reviews.</p>
+          <a class="btn btn--primary" href="/app/">Sign in to review</a>
+        </div>
+
+        <form class="composer-form" id="composer-form" novalidate hidden>
+          <div class="composer-affiliation" id="composer-affiliation">
+            <span class="composer-affiliation__label">Posting for</span>
+            <strong class="composer-affiliation__name" id="composer-affiliation-text">Loading profile...</strong>
+          </div>
+
+          <div class="field">
+            <label for="post-sentiment">Sentiment</label>
+            <select id="post-sentiment" name="sentiment" required aria-describedby="post-sentiment-error">
+              <option value="positive">Positive experience</option>
+              <option value="neutral">Neutral / Balanced</option>
+              <option value="negative">Negative / Critical</option>
+            </select>
+            <p class="field__error" id="post-sentiment-error" hidden></p>
+          </div>
+
+          <fieldset class="field fieldset-tags">
+            <legend>Topics (select up to 3)</legend>
+            <div class="composer-tags" id="composer-tags-container" role="group" aria-label="Topic tags">
+              <span class="tags-loading">Loading topics...</span>
+            </div>
+            <p class="field__error" id="post-tags-error" hidden></p>
+          </fieldset>
+
+          <div class="field">
+            <div class="field__header">
+              <label for="post-content">Your review</label>
+              <span class="field__counter" id="char-counter">0 / 2000</span>
+            </div>
+            <textarea
+              id="post-content"
+              name="content"
+              rows="5"
+              minlength="10"
+              maxlength="2000"
+              required
+              placeholder="Describe coursework quality, teaching support, facilities, or campus life..."
+              aria-describedby="post-content-error"
+            ></textarea>
+            <p class="field__error" id="post-content-error" hidden></p>
+          </div>
+
+          <button class="btn btn--primary composer-submit" id="composer-submit-btn" type="submit">
+            Publish review
+          </button>
+          <p class="form__status" id="composer-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Report Dialog -->
+    <dialog class="modal-dialog" id="report-dialog" aria-labelledby="report-dialog-title">
+      <div class="modal-dialog__surface">
+        <div class="modal-dialog__head">
+          <h2 id="report-dialog-title">Report review</h2>
+          <button class="modal-dialog__close" id="report-dialog-close" type="button" aria-label="Close dialog">✕</button>
+        </div>
+        <form class="modal-dialog__form" id="report-form" novalidate>
+          <input type="hidden" id="report-post-id" name="postId">
+          <div class="field">
+            <label for="report-reason">Reason</label>
+            <select id="report-reason" name="reason" required>
+              <option value="Inappropriate content">Inappropriate or abusive content</option>
+              <option value="Spam or promotional">Spam or commercial promotion</option>
+              <option value="Harassment or personal attack">Harassment or personal attack</option>
+              <option value="Misinformation or false claims">Misinformation or false claims</option>
+              <option value="Off-topic">Off-topic review</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="report-description">Details (optional)</label>
+            <textarea id="report-description" name="description" rows="3" maxlength="500" placeholder="Provide extra context if helpful..."></textarea>
+          </div>
+          <div class="modal-dialog__actions">
+            <button class="btn btn--secondary" id="report-cancel-btn" type="button">Cancel</button>
+            <button class="btn btn--primary" id="report-submit-btn" type="submit">Submit Report</button>
+          </div>
+          <p class="form__status" id="report-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </dialog>
+
+    <script type="module" src="/app/scripts/posts-page.js"></script>
+  </body>
+</html>

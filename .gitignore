@@ -6,3 +6,16 @@ URS_Context.md
 CLAUDE.md
 .agents/
 skills-lock.json
+.github/
+.taste-skill/
+docs/
+scripts/
+db/queries/admin.queries.ts
+db/queries/posts.queries.ts
+modules/admin
+modules/posts
+modules/skills
+modules/users
+view/.taste-skill/
+view/admin.html
+view/posts.html

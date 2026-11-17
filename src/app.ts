@@ -41,6 +41,7 @@ export function createApp() {
   app.use("/api/reviews", reviewsRouter);
   app.use("/api/scores", scoreSystemRouter);
   app.use("/app", express.static("./src/view"));
+  app.use(express.static("./src/view"));
   app.use(middlewareErrorHandler);
 
   return app;

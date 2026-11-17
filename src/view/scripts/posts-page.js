@@ -81,7 +81,7 @@ function renderAuthenticatedUser(user) {
     <div class="user-badge">
       <span>Signed in as</span>
       <strong>${escapeHtml(user.username)}</strong>
-      ${user.role === "admin" ? `<a class="btn btn--primary btn--sm" href="/app/admin.html">Admin Panel</a>` : ""}
+      ${user.role === "admin" ? `<a class="btn btn--primary btn--sm" href="./admin.html">Admin Panel</a>` : ""}
       <button class="btn btn--secondary btn--sm" id="logout-header-btn" type="button">Log out</button>
     </div>
   `;
@@ -199,7 +199,7 @@ async function updateUniversityScoreBanner(universityId) {
       const uniName = filterUniversity.options[filterUniversity.selectedIndex]?.text || "this university";
       const postsCount = data.totalPostCount || 0;
       feedScoreDesc.textContent = `Blended score for ${uniName} (${data.totalReviewCount} verified reviews, ${postsCount} community posts)`;
-      feedScoreLink.href = `/app/university-reviews.html?universityId=${encodeURIComponent(universityId)}`;
+      feedScoreLink.href = `./university-reviews.html?universityId=${encodeURIComponent(universityId)}`;
     } else {
       feedScoreBanner.hidden = true;
     }
@@ -378,7 +378,7 @@ postsList.addEventListener("click", async (event) => {
 
   if (action === "upvote" || action === "downvote") {
     if (!currentUser) {
-      window.location.href = "/app/";
+      window.location.href = "./index.html";
       return;
     }
 
@@ -437,7 +437,7 @@ postsList.addEventListener("click", async (event) => {
 
   if (action === "report") {
     if (!currentUser) {
-      window.location.href = "/app/";
+      window.location.href = "./index.html";
       return;
     }
     reportPostIdInput.value = postId;

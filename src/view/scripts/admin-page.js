@@ -59,7 +59,7 @@ async function checkAdminAuth() {
     unauthEl.hidden = false;
     workspaceEl.hidden = true;
     userStatusEl.innerHTML = `
-      <a class="btn btn--secondary btn--sm" href="/app/">Sign in</a>
+      <a class="btn btn--secondary btn--sm" href="./index.html">Sign in</a>
     `;
     return false;
   }
@@ -68,7 +68,7 @@ async function checkAdminAuth() {
 async function handleSignOut() {
   try {
     await postJson("/api/auth/logout", {});
-    window.location.href = "/app/";
+    window.location.href = "./index.html";
   } catch (error) {
     showToast(error.message, true);
   }

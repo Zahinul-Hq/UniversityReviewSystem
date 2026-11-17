@@ -261,7 +261,7 @@ logoutButton.addEventListener("click", async () => {
   logoutButton.disabled = true;
   try {
     await postJson("/api/auth/logout", {});
-    window.location.assign("/app/");
+    window.location.assign("./index.html");
   } catch (error) {
     showGate(
       error instanceof Error ? error.message : "Unable to log out.",

@@ -8,20 +8,20 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="Chirpy: Rate your university">
     <meta property="og:description" content="Submit one rating for your university across every active category.">
-    <meta property="og:image" content="/app/assets/logo.png">
+    <meta property="og:image" content="./assets/logo.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="site-kind" content="software">
     <meta name="page-type" content="software">
     <meta name="theme-color" content="#ffffff">
-    <link rel="icon" href="/app/assets/logo.png" type="image/png">
+    <link rel="icon" href="./assets/logo.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/app/assets/system.css">
-    <link rel="stylesheet" href="/app/assets/motion/motion.css">
-    <link rel="stylesheet" href="/app/assets/layout/layout.css">
-    <link rel="stylesheet" href="/app/styles/theme.css">
-    <link rel="stylesheet" href="/app/styles/rate-university.css">
+    <link rel="stylesheet" href="./assets/system.css">
+    <link rel="stylesheet" href="./assets/motion/motion.css">
+    <link rel="stylesheet" href="./assets/layout/layout.css">
+    <link rel="stylesheet" href="./styles/theme.css">
+    <link rel="stylesheet" href="./styles/rate-university.css">
     <script>
       document.documentElement.classList.add("m-enter");
       setTimeout(() => document.documentElement.classList.add("m-enter-done"), 700);
@@ -31,22 +31,22 @@
     <header class="rating-header">
       <div class="wrap rating-header__inner">
         <a class="skip-link" href="#rating-main">Skip to content</a>
-        <a class="rating-brand" href="/app/" aria-label="Chirpy account">
-          <img src="/app/assets/logo.png" alt="" width="40" height="40">
+        <a class="rating-brand" href="./index.html" aria-label="Chirpy account">
+          <img src="./assets/logo.png" alt="" width="40" height="40">
           <span>Chirpy</span>
         </a>
         <nav class="rating-nav" aria-label="Primary navigation">
-          <a class="rating-nav__link" href="/app/posts.html">Reviews</a>
-          <a class="rating-nav__link" href="/app/university-reviews.html">
+          <a class="rating-nav__link" href="./posts.html">Reviews</a>
+          <a class="rating-nav__link" href="./university-reviews.html">
             <span class="rating-nav__full">University ratings</span>
             <span class="rating-nav__short">Ratings</span>
           </a>
-          <a class="rating-nav__link rating-nav__link--active" href="/app/rate-university.html" aria-current="page">
+          <a class="rating-nav__link rating-nav__link--active" href="./rate-university.html" aria-current="page">
             <span class="rating-nav__full">Rate university</span>
             <span class="rating-nav__short">Rate</span>
           </a>
-          <a class="rating-nav__link rating-nav__account" href="/app/">Account</a>
-          <a class="rating-nav__link" href="/app/admin.html">Admin</a>
+          <a class="rating-nav__link rating-nav__account" href="./index.html">Account</a>
+          <a class="rating-nav__link" href="./admin.html">Admin</a>
         </nav>
         <div class="rating-user" id="rating-user" hidden>
           <span id="rating-username"></span>
@@ -84,7 +84,7 @@
 
             <div class="rating-gate" id="rating-gate" role="status" aria-live="polite">
               <p id="rating-gate-message">Loading your review form.</p>
-              <a class="btn btn--primary" id="rating-gate-link" href="/app/" hidden>Sign in to rate</a>
+              <a class="btn btn--primary" id="rating-gate-link" href="./index.html" hidden>Sign in to rate</a>
               <button class="btn btn--secondary" id="rating-retry" type="button" hidden>Retry</button>
             </div>
 
@@ -109,8 +109,8 @@
       </section>
     </main>
 
-    <script type="module" src="/app/assets/system.js"></script>
-    <script type="module" src="/app/assets/motion/motion.js"></script>
-    <script type="module" src="/app/scripts/rate-university.js"></script>
+    <script type="module" src="./assets/system.js"></script>
+    <script type="module" src="./assets/motion/motion.js"></script>
+    <script type="module" src="./scripts/rate-university.js"></script>
   </body>
 </html>

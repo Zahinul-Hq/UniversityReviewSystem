@@ -74,7 +74,7 @@ function renderUniversityList(universities) {
     const listItem = document.createElement("li");
     const link = document.createElement("a");
     link.className = "university-rating-card";
-    link.href = `/app/university-reviews.html?universityId=${encodeURIComponent(
+    link.href = `./university-reviews.html?universityId=${encodeURIComponent(
       university.universityId,
     )}`;
     link.setAttribute(
@@ -158,7 +158,7 @@ function renderCategoryAverages(tags) {
     if (tag.postCount && tag.postCount > 0 && selectedUniversityId) {
       const postLink = document.createElement("a");
       postLink.className = "average-item__post-link";
-      postLink.href = `/app/posts.html?universityId=${encodeURIComponent(selectedUniversityId)}&tagId=${encodeURIComponent(tag.tagId)}`;
+      postLink.href = `./posts.html?universityId=${encodeURIComponent(selectedUniversityId)}&tagId=${encodeURIComponent(tag.tagId)}`;
       postLink.textContent = `Read ${tag.postCount} ${tag.name} ${tag.postCount === 1 ? "review" : "reviews"} →`;
       item.append(postLink);
     }

@@ -1,11 +1,20 @@
+const API_BASE = (typeof window !== "undefined" && window.__API_BASE__) || "";
+
+function resolveUrl(path) {
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  return API_BASE ? `${API_BASE.replace(/\/$/, "")}${path}` : path;
+}
+
+const credentialsMode = API_BASE ? "include" : "same-origin";
+
 export async function postJson(
   path,
   data,
   fallbackError = "The request could not be completed.",
 ) {
-  const response = await fetch(path, {
+  const response = await fetch(resolveUrl(path), {
     method: "POST",
-    credentials: "same-origin",
+    credentials: credentialsMode,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
@@ -22,9 +31,9 @@ export async function getJson(
   path,
   fallbackError = "The request could not be completed.",
 ) {
-  const response = await fetch(path, {
+  const response = await fetch(resolveUrl(path), {
     method: "GET",
-    credentials: "same-origin",
+    credentials: credentialsMode,
     headers: { Accept: "application/json" },
   });
   const result = await response.json();
@@ -41,9 +50,9 @@ export async function patchJson(
   data,
   fallbackError = "The request could not be completed.",
 ) {
-  const response = await fetch(path, {
+  const response = await fetch(resolveUrl(path), {
     method: "PATCH",
-    credentials: "same-origin",
+    credentials: credentialsMode,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
@@ -60,9 +69,9 @@ export async function deleteJson(
   path,
   fallbackError = "The request could not be completed.",
 ) {
-  const response = await fetch(path, {
+  const response = await fetch(resolveUrl(path), {
     method: "DELETE",
-    credentials: "same-origin",
+    credentials: credentialsMode,
     headers: { Accept: "application/json" },
   });
   const result = await response.json();

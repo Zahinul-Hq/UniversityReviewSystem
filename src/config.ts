@@ -1,5 +1,10 @@
 import type { MigrationConfig } from "drizzle-orm/migrator";
-process.loadEnvFile('./.env');
+
+try {
+  process.loadEnvFile('./.env');
+} catch {
+  // .env is optional in production/cloud environments
+}
 
 export function envOrThrow(key: string): string {
   const value = process.env[key];
@@ -50,8 +55,8 @@ export class Config {
   constructor() {
     this.api = {
       fileserverHits: 0,
-      port: parseInt(envOrThrow("PORT"), 10),
-      platform: envOrThrow("PLATFORM"),
+      port: parseInt(process.env.PORT || "8080", 10),
+      platform: process.env.PLATFORM || "dev",
     };
 
     this.dbConfig = {
@@ -60,9 +65,9 @@ export class Config {
     };
 
     this.session = {
-      secret: envOrThrow("SESSION_SECRET"),
-      name: envOrThrow("SESSION_NAME"),
-      maxAge: parseInt(envOrThrow("SESSION_MAX_AGE"), 10),
+      secret: process.env.SESSION_SECRET || "chirpy-session-secret-change-in-production",
+      name: process.env.SESSION_NAME || "chirpy.sid",
+      maxAge: parseInt(process.env.SESSION_MAX_AGE || "86400000", 10),
     };
 
     this.email = {

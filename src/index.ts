@@ -1,7 +1,11 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 
-process.loadEnvFile("./.env");
+try {
+  process.loadEnvFile("./.env");
+} catch {
+  // .env is optional in production/cloud environments
+}
 
 const app = createApp();
 const PORT = config.api.port;

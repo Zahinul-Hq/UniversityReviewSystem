@@ -36,12 +36,14 @@
           <span>Chirpy</span>
         </a>
         <nav class="auth-header__nav" aria-label="Primary navigation">
+          <a class="auth-header__nav-link" href="/app/posts.html">Reviews</a>
           <a class="auth-header__nav-link" href="/app/university-reviews.html">
             <span class="auth-header__nav-full">University ratings</span>
             <span class="auth-header__nav-short">Ratings</span>
           </a>
           <a class="auth-header__nav-link" href="/app/rate-university.html">Rate</a>
           <a class="auth-header__nav-link auth-header__nav-link--active" href="/app/" aria-current="page">Account</a>
+          <a class="auth-header__nav-link" href="/app/admin.html">Admin</a>
         </nav>
         <span class="auth-header__label">University Review System</span>
       </div>
@@ -79,7 +81,9 @@
             <div class="auth-session" id="session-panel" hidden>
               <p class="auth-session__message" id="session-message" role="status" tabindex="-1"></p>
               <div class="auth-session__actions">
-                <a class="btn btn--primary" href="/app/university-reviews.html">University ratings</a>
+                <a class="btn btn--primary" id="admin-session-btn" href="/app/admin.html" hidden>Admin Control Panel</a>
+                <a class="btn btn--primary" href="/app/posts.html">Browse reviews</a>
+                <a class="btn btn--secondary" href="/app/university-reviews.html">University ratings</a>
                 <a class="btn btn--secondary" href="/app/rate-university.html">Rate university</a>
                 <button class="btn btn--secondary" id="logout-button" type="button">Log out</button>
               </div>

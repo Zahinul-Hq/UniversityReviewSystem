@@ -71,7 +71,7 @@ export async function createUniversityReviewHandler(
     const ratings = (req.body as Record<string, unknown>).ratings;
     if (!Array.isArray(ratings) || !ratings.every(isReviewTagRating)) {
       res.status(400).json({
-        error: "Ratings must include a tag ID and numeric rating for each tag",
+        error: "Ratings must include a tag and numeric rating for each tag",
       });
       return;
     }

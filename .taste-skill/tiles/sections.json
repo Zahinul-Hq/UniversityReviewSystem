@@ -1,0 +1,52 @@
+{
+ "url": "http://localhost:8080/app/university-reviews.html",
+ "views": {
+  "mobile": {
+   "width": 390,
+   "height": 844,
+   "navH": 56,
+   "scrollHeight": 882,
+   "screens": 1.05,
+   "sections": [
+    {
+     "n": 1,
+     "tag": "section",
+     "id": "",
+     "cls": "hero rating-intro is-still is-entered",
+     "top": 56,
+     "h": 203,
+     "hScreens": 0.24,
+     "offGrid": 203,
+     "tiles": [
+      {
+       "file": "mobile-sec-01-a.jpg",
+       "scrollY": 38,
+       "cutTop": 18,
+       "height": 203
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "tag": "section",
+     "id": "",
+     "cls": "university-results-section",
+     "top": 259,
+     "h": 623,
+     "hScreens": 0.74,
+     "offGrid": 623,
+     "tiles": [
+      {
+       "file": "mobile-sec-02-a.jpg",
+       "scrollY": 38,
+       "cutTop": 221,
+       "height": 623
+      }
+     ]
+    }
+   ],
+   "consoleErrors": []
+  }
+ },
+ "at": "2026-11-14T12:01:08.534Z"
+}

@@ -10,8 +10,6 @@ const mocks = vi.hoisted(() => ({
     getPostById: vi.fn(),
     listPosts: vi.fn(),
     deletePost: vi.fn(),
-    upsertVote: vi.fn(),
-    getVoteSummary: vi.fn(),
     findPendingReport: vi.fn(),
     createReport: vi.fn(),
   },
@@ -186,73 +184,6 @@ describe("PostsService", () => {
       const result = await service.deletePost(VALID_POST_ID, VALID_USER_ID);
       expect(result.message).toContain("deleted");
       expect(mocks.postsQueries.deletePost).toHaveBeenCalledWith(VALID_POST_ID);
-    });
-  });
-
-  describe("votePost", () => {
-    it("rejects invalid voteType", async () => {
-      await expect(
-        // @ts-expect-error invalid voteType
-        service.votePost(VALID_POST_ID, VALID_USER_ID, { voteType: 2 }),
-      ).rejects.toMatchObject({ statusCode: 400 });
-    });
-
-    it("rejects voting when user is unverified", async () => {
-      mocks.postsQueries.findUserAffiliation.mockResolvedValue({
-        userId: VALID_USER_ID,
-        emailVerifiedAt: null,
-      });
-
-      await expect(
-        service.votePost(VALID_POST_ID, VALID_USER_ID, { voteType: 1 }),
-      ).rejects.toMatchObject({ statusCode: 403 });
-    });
-
-    it("rejects voting on one's own post", async () => {
-      mocks.postsQueries.findUserAffiliation.mockResolvedValue({
-        userId: VALID_USER_ID,
-        emailVerifiedAt: new Date(),
-      });
-      mocks.postsQueries.findPostAuthor.mockResolvedValue({
-        postId: VALID_POST_ID,
-        userId: VALID_USER_ID,
-        status: "published",
-      });
-
-      await expect(
-        service.votePost(VALID_POST_ID, VALID_USER_ID, { voteType: 1 }),
-      ).rejects.toMatchObject({ statusCode: 400 });
-    });
-
-    it("records valid vote and returns updated summary", async () => {
-      mocks.postsQueries.findUserAffiliation.mockResolvedValue({
-        userId: VALID_USER_ID,
-        emailVerifiedAt: new Date(),
-      });
-      mocks.postsQueries.findPostAuthor.mockResolvedValue({
-        postId: VALID_POST_ID,
-        userId: OTHER_USER_ID,
-        status: "published",
-      });
-      mocks.postsQueries.upsertVote.mockResolvedValue(undefined);
-      mocks.postsQueries.getVoteSummary.mockResolvedValue({
-        score: 1,
-        upvotes: 1,
-        downvotes: 0,
-        userVote: 1,
-      });
-
-      const summary = await service.votePost(VALID_POST_ID, VALID_USER_ID, {
-        voteType: 1,
-      });
-
-      expect(summary.score).toBe(1);
-      expect(summary.userVote).toBe(1);
-      expect(mocks.postsQueries.upsertVote).toHaveBeenCalledWith(
-        VALID_POST_ID,
-        VALID_USER_ID,
-        1,
-      );
     });
   });
 

@@ -172,6 +172,7 @@ export async function meHandler(
 ) {
   try {
     const user = await authService.me(req.session.user!.userId);
+    req.session.user = user;
     res.status(200).json({ user });
   } catch (error) {
     next(error);

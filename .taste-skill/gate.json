@@ -1,0 +1,50 @@
+{
+ "start": "2026-11-08T11:06:27.986Z",
+ "round": 0,
+ "idle": 0,
+ "errors": 1,
+ "status": "error",
+ "history": [
+  {
+   "at": "2026-11-08T11:20:59.097Z",
+   "mode": "manual",
+   "status": "error",
+   "fails": 0,
+   "round": 0,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": null,
+  "dir": "/home/zahin/projects/Chirpy",
+  "kind": "software",
+  "start": "2026-11-08T11:06:27.986Z",
+  "by": "start.mjs",
+  "url": "http://127.0.0.1:8080/app/",
+  "category": "university review system",
+  "primary": "Sign up"
+ },
+ "manual": true,
+ "fp": "ad6e751f5792ef33",
+ "page": "http://127.0.0.1:8080/app/",
+ "found": {
+  "fails": [],
+  "warns": [],
+  "crashed": [
+   "the copy (the page showed no <main>, <section> or <h1> to lint)",
+   "consistency.mjs gave no report (exit 1: Error: No Chrome, Edge or Chromium found; set CHROME_PATH.)",
+   "check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))"
+  ],
+  "seconds": {
+   "consistency": 0,
+   "layout": 0
+  }
+ },
+ "open": [],
+ "waived": [],
+ "warnCount": 0,
+ "note": "the copy (the page showed no <main>, <section> or <h1> to lint); consistency.mjs gave no report (exit 1: Error: No Chrome, Edge or Chromium found; set CHROME_PATH.); check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))",
+ "at": "2026-11-08T11:20:59.098Z"
+}

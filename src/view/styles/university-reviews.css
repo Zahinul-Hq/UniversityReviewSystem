@@ -178,6 +178,28 @@ body.rating-body main > section.university-results-section {
   line-height: 1.5;
 }
 
+.average-item__fill {
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.average-item__post-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--s-2);
+  color: var(--p-ink);
+  font-size: var(--t-label);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease, transform 0.12s ease;
+}
+
+.average-item__post-link:hover {
+  color: var(--p-action);
+  text-decoration: underline;
+  transform: translateX(2px);
+}
+
 .university-results-main.has-selection .university-detail-empty {
   display: none;
 }

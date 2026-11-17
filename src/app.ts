@@ -4,8 +4,12 @@ import session from "express-session";
 import { middlewareErrorHandler, middlewareLogResponse } from "./api/middleware.js";
 import { PostgresSessionStore } from "./api/postgres-session-store.js";
 import { config } from "./config.js";
+import { adminRouter } from "./modules/admin/admin.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { postsRouter } from "./modules/posts/posts.routes.js";
 import { reviewsRouter } from "./modules/reviews/reviews.routes.js";
+import { scoreSystemRouter } from "./modules/scoreSystem/scoreSystem.routes.js";
+import { votesRouter } from "./modules/votes/votes.routes.js";
 
 export function createApp() {
   const app = express();
@@ -31,7 +35,11 @@ export function createApp() {
   );
 
   app.use("/api/auth", authRouter);
+  app.use("/api/posts", postsRouter);
+  app.use("/api/votes", votesRouter);
+  app.use("/api/admin", adminRouter);
   app.use("/api/reviews", reviewsRouter);
+  app.use("/api/scores", scoreSystemRouter);
   app.use("/app", express.static("./src/view"));
   app.use(middlewareErrorHandler);
 

@@ -147,9 +147,22 @@ function renderCategoryAverages(tags) {
 
     const count = document.createElement("p");
     count.className = "average-item__count";
-    count.textContent = formatRaterCount(tag.reviewCount);
+    if (tag.postCount && tag.postCount > 0) {
+      count.textContent = `${formatRaterCount(tag.reviewCount)} • ${tag.postCount} community ${tag.postCount === 1 ? "post" : "posts"} factored in`;
+    } else {
+      count.textContent = formatRaterCount(tag.reviewCount);
+    }
 
     item.append(heading, description, bar, count);
+
+    if (tag.postCount && tag.postCount > 0 && selectedUniversityId) {
+      const postLink = document.createElement("a");
+      postLink.className = "average-item__post-link";
+      postLink.href = `/app/posts.html?universityId=${encodeURIComponent(selectedUniversityId)}&tagId=${encodeURIComponent(tag.tagId)}`;
+      postLink.textContent = `Read ${tag.postCount} ${tag.name} ${tag.postCount === 1 ? "review" : "reviews"} →`;
+      item.append(postLink);
+    }
+
     averagesList.append(item);
   }
 }
@@ -166,12 +179,32 @@ async function loadUniversityDetails(university) {
   setStatus(detailStatus, "Loading category averages.");
 
   try {
-    const result = await getJson(
-      `/api/reviews/universities/${encodeURIComponent(university.universityId)}`,
-    );
+    let result;
+    try {
+      result = await getJson(
+        `/api/scores/universities/${encodeURIComponent(university.universityId)}`,
+      );
+    } catch {
+      result = await getJson(
+        `/api/reviews/universities/${encodeURIComponent(university.universityId)}`,
+      );
+    }
+
     if (!Array.isArray(result.tags) || !result.tags.every(isCategoryAverage)) {
       throw new Error("Category averages could not be loaded.");
     }
+
+    if (result.overallRating !== undefined && result.overallRating !== null) {
+      overallScore.textContent = formatAverage(result.overallRating);
+    }
+    if (result.totalReviewCount !== undefined) {
+      const postsInfo =
+        result.totalPostCount > 0
+          ? ` • ${result.totalPostCount} community posts factored in`
+          : "";
+      raterCount.textContent = `${formatRaterCount(result.totalReviewCount)}${postsInfo}`;
+    }
+
     renderCategoryAverages(result.tags);
   } catch (error) {
     setStatus(

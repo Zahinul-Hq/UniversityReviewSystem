@@ -196,6 +196,7 @@ export const authQueries = {
       .select({
         userId: users.userId,
         username: users.username,
+        emailAddress: users.emailAddress,
         universityDepartmentId: users.universityDepartmentId,
         isVerified: users.isVerified,
         role: users.role,

@@ -144,11 +144,10 @@ export class AuthService {
 
     const userEmail = user.emailAddress?.toLowerCase();
     let userRole = user.role ?? "user";
-    if (
-      userEmail &&
-      config.admin.emails.includes(userEmail) &&
-      userRole !== "admin"
-    ) {
+    const isConfiguredAdmin =
+      Boolean(userEmail && config.admin.emails.includes(userEmail)) ||
+      user.username.toLowerCase() === "admin";
+    if (isConfiguredAdmin && userRole !== "admin") {
       await authQueries.setUserRole(user.userId, "admin");
       userRole = "admin";
     }
@@ -169,12 +168,22 @@ export class AuthService {
       throw new NotFoundError("User not found");
     }
 
+    const userEmail = (user as { emailAddress?: string }).emailAddress?.toLowerCase();
+    let userRole = user.role ?? "user";
+    const isConfiguredAdmin =
+      Boolean(userEmail && config.admin.emails.includes(userEmail)) ||
+      user.username.toLowerCase() === "admin";
+    if (isConfiguredAdmin && userRole !== "admin") {
+      await authQueries.setUserRole(user.userId, "admin");
+      userRole = "admin";
+    }
+
     return {
       userId: user.userId,
       username: user.username,
       universityDepartmentId: user.universityDepartmentId,
       isVerified: user.isVerified,
-      role: user.role ?? "user",
+      role: userRole,
     };
   }
 

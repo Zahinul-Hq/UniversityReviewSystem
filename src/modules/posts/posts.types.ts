@@ -1,3 +1,7 @@
+import type { VoteInput, VoteSummary, VoteType } from "../votes/votes.types.js";
+
+export type { VoteInput, VoteSummary, VoteType };
+
 export type Sentiment = "positive" | "neutral" | "negative";
 
 export type PostStatus = "published" | "flagged" | "archived";
@@ -43,10 +47,6 @@ export type CreatePostInput = {
   content: string;
   sentiment: Sentiment;
   tagIds?: string[];
-};
-
-export type VoteInput = {
-  voteType: 1 | -1 | 0;
 };
 
 export type ReportInput = {

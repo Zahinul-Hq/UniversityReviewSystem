@@ -33,7 +33,11 @@ const resendVerificationStatus = document.querySelector(
 let pendingVerificationEmail = "";
 
 function showSession(user) {
-  sessionMessage.textContent = `Signed in as ${user.username}.`;
+  sessionMessage.textContent = `Signed in as ${user.username}${user.role === "admin" ? " (Admin)" : ""}.`;
+  const adminBtn = document.querySelector("#admin-session-btn");
+  if (adminBtn) {
+    adminBtn.hidden = user.role !== "admin";
+  }
   sessionPanel.hidden = false;
   authTabs.hidden = true;
   loginPanel.hidden = true;

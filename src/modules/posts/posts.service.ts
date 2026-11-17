@@ -12,7 +12,6 @@ import type {
   PostTagItem,
   ReportInput,
   Sentiment,
-  VoteInput,
 } from "./posts.types.js";
 import { postsQueries } from "../../db/queries/posts.queries.js";
 
@@ -182,46 +181,6 @@ export class PostsService {
 
     await postsQueries.deletePost(postId);
     return { message: "Review deleted successfully" };
-  }
-
-  async votePost(
-    postId: string,
-    currentUserId: string,
-    input: VoteInput,
-  ): Promise<{
-    score: number;
-    upvotes: number;
-    downvotes: number;
-    userVote: 1 | -1 | null;
-  }> {
-    if (!UUID_REGEX.test(postId)) {
-      throw new BadRequestError("Invalid post ID format");
-    }
-
-    const voteType = input.voteType;
-    if (voteType !== 1 && voteType !== -1 && voteType !== 0) {
-      throw new BadRequestError("Vote type must be 1, -1, or 0");
-    }
-
-    const affiliation = await postsQueries.findUserAffiliation(currentUserId);
-    if (!affiliation) {
-      throw new NotFoundError("User account not found");
-    }
-    if (!affiliation.emailVerifiedAt) {
-      throw new ForbiddenError("Verify your signup email before voting");
-    }
-
-    const post = await postsQueries.findPostAuthor(postId);
-    if (!post || post.status !== "published") {
-      throw new NotFoundError("Review not found");
-    }
-
-    if (post.userId === currentUserId) {
-      throw new BadRequestError("You cannot vote on your own review");
-    }
-
-    await postsQueries.upsertVote(postId, currentUserId, voteType);
-    return postsQueries.getVoteSummary(postId, currentUserId);
   }
 
   async reportPost(

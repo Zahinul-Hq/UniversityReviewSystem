@@ -13,16 +13,10 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": [
-        "src/db/migrations/**/*.sql",
-        "src/db/migrations/meta/_journal.json"
-      ]
+      "includeFiles": "src/db/migrations/**/*"
     },
     "src/app.ts": {
-      "includeFiles": [
-        "src/db/migrations/**/*.sql",
-        "src/db/migrations/meta/_journal.json"
-      ]
+      "includeFiles": "src/db/migrations/**/*"
     }
   }
 }

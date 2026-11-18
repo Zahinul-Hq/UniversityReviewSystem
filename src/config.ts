@@ -5,6 +5,11 @@ try {
 } catch {
   // .env is optional in production/cloud environments
 }
+try {
+  process.loadEnvFile('./.env.local');
+} catch {
+  // .env.local is optional
+}
 
 export function envOrThrow(key: string): string {
   const value = process.env[key];
@@ -32,6 +37,7 @@ const migrationConfig: MigrationConfig = {
 
 type DBConfig = {
   dbURL: string;
+  migrationURL: string;
   migrationConfig: MigrationConfig;
 };
 
@@ -59,8 +65,22 @@ export class Config {
       platform: process.env.PLATFORM || "dev",
     };
 
+    const dbURL =
+      process.env.DATABASE_URL ||
+      process.env.DB_URL ||
+      (process.env.NODE_ENV === "test"
+        ? "postgres://postgres:postgres@localhost:5432/chirpy"
+        : envOrThrow("DATABASE_URL"));
+
+    const migrationURL =
+      process.env.DATABASE_URL_UNPOOLED ||
+      process.env.DATABASE_URL ||
+      process.env.DB_URL ||
+      dbURL;
+
     this.dbConfig = {
-      dbURL: envOrThrow("DB_URL"),
+      dbURL,
+      migrationURL,
       migrationConfig,
     };
 

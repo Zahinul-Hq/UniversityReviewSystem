@@ -14,6 +14,8 @@ import { votesRouter } from "./modules/votes/votes.routes.js";
 export function createApp() {
   const app = express();
 
+  app.set("trust proxy", 1);
+
   app.use(middlewareLogResponse);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
@@ -33,6 +35,10 @@ export function createApp() {
       },
     }),
   );
+
+  app.get("/api", (_req, res) => {
+    res.json({ status: "ok", service: "Chirpy API" });
+  });
 
   app.use("/api/auth", authRouter);
   app.use("/api/posts", postsRouter);

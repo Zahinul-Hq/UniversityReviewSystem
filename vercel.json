@@ -1,9 +1,27 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/app",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/app/(.*)",
+      "destination": "/$1"
+    }
+  ],
   "functions": {
-    "src/index.ts": {
+    "api/index.ts": {
       "includeFiles": "src/db/migrations/**/*"
     }
-  },
-  "cleanUrls": true
+  }
 }

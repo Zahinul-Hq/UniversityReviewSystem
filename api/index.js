@@ -1,5 +1,3 @@
-import { createApp } from "../dist/app.js";
-
-const app = createApp();
+import app from "../dist/app.js";
 
 export default app;

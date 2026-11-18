@@ -3,14 +3,6 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/api",
-      "destination": "/api"
-    },
-    {
-      "source": "/api/(.*)",
-      "destination": "/api"
-    },
-    {
       "source": "/app",
       "destination": "/index.html"
     },
@@ -21,7 +13,16 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "src/db/migrations/**/*"
+      "includeFiles": [
+        "src/db/migrations/**/*.sql",
+        "src/db/migrations/meta/_journal.json"
+      ]
+    },
+    "src/app.ts": {
+      "includeFiles": [
+        "src/db/migrations/**/*.sql",
+        "src/db/migrations/meta/_journal.json"
+      ]
     }
   }
 }

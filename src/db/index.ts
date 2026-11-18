@@ -15,7 +15,7 @@ attachDatabasePool(pool);
 
 export const db = drizzle(pool, { schema });
 
-if (process.env.NODE_ENV !== "test") {
+if (process.env.NODE_ENV !== "test" && process.env.VERCEL !== "1") {
   const migrationPool = new Pool({
     connectionString: config.dbConfig.migrationURL,
     max: 1,

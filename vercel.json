@@ -14,9 +14,6 @@
   "functions": {
     "api/index.js": {
       "includeFiles": "src/db/migrations/**/*"
-    },
-    "src/app.ts": {
-      "includeFiles": "src/db/migrations/**/*"
     }
   }
 }

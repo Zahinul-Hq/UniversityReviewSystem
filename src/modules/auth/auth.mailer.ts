@@ -51,7 +51,7 @@ export class AuthMailer {
 
   async sendVerificationEmail(emailAddress: string, token: string) {
     const { apiKey, fromAddress, appBaseUrl } = this.getResendConfig();
-    const verificationUrl = new URL("/app/verify-email.html", appBaseUrl);
+    const verificationUrl = new URL("/verify-email.html", appBaseUrl);
     verificationUrl.searchParams.set("token", token);
     const link = verificationUrl.toString();
 

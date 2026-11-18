@@ -40,8 +40,8 @@ export function createApp() {
   app.use("/api/admin", adminRouter);
   app.use("/api/reviews", reviewsRouter);
   app.use("/api/scores", scoreSystemRouter);
-  app.use("/app", express.static("./src/view"));
-  app.use(express.static("./src/view"));
+  app.use("/app", express.static("./public"));
+  app.use(express.static("./public"));
   app.use(middlewareErrorHandler);
 
   return app;

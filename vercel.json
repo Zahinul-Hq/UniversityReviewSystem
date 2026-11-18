@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build",
-  "outputDirectory": "src/view",
+  "functions": {
+    "src/index.ts": {
+      "includeFiles": "src/db/migrations/**/*"
+    }
+  },
   "cleanUrls": true
 }

@@ -1,19 +1,6 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
-  "rewrites": [
-    {
-      "source": "/app",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/app/(.*)",
-      "destination": "/$1"
-    }
-  ],
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "src/db/migrations/**/*"
-    }
-  }
+  "framework": "express",
+  "cleanUrls": true
 }

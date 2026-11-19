@@ -10,7 +10,7 @@ import { postsRouter } from "./modules/posts/posts.routes.js";
 import { reviewsRouter } from "./modules/reviews/reviews.routes.js";
 import { scoreSystemRouter } from "./modules/scoreSystem/scoreSystem.routes.js";
 import { votesRouter } from "./modules/votes/votes.routes.js";
-
+import path from "node:path";
 export function createApp() {
   const app = express();
 
@@ -46,8 +46,12 @@ export function createApp() {
   app.use("/api/admin", adminRouter);
   app.use("/api/reviews", reviewsRouter);
   app.use("/api/scores", scoreSystemRouter);
-  app.use("/app", express.static("./public"));
-  app.use(express.static("./public"));
+  const publicDirectory = path.resolve(process.cwd(), "public");
+  app.get("/", (_req, res) => {
+    res.sendFile(path.join(publicDirectory, "index.html"));
+  });
+  app.use("/app", express.static(publicDirectory));
+  app.use(express.static(publicDirectory));
   app.use(middlewareErrorHandler);
 
   return app;

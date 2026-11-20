@@ -170,21 +170,19 @@ Routes (HTTP routing & middleware)
 ```
 
 ### 3.1 Authentication Module (`src/modules/auth/`)
-Handles user onboarding, credential verification, session lifecycle, and role assignment.
+Handles user onboarding, credential verification, session lifecycle, and role assignment. Organized into dedicated `login/` and `signup/` sub-modules following the same pattern as `src/modules/reviews/`.
 
 * **Key Components:**
-  * `auth.routes.ts` & `auth.handler.ts`: Mounts endpoints under `/api/auth`.
-  * `auth.service.ts`:
-    * `register()`: Validates username (alphanumeric, min 6 chars), email format, and password complexity (min 8 chars, uppercase, number, symbol). Hashes password with Argon2id. Generates a 32-byte cryptographic random token, stores its SHA-256 hash in `email_verification_tokens`, and delivers a verification URL via Resend.
-    * `login()`: Validates identifier and password against Argon2 hash. Rejects login if `email_verified_at` is null (`403 Forbidden`). Upgrades user role to `admin` if email matches `ADMIN_EMAILS`.
-    * `verifyEmail()`: Hashes token and performs an atomic transaction: marks `users.email_verified_at = NOW()` and deletes consumed token.
-    * `me()`: Returns current session state.
+  * **Login Sub-module (`src/modules/auth/login/`):**
+    * `login.routes.ts` & `login.handler.ts`: Mounts endpoints for `/login` (rate-limited: 10 attempts / 15 min), `/logout`, and `/me`.
+    * `login.service.ts` (`LoginService`): Validates identifier and password against Argon2 hash. Rejects login if `email_verified_at` is null (`403 Forbidden`). Promotes user role to `admin` if email matches `ADMIN_EMAILS` or username is admin.
+  * **Signup Sub-module (`src/modules/auth/signup/`):**
+    * `signup.routes.ts` & `signup.handler.ts`: Mounts endpoints for `/university-departments`, `/register` (rate-limited: 5 attempts / hour), `/verify-email` (10 attempts / 15 min), and `/resend-email-verification` (3 attempts / hour).
+    * `signup.service.ts` (`SignupService`): Validates registration inputs, checks duplicate users, hashes passwords with Argon2id, generates 32-byte cryptographic verification tokens, handles email verification via SHA-256 token hashing, and sends verification emails.
+  * `auth.routes.ts`: Root auth router mounting `signupRouter` and `loginRouter` under `/api/auth`.
+  * `auth.service.ts`: Composed facade orchestrating `LoginService` and `SignupService` for backward compatibility.
   * `auth.session.ts`: Middleware functions `requireAuth` (verifies active session) and `requireAdmin` (verifies `role === 'admin'`).
-  * `auth.rate-limit.ts`: Fixed-window database-backed rate limiter:
-    * Registration: 5 attempts / hour.
-    * Login: 10 attempts / 15 minutes.
-    * Verification: 10 attempts / 15 minutes.
-    * Resend: 3 attempts / hour.
+  * `auth.rate-limit.ts`: Fixed-window database-backed rate limiter helper.
   * `auth.mailer.ts`: Resend client wrapper for transactional verification emails.
 
 ### 3.2 Posts Module (`src/modules/posts/`)

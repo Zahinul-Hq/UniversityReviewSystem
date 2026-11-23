@@ -3,59 +3,42 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { BadRequestError, ConflictError } from "../../../api/errors.js";
 import { config } from "../../../config.js";
-import { authQueries } from "../../../db/queries/auth.queries.js";
+import { loginQueries } from "../../../db/queries/login.queries.js";
+import { signupQueries } from "../../../db/queries/signup.queries.js";
 import { authMailer } from "../auth.mailer.js";
 import type { SessionUser } from "../auth.types.js";
+import {
+  normalizeAndValidateEmail,
+  validatePasswordWithConfirmation,
+} from "../auth.validation.js";
 import type { CompleteProfileInput, RegisterInput } from "./signup.types.js";
 
 export class SignupService {
   async listUniversityDepartments() {
-    return authQueries.listUniversityDepartments();
+    return signupQueries.listUniversityDepartments();
   }
 
   async register(input: RegisterInput) {
-    const emailAddress = input.emailAddress.trim().toLowerCase();
+    const rawEmailAddress = input.emailAddress.trim().toLowerCase();
     const password = input.password;
     const confirmPassword = input.confirmPassword;
 
-
-    if (!emailAddress || !password || !confirmPassword) {
+    if (!rawEmailAddress || !password || !confirmPassword) {
       throw new BadRequestError(
         "Email address, password, and password confirmation are required",
       );
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) {
-      throw new BadRequestError("A valid email address is required");
-    }
+    const emailAddress = normalizeAndValidateEmail(rawEmailAddress);
+    validatePasswordWithConfirmation(password, confirmPassword);
 
-    if (input.password.length < 8) {
-      throw new BadRequestError("Password must be at least 8 characters long");
-    }
+    await signupQueries.deleteExpiredUnverifiedUsers();
 
-    if (!/[A-Z]/.test(input.password)) {
-      throw new BadRequestError("Password must include an uppercase letter");
-    }
-
-    if (!/\d/.test(input.password)) {
-      throw new BadRequestError("Password must include a number");
-    }
-
-    if (!/[^A-Za-z0-9]/.test(input.password)) {
-      throw new BadRequestError("Password must include a special character");
-    }
-    if (input.password !== input.confirmPassword) {
-      throw new BadRequestError("Password and confirmation do not match");
-    }
-
-    await authQueries.deleteExpiredUnverifiedUsers();
-
-    const [existingUser] = await authQueries.findExistingUser(emailAddress);
+    const [existingUser] = await signupQueries.findExistingUser(emailAddress);
 
     if (existingUser) {
       throw new ConflictError("Email address is already in use");
     }
-
 
     authMailer.assertConfigured();
 
@@ -64,7 +47,7 @@ export class SignupService {
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
-    const createdUser = await authQueries
+    const createdUser = await signupQueries
       .createUserWithVerificationToken({
         emailAddress,
         hashedPassword,
@@ -88,7 +71,7 @@ export class SignupService {
     } catch (error) {
       // Compensating rollback: remove the newly created unverified user (and
       // cascaded token) so the student can retry signup instead of hitting 409.
-      await authQueries
+      await signupQueries
         .deleteUnverifiedUser(createdUser.userId)
         .catch((cleanupError: unknown) => {
           console.error(
@@ -100,7 +83,8 @@ export class SignupService {
     }
 
     return {
-      message: "Check your email for a verification link and follow the instructions to verify your account",
+      message:
+        "Check your email for a verification link and follow the instructions to verify your account",
     };
   }
 
@@ -112,10 +96,11 @@ export class SignupService {
       throw new BadRequestError("Verification token is required");
     }
 
-    await authQueries.deleteExpiredUnverifiedUsers();
+    await signupQueries.deleteExpiredUnverifiedUsers();
 
     const tokenHash = createHash("sha256").update(trimmedToken).digest("hex");
-    const [validToken] = await authQueries.findValidVerificationToken(tokenHash);
+    const [validToken] =
+      await signupQueries.findValidVerificationToken(tokenHash);
 
     if (!validToken) {
       throw new BadRequestError("Verification link is invalid or expired");
@@ -158,10 +143,12 @@ export class SignupService {
       throw new BadRequestError("Username must include at least one letter");
     }
 
-    await authQueries.deleteExpiredUnverifiedUsers();
+    await signupQueries.deleteExpiredUnverifiedUsers();
 
     const [universityDepartment] =
-      await authQueries.findActiveUniversityDepartment(universityDepartmentId);
+      await signupQueries.findActiveUniversityDepartment(
+        universityDepartmentId,
+      );
     if (!universityDepartment) {
       throw new BadRequestError(
         "Selected university department does not exist or is inactive",
@@ -169,7 +156,7 @@ export class SignupService {
     }
 
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    const completion = await authQueries
+    const completion = await signupQueries
       .completeProfileWithVerificationToken({
         tokenHash,
         username,
@@ -205,16 +192,12 @@ export class SignupService {
   }
 
   async resendEmailVerification(emailAddress: string) {
-    const normalizedEmail = emailAddress.trim().toLowerCase();
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      throw new BadRequestError("A valid email address is required");
-    }
+    const normalizedEmail = normalizeAndValidateEmail(emailAddress);
 
     authMailer.assertConfigured();
-    await authQueries.deleteExpiredUnverifiedUsers();
+    await signupQueries.deleteExpiredUnverifiedUsers();
     const [user] =
-      await authQueries.findUserForEmailVerification(normalizedEmail);
+      await signupQueries.findUserForEmailVerification(normalizedEmail);
 
     if (user && !user.emailVerifiedAt) {
       await this.sendEmailVerification(user.userId, user.emailAddress);
@@ -231,7 +214,7 @@ export class SignupService {
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
-    await authQueries.createEmailVerificationToken(
+    await signupQueries.createEmailVerificationToken(
       userId,
       tokenHash,
       expiresAt,
@@ -252,7 +235,7 @@ async function resolveUserRole(user: {
     Boolean(userEmail && config.admin.emails.includes(userEmail)) ||
     user.username?.toLowerCase() === "admin";
   if (isConfiguredAdmin && role !== "admin") {
-    await authQueries.setUserRole(user.userId, "admin");
+    await loginQueries.setUserRole(user.userId, "admin");
     role = "admin";
   }
   return role;

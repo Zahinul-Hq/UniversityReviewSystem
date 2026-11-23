@@ -17,8 +17,11 @@ vi.mock("argon2", () => ({
     verify: mocks.verify,
   },
 }));
-vi.mock("../src/db/queries/auth.queries.js", () => ({
-  authQueries: mocks.authQueries,
+vi.mock("../src/db/queries/login.queries.js", () => ({
+  loginQueries: mocks.authQueries,
+}));
+vi.mock("../src/db/queries/signup.queries.js", () => ({
+  signupQueries: mocks.authQueries,
 }));
 
 import { LoginService } from "../src/modules/auth/login/login.service.js";

@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "../index.js";
-import { authQueries } from "./auth.queries.js";
+import { signupQueries } from "./signup.queries.js";
 import {
   departments,
   posts,
@@ -37,7 +37,7 @@ const reporterUsers = alias(users, "reporter_users");
 
 export const adminQueries = {
   async getDashboardMetrics(): Promise<AdminDashboardMetrics> {
-    await authQueries.deleteExpiredUnverifiedUsers();
+    await signupQueries.deleteExpiredUnverifiedUsers();
 
     const [userStats] = await db
       .select({
@@ -289,7 +289,7 @@ export const adminQueries = {
   async listUsersAdmin(
     query: ListUsersAdminQuery,
   ): Promise<{ users: AdminUserItem[]; total: number }> {
-    await authQueries.deleteExpiredUnverifiedUsers();
+    await signupQueries.deleteExpiredUnverifiedUsers();
 
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));

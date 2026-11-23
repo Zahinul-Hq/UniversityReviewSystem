@@ -7,6 +7,14 @@ type ResendConfig = {
   appBaseUrl: URL;
 };
 
+type SendEmailParams = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  failureMessage: string;
+};
+
 export class AuthMailer {
   private getResendConfig(): ResendConfig {
     const { resendApiKey, resendFromAddress, appBaseUrl } = config.email;
@@ -49,11 +57,8 @@ export class AuthMailer {
     this.getResendConfig();
   }
 
-  async sendVerificationEmail(emailAddress: string, token: string) {
-    const { apiKey, fromAddress, appBaseUrl } = this.getResendConfig();
-    const verificationUrl = new URL("/complete-profile.html", appBaseUrl);
-    verificationUrl.searchParams.set("token", token);
-    const link = verificationUrl.toString();
+  private async sendEmail(params: SendEmailParams) {
+    const { apiKey, fromAddress } = this.getResendConfig();
 
     let response: Response;
     try {
@@ -66,24 +71,54 @@ export class AuthMailer {
         },
         body: JSON.stringify({
           from: fromAddress,
-          to: [emailAddress],
-          subject: "Verify your Chirpy email address",
-          text: `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`,
-          html: `<p>Verify your email address to finish creating your Chirpy account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`,
+          to: [params.to],
+          subject: params.subject,
+          text: params.text,
+          html: params.html,
         }),
       });
     } catch {
-      throw new ServiceUnavailableError(
-        "The verification email could not be sent. Please try again.",
-      );
+      throw new ServiceUnavailableError(params.failureMessage);
     }
 
     if (!response.ok) {
-      console.error(`Resend rejected an email request with status ${response.status}`);
-      throw new ServiceUnavailableError(
-        "The verification email could not be sent. Please try again.",
+      console.error(
+        `Resend rejected an email request with status ${response.status}`,
       );
+      throw new ServiceUnavailableError(params.failureMessage);
     }
+  }
+
+  async sendVerificationEmail(emailAddress: string, token: string) {
+    const { appBaseUrl } = this.getResendConfig();
+    const verificationUrl = new URL("/complete-profile.html", appBaseUrl);
+    verificationUrl.searchParams.set("token", token);
+    const link = verificationUrl.toString();
+
+    await this.sendEmail({
+      to: emailAddress,
+      subject: "Verify your Chirpy email address",
+      text: `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`,
+      html: `<p>Verify your email address to finish creating your Chirpy account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`,
+      failureMessage:
+        "The verification email could not be sent. Please try again.",
+    });
+  }
+
+  async sendPasswordResetEmail(emailAddress: string, token: string) {
+    const { appBaseUrl } = this.getResendConfig();
+    const resetUrl = new URL("/reset-password.html", appBaseUrl);
+    resetUrl.searchParams.set("token", token);
+    const link = resetUrl.toString();
+
+    await this.sendEmail({
+      to: emailAddress,
+      subject: "Reset your Chirpy password",
+      text: `Reset your Chirpy password by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request a password reset, you can ignore this email.`,
+      html: `<p>Reset your Chirpy password using the link below.</p><p><a href="${link}">Reset password</a></p><p>This link expires in 30 minutes. If you did not request a password reset, you can ignore this email.</p>`,
+      failureMessage:
+        "The password reset email could not be sent. Please try again.",
+    });
   }
 }
 

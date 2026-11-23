@@ -74,12 +74,15 @@ describe("requireCompleteProfileForApi", () => {
     }
   });
 
-  it("allows incomplete-profile users to call onboarding and logout endpoints", () => {
+  it("allows incomplete-profile users to call onboarding, password-reset, and logout endpoints", () => {
     for (const [method, path] of [
       ["GET", "/auth/me"],
       ["POST", "/auth/logout"],
       ["GET", "/auth/university-departments"],
       ["POST", "/auth/complete-profile"],
+      ["POST", "/auth/forgot-password"],
+      ["POST", "/auth/verify-reset-token"],
+      ["POST", "/auth/reset-password"],
     ]) {
       const { req, res, next } = createContext({
         method,

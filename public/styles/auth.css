@@ -224,32 +224,29 @@ main > .account-hero > .wrap {
   background: transparent;
 }
 
-.account-switch {
-  margin-top: var(--s-4);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--line);
-  font-size: var(--t-small);
-  color: var(--muted);
+.account-forgot {
+  margin-top: var(--s-2);
   text-align: center;
 }
 
-.account-switch__btn {
+.account-forgot__link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 600;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--muted);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 4px;
-  cursor: pointer;
-  transition: text-decoration-color var(--dur) var(--ease);
+  transition:
+    color var(--dur) var(--ease),
+    text-decoration-color var(--dur) var(--ease);
 }
 
-.account-switch__btn:hover {
+.account-forgot__link:hover {
+  color: var(--ink);
   text-decoration-color: currentColor;
 }
 

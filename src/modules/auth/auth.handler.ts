@@ -4,6 +4,12 @@ export {
   meHandler,
 } from "./login/login.handler.js";
 export {
+  forgotPasswordHandler,
+  resetPasswordHandler,
+  verifyResetTokenHandler,
+} from "./password-reset/password-reset.handler.js";
+export {
+  completeProfileHandler,
   registerHandler,
   resendEmailVerificationHandler,
   universityDepartmentsHandler,

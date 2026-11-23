@@ -12,6 +12,9 @@ const ALLOWED_INCOMPLETE_PROFILE_API_ROUTES = new Set([
   "POST /auth/logout",
   "GET /auth/university-departments",
   "POST /auth/complete-profile",
+  "POST /auth/forgot-password",
+  "POST /auth/verify-reset-token",
+  "POST /auth/reset-password",
 ]);
 
 export function requireCompleteProfileForApi(

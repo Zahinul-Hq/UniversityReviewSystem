@@ -172,11 +172,13 @@
                     <button class="btn btn--primary account-submit" type="submit">Log in<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
                     <p class="form__status" id="login-status" role="status" aria-live="polite"></p>
                   </form>
+                  <p class="account-forgot">
+                    <a class="account-forgot__link" href="./forgot-password.html">Forgot password?</a>
+                  </p>
                   <div class="account-resend-inline" id="login-resend-box" hidden>
                     <button class="btn btn--secondary account-submit" id="login-resend-button" type="button">Resend verification email</button>
                     <p class="form__status" id="login-resend-status" role="status" aria-live="polite"></p>
                   </div>
-                  <p class="account-switch">New to Chirpy? <button class="account-switch__btn" id="switch-to-signup" type="button">Create an account</button></p>
                 </div>
 
                 <div class="account-tabpanel" id="signup-panel" role="tabpanel" aria-labelledby="signup-tab" hidden>
@@ -200,7 +202,6 @@
                     <button class="btn btn--primary account-submit" id="signup-submit" type="submit">Create account<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
                     <p class="form__status" id="signup-status" role="status" aria-live="polite"></p>
                   </form>
-                  <p class="account-switch" id="signup-switch-row">Already have an account? <button class="account-switch__btn" id="switch-to-login" type="button">Log in</button></p>
                 </div>
               </div>
             </div>

@@ -7,7 +7,8 @@ import {
   UnauthorizedError,
 } from "../../../api/errors.js";
 import { config } from "../../../config.js";
-import { authQueries } from "../../../db/queries/auth.queries.js";
+import { loginQueries } from "../../../db/queries/login.queries.js";
+import { signupQueries } from "../../../db/queries/signup.queries.js";
 import type { SessionUser } from "../auth.types.js";
 import type { LoginInput } from "./login.types.js";
 
@@ -19,9 +20,9 @@ export class LoginService {
       throw new BadRequestError("Username or email and password are required");
     }
 
-    await authQueries.deleteExpiredUnverifiedUsers();
+    await signupQueries.deleteExpiredUnverifiedUsers();
 
-    const [user] = await authQueries.findUserForLogin(identifier);
+    const [user] = await loginQueries.findUserForLogin(identifier);
 
     if (!user || !(await argon2.verify(user.hashedPassword, input.password))) {
       throw new UnauthorizedError("Invalid username/email or password");
@@ -37,7 +38,7 @@ export class LoginService {
       Boolean(userEmail && config.admin.emails.includes(userEmail)) ||
       user.username?.toLowerCase() === "admin";
     if (isConfiguredAdmin && userRole !== "admin") {
-      await authQueries.setUserRole(user.userId, "admin");
+      await loginQueries.setUserRole(user.userId, "admin");
       userRole = "admin";
     }
 
@@ -47,13 +48,12 @@ export class LoginService {
       universityDepartmentId: user.universityDepartmentId,
       isVerified: user.isVerified,
       role: userRole,
-      isProfileComplete: Boolean(user.username && user.
-      universityDepartmentId),
+      isProfileComplete: Boolean(user.username && user.universityDepartmentId),
     };
   }
 
   async me(userId: string): Promise<SessionUser> {
-    const [user] = await authQueries.findUserById(userId);
+    const [user] = await loginQueries.findUserById(userId);
 
     if (!user) {
       throw new NotFoundError("User not found");
@@ -65,7 +65,7 @@ export class LoginService {
       Boolean(userEmail && config.admin.emails.includes(userEmail)) ||
       user.username?.toLowerCase() === "admin";
     if (isConfiguredAdmin && userRole !== "admin") {
-      await authQueries.setUserRole(user.userId, "admin");
+      await loginQueries.setUserRole(user.userId, "admin");
       userRole = "admin";
     }
 

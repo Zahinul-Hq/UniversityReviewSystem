@@ -99,6 +99,13 @@
       "when": 1795300000000,
       "tag": "0013_email_verification_expires_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795310000000,
+      "tag": "0014_password_reset_tokens",
+      "breakpoints": true
     }
   ]
 }

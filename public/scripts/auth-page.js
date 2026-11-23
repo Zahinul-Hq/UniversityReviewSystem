@@ -14,8 +14,6 @@ const loginTab = document.querySelector("#login-tab");
 const signupTab = document.querySelector("#signup-tab");
 const panelTitle = document.querySelector("#account-panel-title");
 const panelSub = document.querySelector("#account-panel-sub");
-const switchToSignupButton = document.querySelector("#switch-to-signup");
-const switchToLoginButton = document.querySelector("#switch-to-login");
 const authWorkspace = document.querySelector("#auth-workspace");
 const sessionPanel = document.querySelector("#session-panel");
 const sessionHeading = document.querySelector("#session-heading");
@@ -89,28 +87,12 @@ function openSignupTab(event) {
   }
 }
 
-function openLoginTab() {
-  if (!authWorkspace.hidden && loginTab) {
-    loginTab.click();
-    syncModeHeading();
-    document.querySelector("#login-identifier")?.focus({ preventScroll: true });
-  }
-}
-
 navSignupLink?.addEventListener("click", (event) => {
   openSignupTab(event);
 });
 
 footerSignupLink?.addEventListener("click", (event) => {
   openSignupTab(event);
-});
-
-switchToSignupButton?.addEventListener("click", () => {
-  openSignupTab();
-});
-
-switchToLoginButton?.addEventListener("click", () => {
-  openLoginTab();
 });
 
 function showSession(user) {
@@ -288,4 +270,24 @@ async function loadSession() {
   }
 }
 
+function showPasswordResetNoticeIfPresent() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("reset") !== "success") {
+    return;
+  }
+
+  params.delete("reset");
+  const nextQuery = params.toString();
+  const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+  window.history.replaceState(null, "", nextUrl);
+
+  setStatus(
+    loginForm,
+    "Your password has been reset. Sign in with your new password.",
+    "success",
+  );
+  document.querySelector("#login-identifier")?.focus({ preventScroll: true });
+}
+
+showPasswordResetNoticeIfPresent();
 loadSession();

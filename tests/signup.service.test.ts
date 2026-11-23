@@ -30,8 +30,11 @@ vi.mock("argon2", () => ({
 vi.mock("../src/modules/auth/auth.mailer.js", () => ({
   authMailer: mocks.authMailer,
 }));
-vi.mock("../src/db/queries/auth.queries.js", () => ({
-  authQueries: mocks.authQueries,
+vi.mock("../src/db/queries/signup.queries.js", () => ({
+  signupQueries: mocks.authQueries,
+}));
+vi.mock("../src/db/queries/login.queries.js", () => ({
+  loginQueries: mocks.authQueries,
 }));
 
 import { SignupService } from "../src/modules/auth/signup/signup.service.js";

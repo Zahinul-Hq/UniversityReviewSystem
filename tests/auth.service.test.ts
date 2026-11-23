@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   authMailer: {
     assertConfigured: vi.fn(),
     sendVerificationEmail: vi.fn(),
+    sendPasswordResetEmail: vi.fn(),
   },
   authQueries: {
     findExistingUser: vi.fn(),
@@ -21,6 +22,11 @@ const mocks = vi.hoisted(() => ({
     findValidVerificationToken: vi.fn(),
     completeProfileWithVerificationToken: vi.fn(),
     setUserRole: vi.fn(),
+    deleteExpiredPasswordResetTokens: vi.fn(),
+    findVerifiedUserByEmail: vi.fn(),
+    createPasswordResetTokenWithEmail: vi.fn(),
+    findValidPasswordResetToken: vi.fn(),
+    resetPasswordWithToken: vi.fn(),
   },
 }));
 
@@ -33,8 +39,14 @@ vi.mock("argon2", () => ({
 vi.mock("../src/modules/auth/auth.mailer.js", () => ({
   authMailer: mocks.authMailer,
 }));
-vi.mock("../src/db/queries/auth.queries.js", () => ({
-  authQueries: mocks.authQueries,
+vi.mock("../src/db/queries/login.queries.js", () => ({
+  loginQueries: mocks.authQueries,
+}));
+vi.mock("../src/db/queries/signup.queries.js", () => ({
+  signupQueries: mocks.authQueries,
+}));
+vi.mock("../src/db/queries/password-reset.queries.js", () => ({
+  passwordResetQueries: mocks.authQueries,
 }));
 
 import { AuthService } from "../src/modules/auth/auth.service.js";

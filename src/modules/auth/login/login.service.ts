@@ -19,6 +19,8 @@ export class LoginService {
       throw new BadRequestError("Username or email and password are required");
     }
 
+    await authQueries.deleteExpiredUnverifiedUsers();
+
     const [user] = await authQueries.findUserForLogin(identifier);
 
     if (!user || !(await argon2.verify(user.hashedPassword, input.password))) {
@@ -26,14 +28,14 @@ export class LoginService {
     }
 
     if (!user.emailVerifiedAt) {
-      throw new ForbiddenError("Verify your signup email before signing in");
+      throw new ForbiddenError("Use the email verification link sent to your email to verify your account");
     }
 
     const userEmail = user.emailAddress?.toLowerCase();
     let userRole = user.role ?? "user";
     const isConfiguredAdmin =
       Boolean(userEmail && config.admin.emails.includes(userEmail)) ||
-      user.username.toLowerCase() === "admin";
+      user.username?.toLowerCase() === "admin";
     if (isConfiguredAdmin && userRole !== "admin") {
       await authQueries.setUserRole(user.userId, "admin");
       userRole = "admin";
@@ -45,6 +47,8 @@ export class LoginService {
       universityDepartmentId: user.universityDepartmentId,
       isVerified: user.isVerified,
       role: userRole,
+      isProfileComplete: Boolean(user.username && user.
+      universityDepartmentId),
     };
   }
 
@@ -59,7 +63,7 @@ export class LoginService {
     let userRole = user.role ?? "user";
     const isConfiguredAdmin =
       Boolean(userEmail && config.admin.emails.includes(userEmail)) ||
-      user.username.toLowerCase() === "admin";
+      user.username?.toLowerCase() === "admin";
     if (isConfiguredAdmin && userRole !== "admin") {
       await authQueries.setUserRole(user.userId, "admin");
       userRole = "admin";
@@ -71,6 +75,7 @@ export class LoginService {
       universityDepartmentId: user.universityDepartmentId,
       isVerified: user.isVerified,
       role: userRole,
+      isProfileComplete: Boolean(user.username && user.universityDepartmentId),
     };
   }
 }

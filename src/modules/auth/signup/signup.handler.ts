@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 
 import { signupService } from "./signup.service.js";
-import type { RegisterInput } from "./signup.types.js";
+import type { CompleteProfileInput, RegisterInput } from "./signup.types.js";
+import { establishSession } from "../auth.session.js";
 
 export async function universityDepartmentsHandler(
   _req: Request,
@@ -28,27 +29,26 @@ export async function registerHandler(
       return;
     }
 
-    const { username, emailAddress, password, universityDepartmentId } =
+    const { emailAddress, password, confirmPassword }
+      =
       req.body as Partial<RegisterInput>;
 
     if (
-      typeof username !== "string" ||
       typeof emailAddress !== "string" ||
       typeof password !== "string" ||
-      typeof universityDepartmentId !== "string"
+      typeof confirmPassword !== "string"
     ) {
       res.status(400).json({
         error:
-          "Username, email address, password, and university department are required",
+          "Email address, password, and password confirmation are required",
       });
       return;
     }
 
     const result = await signupService.register({
-      username,
       emailAddress,
       password,
-      universityDepartmentId,
+      confirmPassword
     });
     res.status(201).json(result);
   } catch (error) {
@@ -99,6 +99,44 @@ export async function resendEmailVerificationHandler(
 
     const result = await signupService.resendEmailVerification(emailAddress);
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function completeProfileHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    if (!req.body || typeof req.body !== "object") {
+      res.status(400).json({ error: "Profile details are required" });
+      return;
+    }
+
+    const { token, username, universityDepartmentId } =
+      req.body as Partial<CompleteProfileInput>;
+
+    if (
+      typeof token !== "string" ||
+      typeof username !== "string" ||
+      typeof universityDepartmentId !== "string"
+    ) {
+      res.status(400).json({
+        error:
+          "Verification token, username, and university department are required",
+      });
+      return;
+    }
+
+    const user = await signupService.completeProfile({
+      token,
+      username,
+      universityDepartmentId,
+    });
+    await establishSession(req, user);
+    res.status(200).json({ message: "Profile completed", user });
   } catch (error) {
     next(error);
   }

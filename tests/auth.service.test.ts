@@ -11,12 +11,15 @@ const mocks = vi.hoisted(() => ({
   authQueries: {
     findExistingUser: vi.fn(),
     findActiveUniversityDepartment: vi.fn(),
-    createUser: vi.fn(),
+    createUserWithVerificationToken: vi.fn(),
+    deleteUnverifiedUser: vi.fn(),
+    deleteExpiredUnverifiedUsers: vi.fn(),
     findUserForLogin: vi.fn(),
     findUserById: vi.fn(),
     findUserForEmailVerification: vi.fn(),
     createEmailVerificationToken: vi.fn(),
-    consumeEmailVerificationToken: vi.fn(),
+    findValidVerificationToken: vi.fn(),
+    completeProfileWithVerificationToken: vi.fn(),
     setUserRole: vi.fn(),
   },
 }));
@@ -43,6 +46,7 @@ describe("AuthService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.authMailer.assertConfigured.mockReturnValue(undefined);
+    mocks.authQueries.deleteExpiredUnverifiedUsers.mockResolvedValue(undefined);
   });
 
   it("rejects duplicate users found during registration pre-checks", async () => {
@@ -50,28 +54,25 @@ describe("AuthService", () => {
 
     await expect(
       service.register({
-        username: "student.1",
         emailAddress: "student@example.com",
         password: "ValidPass1!",
-        universityDepartmentId: "department-1",
+        confirmPassword: "ValidPass1!",
       }),
     ).rejects.toMatchObject({ statusCode: 409 });
   });
 
   it("maps a concurrent unique-constraint conflict to 409", async () => {
     mocks.authQueries.findExistingUser.mockResolvedValue([]);
-    mocks.authQueries.findActiveUniversityDepartment.mockResolvedValue([
-      { universityDepartmentId: "department-1" },
-    ]);
     mocks.hash.mockResolvedValue("password-hash");
-    mocks.authQueries.createUser.mockRejectedValue({ code: "23505" });
+    mocks.authQueries.createUserWithVerificationToken.mockRejectedValue({
+      code: "23505",
+    });
 
     await expect(
       service.register({
-        username: "student.1",
         emailAddress: "student@example.com",
         password: "ValidPass1!",
-        universityDepartmentId: "department-1",
+        confirmPassword: "ValidPass1!",
       }),
     ).rejects.toMatchObject({ statusCode: 409 });
   });
@@ -108,6 +109,7 @@ describe("AuthService", () => {
       universityDepartmentId: "department-1",
       isVerified: false,
       role: "user",
+      isProfileComplete: true,
     });
   });
 
@@ -136,15 +138,25 @@ describe("AuthService", () => {
     expect(result.role).toBe("admin");
   });
 
-  it("hashes the email verification token before consuming it", async () => {
+  it("hashes the email verification token before validating it without verifying the email yet", async () => {
     const token = "verification-token";
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    mocks.authQueries.consumeEmailVerificationToken.mockResolvedValue(true);
+    const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
+    mocks.authQueries.findValidVerificationToken.mockResolvedValue([
+      {
+        emailVerificationTokenId: "tok-1",
+        userId: "user-1",
+        expiresAt,
+      },
+    ]);
 
     await expect(service.verifyEmail(token)).resolves.toEqual({
-      message: "Email address verified",
+      message:
+        "Verification link is valid. Complete your profile to verify your account.",
+      valid: true,
+      expiresAt,
     });
-    expect(mocks.authQueries.consumeEmailVerificationToken).toHaveBeenCalledWith(
+    expect(mocks.authQueries.findValidVerificationToken).toHaveBeenCalledWith(
       tokenHash,
     );
   });

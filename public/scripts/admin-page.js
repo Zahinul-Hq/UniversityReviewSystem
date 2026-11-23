@@ -1,4 +1,10 @@
-import { deleteJson, getJson, patchJson, postJson } from "./shared/api.js";
+import {
+  deleteJson,
+  getJson,
+  patchJson,
+  postJson,
+  redirectIfProfileIncomplete,
+} from "./shared/api.js";
 
 // Global state
 const state = {
@@ -31,6 +37,7 @@ async function checkAdminAuth() {
   try {
     const res = await getJson("/api/auth/me");
     const user = res.user || res;
+    if (redirectIfProfileIncomplete(user)) return false;
     state.currentUser = user;
 
     if (!user || user.role !== "admin") {
@@ -432,15 +439,15 @@ async function loadUsers() {
       <tr>
         <td>
           <div class="author-info">
-            <strong>@${escapeHtml(u.username)}</strong>
+            <strong>${u.username ? `@${escapeHtml(u.username)}` : "Pending profile"}</strong>
             <span>${escapeHtml(u.emailAddress)}</span>
             ${u.eduMailAddress ? `<span style="color:#0284c7;">${escapeHtml(u.eduMailAddress)}</span>` : ""}
           </div>
         </td>
         <td>
           <div class="author-info">
-            <span>${escapeHtml(u.universityName)}</span>
-            <span style="color:var(--p-muted);">${escapeHtml(u.departmentName)}</span>
+            <span>${u.universityName ? escapeHtml(u.universityName) : "Not selected"}</span>
+            <span style="color:var(--p-muted);">${u.departmentName ? escapeHtml(u.departmentName) : "—"}</span>
           </div>
         </td>
         <td>

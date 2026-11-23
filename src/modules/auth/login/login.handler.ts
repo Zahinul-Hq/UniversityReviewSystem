@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 
 import { loginService } from "./login.service.js";
 import type { LoginInput } from "./login.types.js";
+import { establishSession } from "../auth.session.js";
 
 export async function loginHandler(
   req: Request,
@@ -9,6 +10,7 @@ export async function loginHandler(
   next: NextFunction,
 ) {
   try {
+
     if (!req.body || typeof req.body !== "object") {
       res.status(400).json({ error: "Login details are required" });
       return;
@@ -24,31 +26,7 @@ export async function loginHandler(
     }
 
     const user = await loginService.login({ identifier, password });
-
-    await new Promise<void>((resolve, reject) => {
-      req.session.regenerate((error) => {
-        if (error) {
-          reject(error);
-          return;
-        }
-
-        resolve();
-      });
-    });
-
-    req.session.user = user;
-
-    await new Promise<void>((resolve, reject) => {
-      req.session.save((error) => {
-        if (error) {
-          reject(error);
-          return;
-        }
-
-        resolve();
-      });
-    });
-
+    await establishSession(req, user);
     res.status(200).json({ user });
   } catch (error) {
     next(error);

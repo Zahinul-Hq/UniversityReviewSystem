@@ -1,113 +1,219 @@
-import { postJson } from "./shared/api.js";
+import { postJson, redirectIfProfileIncomplete } from "./shared/api.js";
 import {
   clearFieldError,
   setStatus,
   validateForm,
 } from "./shared/form-validation.js";
-import { createUniversityDepartmentSelector } from "./university-departments.js";
+
+const PENDING_SIGNUP_EMAIL_KEY = "chirpy:pendingSignupEmail";
+const PENDING_SIGNUP_MESSAGE_KEY = "chirpy:pendingSignupMessage";
 
 const loginForm = document.querySelector("#login-form");
 const signupForm = document.querySelector("#signup-form");
 const loginTab = document.querySelector("#login-tab");
-const authTabs = document.querySelector(".auth-tabs");
-const loginPanel = document.querySelector("#login-panel");
-const signupPanel = document.querySelector("#signup-panel");
-const universitySelect = document.querySelector("#signup-university");
-const departmentSelect = document.querySelector("#signup-department");
-const universityNote = document.querySelector("#university-note");
-const departmentNote = document.querySelector("#department-note");
-const signupButton = document.querySelector("#signup-submit");
+const signupTab = document.querySelector("#signup-tab");
+const panelTitle = document.querySelector("#account-panel-title");
+const panelSub = document.querySelector("#account-panel-sub");
+const switchToSignupButton = document.querySelector("#switch-to-signup");
+const switchToLoginButton = document.querySelector("#switch-to-login");
+const authWorkspace = document.querySelector("#auth-workspace");
 const sessionPanel = document.querySelector("#session-panel");
+const sessionHeading = document.querySelector("#session-heading");
 const sessionMessage = document.querySelector("#session-message");
+const sessionAffiliationStatus = document.querySelector(
+  "#session-affiliation-status",
+);
+const adminSessionButton = document.querySelector("#admin-session-btn");
 const logoutButton = document.querySelector("#logout-button");
-const signupVerification = document.querySelector("#signup-verification");
-const signupVerificationMessage = document.querySelector(
-  "#signup-verification-message",
+
+const signupPasswordInput = document.querySelector("#signup-password");
+const signupConfirmPasswordInput = document.querySelector(
+  "#signup-confirm-password",
 );
-const resendVerificationButton = document.querySelector(
-  "#resend-verification-button",
-);
-const resendVerificationStatus = document.querySelector(
-  "#resend-verification-status",
-);
+
+const loginResendBox = document.querySelector("#login-resend-box");
+const loginResendButton = document.querySelector("#login-resend-button");
+const loginResendStatus = document.querySelector("#login-resend-status");
+
+const navSignupLink = document.querySelector("#nav-signup-link");
+const footerSignupLink = document.querySelector("#footer-signup-link");
+
 let pendingVerificationEmail = "";
 
-function showSession(user) {
-  sessionMessage.textContent = `Signed in as ${user.username}${user.role === "admin" ? " (Admin)" : ""}.`;
-  const adminBtn = document.querySelector("#admin-session-btn");
-  if (adminBtn) {
-    adminBtn.hidden = user.role !== "admin";
+function syncPasswordMatch() {
+  if (!signupConfirmPasswordInput.value) {
+    signupConfirmPasswordInput.setCustomValidity("");
+    return;
   }
-  sessionPanel.hidden = false;
-  authTabs.hidden = true;
-  loginPanel.hidden = true;
-  signupPanel.hidden = true;
+
+  signupConfirmPasswordInput.setCustomValidity(
+    signupConfirmPasswordInput.value !== signupPasswordInput.value
+      ? "Passwords do not match."
+      : "",
+  );
 }
 
-const departmentSelector = createUniversityDepartmentSelector({
-  universitySelect,
-  departmentSelect,
-  universityNote,
-  departmentNote,
-  signupButton,
+function syncModeHeading() {
+  const isSignup = signupTab?.getAttribute("aria-selected") === "true";
+  if (panelTitle) {
+    panelTitle.textContent = isSignup
+      ? "Create your account"
+      : "Sign in to your account";
+  }
+  if (panelSub) {
+    panelSub.textContent = isSignup
+      ? "Start with your email and password."
+      : "Use your username or email address.";
+  }
+}
+
+const accountTabsList = document.querySelector(".account-tabs");
+if (accountTabsList) {
+  new MutationObserver(syncModeHeading).observe(accountTabsList, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["aria-selected"],
+  });
+}
+syncModeHeading();
+
+function openSignupTab(event) {
+  if (event) {
+    event.preventDefault();
+  }
+  if (!authWorkspace.hidden && signupTab) {
+    signupTab.click();
+    syncModeHeading();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.querySelector("#signup-email")?.focus({ preventScroll: true });
+  }
+}
+
+function openLoginTab() {
+  if (!authWorkspace.hidden && loginTab) {
+    loginTab.click();
+    syncModeHeading();
+    document.querySelector("#login-identifier")?.focus({ preventScroll: true });
+  }
+}
+
+navSignupLink?.addEventListener("click", (event) => {
+  openSignupTab(event);
 });
-departmentSelector.load();
+
+footerSignupLink?.addEventListener("click", (event) => {
+  openSignupTab(event);
+});
+
+switchToSignupButton?.addEventListener("click", () => {
+  openSignupTab();
+});
+
+switchToLoginButton?.addEventListener("click", () => {
+  openLoginTab();
+});
+
+function showSession(user) {
+  if (redirectIfProfileIncomplete(user)) {
+    return;
+  }
+
+  sessionHeading.textContent = `@${user.username}`;
+  sessionMessage.textContent =
+    user.role === "admin"
+      ? "Signed in with administrator access."
+      : "Your profile is complete. You can browse, post anonymously, and vote.";
+  sessionAffiliationStatus.textContent = user.isVerified
+    ? "Verified student"
+    : "Not yet verified";
+  if (adminSessionButton) {
+    adminSessionButton.hidden = user.role !== "admin";
+  }
+
+  sessionPanel.hidden = false;
+  authWorkspace.hidden = true;
+}
 
 for (const form of [loginForm, signupForm]) {
   form.addEventListener("input", (event) => {
     const field = event.target;
-    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) {
+    if (!(field instanceof HTMLInputElement)) {
       return;
     }
-    if (field.validity.valid) clearFieldError(field);
+
+    if (
+      field === signupPasswordInput ||
+      field === signupConfirmPasswordInput
+    ) {
+      syncPasswordMatch();
+      if (signupConfirmPasswordInput.validity.valid) {
+        clearFieldError(signupConfirmPasswordInput);
+      }
+    }
+
+    if (field.validity.valid) {
+      clearFieldError(field);
+    }
   });
 }
 
-signupForm.addEventListener("change", (event) => {
-  const field = event.target;
-  if (field instanceof HTMLSelectElement && field.validity.valid) {
-    clearFieldError(field);
-  }
-  signupButton.disabled =
-    !universitySelect.value || !departmentSelect.value;
-});
-
-resendVerificationButton.addEventListener("click", async () => {
-  resendVerificationButton.disabled = true;
-  resendVerificationStatus.textContent = "Sending verification email.";
-  delete resendVerificationStatus.dataset.state;
+async function resendVerification(emailAddress, button, statusEl) {
+  button.disabled = true;
+  statusEl.textContent = "Sending verification email.";
+  delete statusEl.dataset.state;
 
   try {
     const result = await postJson("/api/auth/resend-email-verification", {
-      emailAddress: pendingVerificationEmail,
+      emailAddress,
     });
-    resendVerificationStatus.textContent = result.message;
-    resendVerificationStatus.dataset.state = "success";
+    statusEl.textContent = result.message;
+    statusEl.dataset.state = "success";
   } catch (error) {
-    resendVerificationStatus.textContent = error.message;
-    resendVerificationStatus.dataset.state = "error";
+    statusEl.textContent = error.message;
+    statusEl.dataset.state = "error";
   } finally {
-    resendVerificationButton.disabled = false;
+    button.disabled = false;
   }
+}
+
+loginResendButton.addEventListener("click", () => {
+  void resendVerification(
+    pendingVerificationEmail,
+    loginResendButton,
+    loginResendStatus,
+  );
 });
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  loginResendBox.hidden = true;
+  loginResendStatus.textContent = "";
   if (!validateForm(loginForm)) return;
 
   const button = loginForm.querySelector('[type="submit"]');
   button.disabled = true;
   setStatus(loginForm, "Signing in.");
 
+  const identifier = loginForm.elements.identifier.value.trim();
+
   try {
     const result = await postJson("/api/auth/login", {
-      identifier: loginForm.elements.identifier.value,
+      identifier,
       password: loginForm.elements.password.value,
     });
     showSession(result.user);
-    sessionMessage.focus();
+    if (result.user?.isProfileComplete) {
+      sessionHeading.focus();
+    }
   } catch (error) {
     setStatus(loginForm, error.message, "error");
+    if (
+      /verification link|verify/i.test(error.message) &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)
+    ) {
+      pendingVerificationEmail = identifier;
+      loginResendBox.hidden = false;
+    }
   } finally {
     button.disabled = false;
   }
@@ -115,45 +221,34 @@ loginForm.addEventListener("submit", async (event) => {
 
 signupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  syncPasswordMatch();
   if (!validateForm(signupForm)) return;
-
-  const association = departmentSelector.findAssociation(
-    universitySelect.value,
-    departmentSelect.value,
-  );
-  if (!association) {
-    setStatus(
-      signupForm,
-      "That department is not available at the selected university. Choose both again.",
-      "error",
-    );
-    return;
-  }
 
   const button = signupForm.querySelector('[type="submit"]');
   button.disabled = true;
   setStatus(signupForm, "Creating your account.");
 
+  const emailAddress = signupForm.elements.emailAddress.value.trim();
+
   try {
-    await postJson("/api/auth/register", {
-      username: signupForm.elements.username.value,
-      emailAddress: signupForm.elements.emailAddress.value,
+    const result = await postJson("/api/auth/register", {
+      emailAddress,
       password: signupForm.elements.password.value,
-      universityDepartmentId: association.universityDepartmentId,
+      confirmPassword: signupForm.elements.confirmPassword.value,
     });
 
-    const emailAddress = signupForm.elements.emailAddress.value;
-    pendingVerificationEmail = emailAddress;
-    signupVerificationMessage.textContent =
-      `We sent a verification link to ${emailAddress}. Confirm your email before signing in.`;
-    signupForm.reset();
-    signupForm.hidden = true;
-    signupVerification.hidden = false;
-    departmentSelect.replaceChildren(
-      new Option("Choose a university first", ""),
-    );
-    departmentSelect.disabled = true;
-    signupButton.disabled = true;
+    try {
+      window.sessionStorage.setItem(PENDING_SIGNUP_EMAIL_KEY, emailAddress);
+      window.sessionStorage.setItem(
+        PENDING_SIGNUP_MESSAGE_KEY,
+        result.message ||
+          "Check your email for a verification link and follow the instructions to verify your account.",
+      );
+    } catch {
+      // Proceed to check-email page even if sessionStorage is restricted.
+    }
+
+    window.location.assign("./check-email.html");
   } catch (error) {
     setStatus(signupForm, error.message, "error");
   } finally {
@@ -166,11 +261,9 @@ logoutButton.addEventListener("click", async () => {
   try {
     await postJson("/api/auth/logout", {});
     sessionPanel.hidden = true;
-    authTabs.hidden = false;
-    loginPanel.hidden = false;
-    signupPanel.hidden = true;
-    setStatus(loginForm, "You are signed out.", "success");
+    authWorkspace.hidden = false;
     loginTab.click();
+    setStatus(loginForm, "You are signed out.", "success");
     loginTab.focus();
   } catch (error) {
     sessionMessage.textContent = error.message;
@@ -183,10 +276,13 @@ async function loadSession() {
   try {
     const response = await fetch("/api/auth/me", {
       credentials: "same-origin",
+      headers: { Accept: "application/json" },
     });
     if (!response.ok) return;
     const result = await response.json();
-    showSession(result.user);
+    if (result?.user) {
+      showSession(result.user);
+    }
   } catch {
     setStatus(loginForm, "Account status could not be checked.", "error");
   }

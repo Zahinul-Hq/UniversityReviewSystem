@@ -85,6 +85,20 @@
       "when": 1794598150412,
       "tag": "0011_review_rating_range",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795294000000,
+      "tag": "0012_nullable_profile_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795300000000,
+      "tag": "0013_email_verification_expires_idx",
+      "breakpoints": true
     }
   ]
 }

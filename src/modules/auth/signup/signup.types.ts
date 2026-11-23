@@ -1,6 +1,11 @@
 export type RegisterInput = {
-  username: string;
   emailAddress: string;
   password: string;
+  confirmPassword: string;
+};
+
+export type CompleteProfileInput = {
+  token: string;
+  username: string;
   universityDepartmentId: string;
 };

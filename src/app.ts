@@ -6,6 +6,7 @@ import { PostgresSessionStore } from "./api/postgres-session-store.js";
 import { config } from "./config.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { requireCompleteProfileForApi } from "./modules/auth/auth.session.js";
 import { postsRouter } from "./modules/posts/posts.routes.js";
 import { reviewsRouter } from "./modules/reviews/reviews.routes.js";
 import { scoreSystemRouter } from "./modules/scoreSystem/scoreSystem.routes.js";
@@ -35,6 +36,8 @@ export function createApp() {
       },
     }),
   );
+
+  app.use("/api", requireCompleteProfileForApi);
 
   app.get("/api", (_req, res) => {
     res.json({ status: "ok", service: "Chirpy API" });

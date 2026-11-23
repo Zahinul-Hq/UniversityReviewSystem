@@ -13,7 +13,7 @@ export class AuthMailer {
 
     if (!resendApiKey || !resendFromAddress || !appBaseUrl) {
       throw new ServiceUnavailableError(
-        "Email verification is not configured. Set the Resend API key, sender address, and app base URL.",
+        "Email verification is not configured. Please contact the administrator.",
       );
     }
 
@@ -51,24 +51,32 @@ export class AuthMailer {
 
   async sendVerificationEmail(emailAddress: string, token: string) {
     const { apiKey, fromAddress, appBaseUrl } = this.getResendConfig();
-    const verificationUrl = new URL("/verify-email.html", appBaseUrl);
+    const verificationUrl = new URL("/complete-profile.html", appBaseUrl);
     verificationUrl.searchParams.set("token", token);
     const link = verificationUrl.toString();
 
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [emailAddress],
-        subject: "Verify your Chirpy email address",
-        text: `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`,
-        html: `<p>Verify your email address to finish creating your Chirpy account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`,
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        signal: AbortSignal.timeout(10_000),
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [emailAddress],
+          subject: "Verify your Chirpy email address",
+          text: `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`,
+          html: `<p>Verify your email address to finish creating your Chirpy account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`,
+        }),
+      });
+    } catch {
+      throw new ServiceUnavailableError(
+        "The verification email could not be sent. Please try again.",
+      );
+    }
 
     if (!response.ok) {
       console.error(`Resend rejected an email request with status ${response.status}`);

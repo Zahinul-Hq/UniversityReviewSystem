@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   hash: vi.fn(),
   verify: vi.fn(),
   authQueries: {
+    deleteExpiredUnverifiedUsers: vi.fn(),
     findUserForLogin: vi.fn(),
     findUserById: vi.fn(),
     setUserRole: vi.fn(),
@@ -28,6 +29,7 @@ describe("LoginService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.authQueries.deleteExpiredUnverifiedUsers.mockResolvedValue(undefined);
   });
 
   it("rejects login with empty identifier or password", async () => {
@@ -67,7 +69,11 @@ describe("LoginService", () => {
 
     await expect(
       service.login({ identifier: "student.1", password: "ValidPass1!" }),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    ).rejects.toMatchObject({
+      statusCode: 403,
+      message:
+        "Use the email verification link sent to your email to verify your account",
+    });
   });
 
   it("successfully logs in verified user", async () => {
@@ -90,11 +96,42 @@ describe("LoginService", () => {
     });
 
     expect(result).toEqual({
+      isProfileComplete: true,
       userId: "user-1",
       username: "student.1",
       universityDepartmentId: "department-1",
       isVerified: false,
       role: "user",
+    });
+  });
+
+  it("marks verified users without username and department as profile incomplete", async () => {
+    mocks.authQueries.findUserForLogin.mockResolvedValue([
+      {
+        userId: "user-2",
+        username: null,
+        emailAddress: "newstudent@example.com",
+        universityDepartmentId: null,
+        hashedPassword: "password-hash",
+        emailVerifiedAt: new Date(),
+        isVerified: false,
+        role: "user",
+      },
+    ]);
+    mocks.verify.mockResolvedValue(true);
+
+    const result = await service.login({
+      identifier: "newstudent@example.com",
+      password: "ValidPass1!",
+    });
+
+    expect(result).toEqual({
+      userId: "user-2",
+      username: null,
+      universityDepartmentId: null,
+      isVerified: false,
+      role: "user",
+      isProfileComplete: false,
     });
   });
 
@@ -143,6 +180,7 @@ describe("LoginService", () => {
       universityDepartmentId: "department-1",
       isVerified: true,
       role: "user",
+      isProfileComplete: true,
     });
   });
 

@@ -22,6 +22,9 @@ function getFieldError(field) {
   if (field.validity.patternMismatch) {
     return field.dataset.patternError || "Check the format and try again.";
   }
+  if (field.validity.customError) {
+    return field.validationMessage;
+  }
   return "";
 }
 

@@ -2,7 +2,7 @@
  "start": "2026-11-08T11:06:27.986Z",
  "round": 0,
  "idle": 0,
- "errors": 1,
+ "errors": 2,
  "status": "error",
  "history": [
   {
@@ -13,28 +13,37 @@
    "round": 0,
    "reused": false,
    "stopHookActive": false
+  },
+  {
+   "at": "2026-11-22T21:54:27.560Z",
+   "mode": "manual",
+   "status": "error",
+   "fails": 0,
+   "round": 0,
+   "reused": false,
+   "stopHookActive": false
   }
  ],
  "max": 3,
  "marker": {
-  "page": null,
+  "page": "public/index.html",
   "dir": "/home/zahin/projects/Chirpy",
   "kind": "software",
   "start": "2026-11-08T11:06:27.986Z",
   "by": "start.mjs",
-  "url": "http://127.0.0.1:8080/app/",
-  "category": "university review system",
-  "primary": "Sign up"
+  "url": null,
+  "category": "university review platform",
+  "primary": "Create account",
+  "root": "public"
  },
  "manual": true,
- "fp": "ad6e751f5792ef33",
- "page": "http://127.0.0.1:8080/app/",
+ "fp": "3937761f21caabd2",
+ "page": "public/index.html",
  "found": {
   "fails": [],
   "warns": [],
   "crashed": [
-   "the copy (the page showed no <main>, <section> or <h1> to lint)",
-   "consistency.mjs gave no report (exit 1: Error: No Chrome, Edge or Chromium found; set CHROME_PATH.)",
+   "consistency.mjs gave no report (exit 1: Error: Chrome exited early (1))",
    "check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))"
   ],
   "seconds": {
@@ -45,6 +54,6 @@
  "open": [],
  "waived": [],
  "warnCount": 0,
- "note": "the copy (the page showed no <main>, <section> or <h1> to lint); consistency.mjs gave no report (exit 1: Error: No Chrome, Edge or Chromium found; set CHROME_PATH.); check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))",
- "at": "2026-11-08T11:20:59.098Z"
+ "note": "consistency.mjs gave no report (exit 1: Error: Chrome exited early (1)); check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))",
+ "at": "2026-11-22T21:54:27.561Z"
 }

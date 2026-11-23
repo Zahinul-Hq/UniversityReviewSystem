@@ -47,9 +47,8 @@ export const users = pgTable(
   {
     userId: uuid("user_id").primaryKey().defaultRandom(),
     universityDepartmentId: uuid("university_department_id")
-      .notNull()
       .references(() => universityDepartments.universityDepartmentId),
-    username: varchar("username").notNull(),
+    username: varchar("username"),
     emailAddress: varchar("email_address").notNull(),
     eduMailAddress: varchar("edu_mail_address"),
     hashedPassword: varchar("hashed_password").notNull(),
@@ -67,6 +66,10 @@ export const users = pgTable(
     unique("users_email_address_unique").on(table.emailAddress),
     unique("users_edu_mail_address_unique").on(table.eduMailAddress),
     index("users_role_idx").on(table.role),
+    check(
+      "users_profile_completion_check",
+      sql`(${table.username} is null and ${table.universityDepartmentId} is null) or (${table.username} is not null and ${table.universityDepartmentId} is not null)`,
+    ),
   ],
 );
 
@@ -86,6 +89,7 @@ export const emailVerificationTokens = pgTable(
   (table) => [
     unique("email_verification_tokens_token_hash_unique").on(table.tokenHash),
     index("email_verification_tokens_user_id_idx").on(table.userId),
+    index("email_verification_tokens_expires_at_idx").on(table.expiresAt),
   ],
 );
 

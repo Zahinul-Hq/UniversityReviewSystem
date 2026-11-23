@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "../index.js";
+import { authQueries } from "./auth.queries.js";
 import {
   departments,
   posts,
@@ -36,6 +37,8 @@ const reporterUsers = alias(users, "reporter_users");
 
 export const adminQueries = {
   async getDashboardMetrics(): Promise<AdminDashboardMetrics> {
+    await authQueries.deleteExpiredUnverifiedUsers();
+
     const [userStats] = await db
       .select({
         totalUsers: count(users.userId),
@@ -286,6 +289,8 @@ export const adminQueries = {
   async listUsersAdmin(
     query: ListUsersAdminQuery,
   ): Promise<{ users: AdminUserItem[]; total: number }> {
+    await authQueries.deleteExpiredUnverifiedUsers();
+
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
     const offset = (page - 1) * limit;
@@ -331,15 +336,15 @@ export const adminQueries = {
         createdAt: users.createdAt,
       })
       .from(users)
-      .innerJoin(
+      .leftJoin(
         universityDepartments,
         eq(users.universityDepartmentId, universityDepartments.universityDepartmentId),
       )
-      .innerJoin(
+      .leftJoin(
         universities,
         eq(universityDepartments.universityId, universities.universityId),
       )
-      .innerJoin(
+      .leftJoin(
         departments,
         eq(universityDepartments.departmentId, departments.departmentId),
       )

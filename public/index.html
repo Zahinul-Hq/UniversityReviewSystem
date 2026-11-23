@@ -4,165 +4,284 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Chirpy: university reviews for students</title>
-    <meta name="description" content="Create an account to select your university and department. University verification is separate from signup.">
+    <meta name="description" content="Create a Chirpy account with your email and password, verify your email link, and set your university and department to browse and post anonymous student reviews.">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Chirpy: university reviews for students">
-    <meta property="og:description" content="Create an account to select your university and department. University verification is separate from signup.">
+    <meta property="og:description" content="Anonymous student reviews and structured 1 to 5 campus ratings for university students.">
     <meta property="og:image" content="./assets/logo.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="site-kind" content="software">
     <meta name="page-type" content="software">
     <meta name="theme-color" content="#ffffff">
+    <!-- <link rel="canonical" href="https://chirpy.example/"> -->
     <link rel="icon" href="./assets/logo.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..600&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./assets/system.css">
     <link rel="stylesheet" href="./assets/motion/motion.css">
     <link rel="stylesheet" href="./assets/layout/layout.css">
     <link rel="stylesheet" href="./styles/theme.css">
     <link rel="stylesheet" href="./styles/auth.css">
-    <script>
-      document.documentElement.classList.add("m-enter");
-      setTimeout(() => document.documentElement.classList.add("m-enter-done"), 700);
-    </script>
+    <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+    <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+    <link rel="modulepreload" href="./assets/moments/moments.js">
+    <link rel="modulepreload" href="./assets/moments/lib.js">
+    <link rel="modulepreload" href="./assets/moments/word-highlight/moment.js">
   </head>
-  <body class="auth-body">
-    <header class="auth-header">
-      <div class="wrap auth-header__inner">
-        <a class="skip-link" href="#auth-main">Skip to content</a>
-        <a class="auth-brand" href="./index.html" aria-label="Chirpy home">
-          <img src="./assets/logo.png" alt="" width="44" height="44">
+  <body class="account-body">
+    <!-- type: software
+         deal: palette white-mint-tiles, type manrope, hero split-account, nav nav-centre, close close-type, footer footer-dark, rhythm space, buttons solid, mark client-logo
+         moments: word-highlight (#verification) -->
+    <header class="nav nav--centre">
+      <div class="wrap nav__bar">
+        <a class="skip-link" href="#top">Skip to content</a>
+        <a class="nav__logo" href="#top" aria-label="Chirpy home">
+          <img class="brand-logo" src="./assets/logo.png" alt="" width="36" height="36">
           <span>Chirpy</span>
         </a>
-        <nav class="auth-header__nav" aria-label="Primary navigation">
-          <a class="auth-header__nav-link" href="./posts.html">Reviews</a>
-          <a class="auth-header__nav-link" href="./university-reviews.html">
-            <span class="auth-header__nav-full">University ratings</span>
-            <span class="auth-header__nav-short">Ratings</span>
-          </a>
-          <a class="auth-header__nav-link" href="./rate-university.html">Rate</a>
-          <a class="auth-header__nav-link auth-header__nav-link--active" href="./index.html" aria-current="page">Account</a>
-          <a class="auth-header__nav-link" href="./admin.html">Admin</a>
+        <nav class="nav__links" aria-label="Main">
+          <div class="nav__item"><a class="nav__link" href="./posts.html">Reviews</a></div>
+          <div class="nav__item"><a class="nav__link" href="./university-reviews.html">Ratings</a></div>
+          <div class="nav__item"><a class="nav__link" href="./rate-university.html">Rate</a></div>
+          <div class="nav__item"><a class="nav__link" href="./index.html" aria-current="page">Account</a></div>
+          <div class="nav__item"><a class="nav__link" href="./admin.html">Admin</a></div>
         </nav>
-        <span class="auth-header__label">University Review System</span>
+        <div class="nav__actions">
+          <a class="btn btn--primary" href="#account-panel" id="nav-signup-link">Create account</a>
+        </div>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
       </div>
     </header>
 
-    <main id="auth-main">
-      <section class="hero auth-screen" data-enter aria-labelledby="auth-title">
-        <div class="wrap auth-shell">
-          <div class="auth-intro">
-            <div class="auth-intro__copy">
-              <p class="auth-kicker">For university students</p>
-              <h1 id="auth-title">University reviews for students</h1>
-              <p class="auth-lead">Choose one university and department when you sign up. University verification is separate from your account.</p>
+    <main id="top">
+      <section class="hero account-hero" data-enter aria-labelledby="account-h">
+        <div class="wrap">
+          <div class="hero-text grid account-hero__grid">
+            <div class="hero-copy span-5">
+              <div class="account-aside" id="login-aside">
+                <p class="hero-notice">1 account across reviews, votes, and campus ratings</p>
+                <h1 id="account-h">University reviews for students</h1>
+                <p class="hero__lead">Sign in with your username or email to publish anonymous campus posts, endorse reviews, and rate your university.</p>
+                <ul class="onboarding-steps onboarding-steps--login" aria-label="Account capabilities">
+                  <li class="onboarding-steps__item">
+                    <span class="onboarding-steps__num" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 3.2 4.5v3.4c0 3 2 5 4.8 5.8 2.8-.8 4.8-2.8 4.8-5.8V4.5L8 2.5Z"/><path d="M6.1 8.1 7.4 9.4 10.1 6.7"/></svg>
+                    </span>
+                    <div class="onboarding-steps__copy">
+                      <span class="onboarding-steps__title">Publicly anonymous posts</span>
+                      <span class="onboarding-steps__meta">Your username stays hidden on community feeds.</span>
+                    </div>
+                  </li>
+                  <li class="onboarding-steps__item">
+                    <span class="onboarding-steps__num mono">1–5</span>
+                    <div class="onboarding-steps__copy">
+                      <span class="onboarding-steps__title">Structured campus ratings</span>
+                      <span class="onboarding-steps__meta">Verified students submit 1 review across every category.</span>
+                    </div>
+                  </li>
+                  <li class="onboarding-steps__item">
+                    <span class="onboarding-steps__num mono">2x</span>
+                    <div class="onboarding-steps__copy">
+                      <span class="onboarding-steps__title">Verified vote weight</span>
+                      <span class="onboarding-steps__meta">Verified student endorsements count double in scores.</span>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="account-aside" id="signup-aside" hidden>
+                <p class="hero-notice">3 steps to join, 1 student profile per account</p>
+                <p class="account-aside__display" aria-hidden="true">University reviews for students</p>
+                <p class="hero__lead">Sign up with your email and password, open your verification link, then choose your username, university, and department once.</p>
+                <ol class="onboarding-steps" aria-label="Account setup steps">
+                  <li class="onboarding-steps__item is-current">
+                    <span class="onboarding-steps__num mono">01</span>
+                    <div class="onboarding-steps__copy">
+                      <span class="onboarding-steps__title">Register your email</span>
+                      <span class="onboarding-steps__meta">Email address and password only.</span>
+                    </div>
+                  </li>
+                  <li class="onboarding-steps__item">
+                    <span class="onboarding-steps__num mono">02</span>
+                    <div class="onboarding-steps__copy">
+                      <span class="onboarding-steps__title">Open your inbox</span>
+                      <span class="onboarding-steps__meta">Link expires after 30 minutes.</span>
+                    </div>
+                  </li>
+                  <li class="onboarding-steps__item">
+                    <span class="onboarding-steps__num mono">03</span>
+                    <div class="onboarding-steps__copy">
+                      <span class="onboarding-steps__title">Verify and set profile</span>
+                      <span class="onboarding-steps__meta">Pick username, university, and department.</span>
+                    </div>
+                  </li>
+                </ol>
+              </div>
             </div>
 
-            <div class="profile-flow" aria-label="Signup profile selections">
-              <div class="profile-flow__item">
-                <span class="profile-flow__label">Your university</span>
-                <span class="profile-flow__value">Selected at signup</span>
+            <div class="account-panel span-6 start-7" id="account-panel" data-enter-media>
+              <div class="account-session" id="session-panel" hidden>
+                <p class="t-label muted">Signed in</p>
+                <h2 class="account-session__title" id="session-heading" tabindex="-1">Your account</h2>
+                <p class="account-session__message" id="session-message" role="status"></p>
+                <dl class="account-session__facts">
+                  <div>
+                    <dt>Account email</dt>
+                    <dd>Verified</dd>
+                  </div>
+                  <div>
+                    <dt>University affiliation</dt>
+                    <dd id="session-affiliation-status">Pending review</dd>
+                  </div>
+                </dl>
+                <div class="account-session__actions">
+                  <a class="btn btn--primary" href="./posts.html">Browse reviews</a>
+                  <a class="btn btn--secondary" href="./university-reviews.html">University ratings</a>
+                  <a class="btn btn--secondary" href="./rate-university.html">Rate university</a>
+                  <a class="btn btn--secondary" id="admin-session-btn" href="./admin.html" hidden>Admin panel</a>
+                  <button class="btn btn--secondary" id="logout-button" type="button">Log out</button>
+                </div>
               </div>
-              <span class="profile-flow__line" aria-hidden="true"></span>
-              <div class="profile-flow__item">
-                <span class="profile-flow__label">Your department</span>
-                <span class="profile-flow__value">Part of your profile</span>
+
+              <div class="account-auth" id="auth-workspace">
+                <div class="account-auth__head">
+                  <h2 id="account-panel-title">Sign in to your account</h2>
+                  <p class="account-auth__sub" id="account-panel-sub">Use your username or email address.</p>
+                </div>
+
+                <div class="tabs account-tabs" role="tablist" aria-label="Account mode">
+                  <button class="tab" id="login-tab" type="button" role="tab" aria-selected="true" aria-controls="login-panel login-aside" tabindex="0">Log in</button>
+                  <button class="tab" id="signup-tab" type="button" role="tab" aria-selected="false" aria-controls="signup-panel signup-aside" tabindex="-1">Create account</button>
+                </div>
+
+                <div class="account-tabpanel" id="login-panel" role="tabpanel" aria-labelledby="login-tab">
+                  <form class="account-form" id="login-form" novalidate>
+                    <div class="field">
+                      <label for="login-identifier">Username or email</label>
+                      <input id="login-identifier" name="identifier" type="text" autocomplete="username" required aria-describedby="login-identifier-error" data-required-error="Enter your username or email.">
+                      <p class="field__error" id="login-identifier-error" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="login-password">Password</label>
+                      <input id="login-password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-password-error" data-required-error="Enter your password.">
+                      <p class="field__error" id="login-password-error" hidden></p>
+                    </div>
+                    <button class="btn btn--primary account-submit" type="submit">Log in<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+                    <p class="form__status" id="login-status" role="status" aria-live="polite"></p>
+                  </form>
+                  <div class="account-resend-inline" id="login-resend-box" hidden>
+                    <button class="btn btn--secondary account-submit" id="login-resend-button" type="button">Resend verification email</button>
+                    <p class="form__status" id="login-resend-status" role="status" aria-live="polite"></p>
+                  </div>
+                  <p class="account-switch">New to Chirpy? <button class="account-switch__btn" id="switch-to-signup" type="button">Create an account</button></p>
+                </div>
+
+                <div class="account-tabpanel" id="signup-panel" role="tabpanel" aria-labelledby="signup-tab" hidden>
+                  <form class="account-form" id="signup-form" novalidate>
+                    <div class="field">
+                      <label for="signup-email">Email address</label>
+                      <input id="signup-email" name="emailAddress" type="email" autocomplete="email" inputmode="email" required aria-describedby="signup-email-error" data-required-error="Enter your email address." data-type-error="Enter an email address with an @ symbol.">
+                      <p class="field__error" id="signup-email-error" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="signup-password">Password</label>
+                      <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" pattern="(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}" required aria-describedby="signup-password-help signup-password-error" data-required-error="Enter a password." data-pattern-error="Use at least 8 characters with an uppercase letter, a number, and a special character.">
+                      <p class="field__help" id="signup-password-help">At least 8 characters with an uppercase letter, a number, and a special character.</p>
+                      <p class="field__error" id="signup-password-error" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="signup-confirm-password">Confirm password</label>
+                      <input id="signup-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required aria-describedby="signup-confirm-password-error" data-required-error="Confirm your password.">
+                      <p class="field__error" id="signup-confirm-password-error" hidden></p>
+                    </div>
+                    <button class="btn btn--primary account-submit" id="signup-submit" type="submit">Create account<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+                    <p class="form__status" id="signup-status" role="status" aria-live="polite"></p>
+                  </form>
+                  <p class="account-switch" id="signup-switch-row">Already have an account? <button class="account-switch__btn" id="switch-to-login" type="button">Log in</button></p>
+                </div>
               </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="auth-content" id="auth-panel">
-            <div class="auth-content__head">
-              <p class="auth-kicker auth-kicker--dark">Your account</p>
-              <h2>Sign in or sign up</h2>
+      <section class="section statement account-statement" id="verification" data-moment="word-highlight" aria-labelledby="verification-h">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="verification-h">Two separate verification steps</h2>
+          </div>
+          <p class="mo-wh__text">Email verification opens your login and profile setup, while university affiliation is checked separately so every 1 to 5 campus score comes from a verified <strong>student</strong>.</p>
+          <div class="grid account-rules">
+            <div class="span-6 account-rule">
+              <h3>Account email and profile</h3>
+              <ul class="rows">
+                <li><span class="rows__name">Public anonymity</span><span class="rows__value">Author hidden</span></li>
+                <li><span class="rows__name">Community posts</span><span class="rows__value">Up to 5 tags</span></li>
+                <li><span class="rows__name">Post endorsements</span><span class="rows__value">1x vote weight</span></li>
+              </ul>
             </div>
-
-            <div class="auth-session" id="session-panel" hidden>
-              <p class="auth-session__message" id="session-message" role="status" tabindex="-1"></p>
-              <div class="auth-session__actions">
-                <a class="btn btn--primary" id="admin-session-btn" href="./admin.html" hidden>Admin Control Panel</a>
-                <a class="btn btn--primary" href="./posts.html">Browse reviews</a>
-                <a class="btn btn--secondary" href="./university-reviews.html">University ratings</a>
-                <a class="btn btn--secondary" href="./rate-university.html">Rate university</a>
-                <button class="btn btn--secondary" id="logout-button" type="button">Log out</button>
-              </div>
+            <div class="span-6 start-7 account-rule">
+              <h3>Verified university affiliation</h3>
+              <ul class="rows">
+                <li><span class="rows__name">Structured campus review</span><span class="rows__value">1 to 5 per tag</span></li>
+                <li><span class="rows__name">Submissions per student</span><span class="rows__value">1 review</span></li>
+                <li><span class="rows__name">Post endorsements</span><span class="rows__value">2x vote weight</span></li>
+              </ul>
             </div>
-
-            <div class="auth-tabs" role="tablist" aria-label="Account options">
-              <button class="auth-tab" id="login-tab" type="button" role="tab" aria-selected="true" aria-controls="login-panel" tabindex="0">Log in</button>
-              <button class="auth-tab" id="signup-tab" type="button" role="tab" aria-selected="false" aria-controls="signup-panel" tabindex="-1">Sign up</button>
-            </div>
-
-            <section class="auth-form-panel" id="login-panel" role="tabpanel" aria-labelledby="login-tab">
-              <form class="auth-form" id="login-form" novalidate>
-                <div class="field">
-                  <label for="login-identifier">Username or email</label>
-                  <input id="login-identifier" name="identifier" type="text" autocomplete="username" required aria-describedby="login-identifier-error" data-required-error="Enter your username or email.">
-                  <p class="field__error" id="login-identifier-error" hidden></p>
-                </div>
-                <div class="field">
-                  <label for="login-password">Password</label>
-                  <input id="login-password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-password-error" data-required-error="Enter your password.">
-                  <p class="field__error" id="login-password-error" hidden></p>
-                </div>
-                <button class="btn btn--primary auth-submit" type="submit">Log in</button>
-                <p class="form__status" id="login-status" role="status" aria-live="polite"></p>
-              </form>
-            </section>
-
-            <section class="auth-form-panel" id="signup-panel" role="tabpanel" aria-labelledby="signup-tab" hidden>
-              <form class="auth-form" id="signup-form" novalidate>
-                <div class="field">
-                  <label for="signup-username">Username</label>
-                  <input id="signup-username" name="username" type="text" autocomplete="username" minlength="6" pattern="(?=.*[A-Za-z])[A-Za-z0-9._]{6,}" required aria-describedby="signup-username-help signup-username-error" data-required-error="Enter a username." data-pattern-error="Use at least 6 characters: letters, numbers, dots, or underscores. Include a letter.">
-                  <p class="field__help" id="signup-username-help">At least 6 characters; letters, numbers, dots, or underscores. Include a letter.</p>
-                  <p class="field__error" id="signup-username-error" hidden></p>
-                </div>
-                <div class="field">
-                  <label for="signup-email">Email address</label>
-                  <input id="signup-email" name="emailAddress" type="email" autocomplete="email" required aria-describedby="signup-email-error" data-required-error="Enter your email address." data-type-error="Enter an email address in the correct format.">
-                  <p class="field__error" id="signup-email-error" hidden></p>
-                </div>
-                <div class="field">
-                  <label for="signup-password">Password</label>
-                  <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" pattern="(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}" required aria-describedby="signup-password-help signup-password-error" data-required-error="Enter a password." data-pattern-error="Use at least 8 characters, including an uppercase letter, a number, and a special character.">
-                  <p class="field__help" id="signup-password-help">At least 8 characters, with an uppercase letter, a number, and a special character.</p>
-                  <p class="field__error" id="signup-password-error" hidden></p>
-                </div>
-                <div class="field">
-                  <label for="signup-university">University</label>
-                  <select id="signup-university" name="universityId" required disabled aria-describedby="university-note signup-university-error" data-required-error="Choose your university.">
-                    <option value="">Loading universities</option>
-                  </select>
-                  <p class="field__help" id="university-note">Choose your university first.</p>
-                  <p class="field__error" id="signup-university-error" hidden></p>
-                </div>
-                <div class="field">
-                  <label for="signup-department">Department</label>
-                  <select id="signup-department" name="departmentId" required disabled aria-describedby="department-note signup-department-error" data-required-error="Choose your department.">
-                    <option value="">Choose a university first</option>
-                  </select>
-                  <p class="field__help" id="department-note">Choose a department offered by your university.</p>
-                  <p class="field__error" id="signup-department-error" hidden></p>
-                </div>
-                <button class="btn btn--primary auth-submit" id="signup-submit" type="submit" disabled>Sign up</button>
-                <p class="form__status" id="signup-status" role="status" aria-live="polite"></p>
-              </form>
-              <div class="auth-verification" id="signup-verification" hidden>
-                <h3>Check your email</h3>
-                <p id="signup-verification-message" role="status" aria-live="polite"></p>
-                <button class="btn btn--secondary" id="resend-verification-button" type="button">Resend verification email</button>
-                <p class="form__status" id="resend-verification-status" role="status" aria-live="polite"></p>
-              </div>
-            </section>
           </div>
         </div>
       </section>
     </main>
 
+    <footer class="footer closing footer--dark ground-inverse account-footer" id="contact" aria-labelledby="close-h">
+      <div class="wrap">
+        <div class="closing__cta close--type">
+          <div class="section-head">
+            <h2 id="close-h">Create your student account</h2>
+            <p class="t-lead">Register with email and password, confirm your link, and select your campus once.</p>
+          </div>
+          <a class="btn btn--primary btn--xl" href="#account-panel" id="footer-signup-link">Create account<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        </div>
+        <div class="closing__links">
+          <div class="grid">
+            <div class="span-6 stack-4">
+              <a class="nav__logo" href="#top">
+                <img class="brand-logo" src="./assets/logo.png" alt="" width="32" height="32">
+                <span>Chirpy</span>
+              </a>
+              <p class="footer__lede">Anonymous university reviews and structured campus ratings by students.</p>
+            </div>
+            <div class="span-3 start-7 footer__col">
+              <h3>Platform</h3>
+              <ul>
+                <li><a href="./posts.html">Community reviews</a></li>
+                <li><a href="./university-reviews.html">University ratings</a></li>
+                <li><a href="./rate-university.html">Rate your university</a></li>
+              </ul>
+            </div>
+            <div class="span-3 start-10 footer__col">
+              <h3>Account</h3>
+              <ul>
+                <li><a href="#account-panel">Sign in</a></li>
+                <li><a href="#verification">Verification rules</a></li>
+                <li><a href="./admin.html">Admin panel</a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="footer__legal">
+            <span>&copy; 2026 Chirpy</span>
+            <div class="socials"></div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
     <script type="module" src="./assets/system.js"></script>
     <script type="module" src="./assets/motion/motion.js"></script>
+    <script type="module" src="./assets/layout/layout.js"></script>
     <script type="module" src="./scripts/auth-page.js"></script>
   </body>
 </html>

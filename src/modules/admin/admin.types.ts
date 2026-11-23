@@ -17,7 +17,7 @@ export type AdminReportItem = {
   postStatus: string;
   postSentiment: string;
   reporterUserId: string;
-  reporterUsername: string;
+  reporterUsername: string | null;
   authorUniversityName: string;
   authorDepartmentName: string;
   reason: string;
@@ -32,7 +32,7 @@ export type AdminPostItem = {
   sentiment: string;
   status: string;
   authorUserId: string;
-  authorUsername: string;
+  authorUsername: string | null;
   authorUniversityName: string;
   authorDepartmentName: string;
   authorVerified: boolean;
@@ -45,14 +45,14 @@ export type AdminPostItem = {
 
 export type AdminUserItem = {
   userId: string;
-  username: string;
+  username: string | null;
   emailAddress: string;
   eduMailAddress: string | null;
   isVerified: boolean;
   emailVerifiedAt: Date | null;
   role: string;
-  universityName: string;
-  departmentName: string;
+  universityName: string | null;
+  departmentName: string | null;
   postCount: number;
   createdAt: Date;
 };

@@ -1,4 +1,9 @@
-import { deleteJson, getJson, postJson } from "./shared/api.js";
+import {
+  deleteJson,
+  getJson,
+  postJson,
+  redirectIfProfileIncomplete,
+} from "./shared/api.js";
 import { setStatus } from "./shared/form-validation.js";
 
 // State
@@ -66,6 +71,7 @@ async function checkSession() {
   try {
     const res = await getJson("/api/auth/me");
     if (res && res.user) {
+      if (redirectIfProfileIncomplete(res.user)) return;
       currentUser = res.user;
       renderAuthenticatedUser(res.user);
     } else {

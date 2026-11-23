@@ -1,4 +1,15 @@
-import { and, asc, eq, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  gt,
+  isNull,
+  lte,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { db } from "../index.js";
 import {
@@ -35,12 +46,152 @@ export const authQueries = {
       .orderBy(asc(universities.name), asc(departments.name));
   },
 
-  findExistingUser(username: string, emailAddress: string) {
+  findExistingUser(emailAddress: string) {
     return db
       .select({ userId: users.userId })
       .from(users)
-      .where(or(eq(users.username, username), eq(users.emailAddress, emailAddress)))
+      .where(eq(users.emailAddress, emailAddress))
       .limit(1);
+  },
+
+  deleteExpiredUnverifiedUsers(now: Date = new Date()) {
+    const fallbackCutoff = new Date(now.getTime() - 30 * 60 * 1000);
+
+    const hasExpiredToken = exists(
+      db
+        .select({ one: sql`1` })
+        .from(emailVerificationTokens)
+        .where(
+          and(
+            eq(emailVerificationTokens.userId, users.userId),
+            lte(emailVerificationTokens.expiresAt, now),
+          ),
+        ),
+    );
+
+    const hasNoToken = notExists(
+      db
+        .select({ one: sql`1` })
+        .from(emailVerificationTokens)
+        .where(eq(emailVerificationTokens.userId, users.userId)),
+    );
+
+    const hasNoActiveToken = notExists(
+      db
+        .select({ one: sql`1` })
+        .from(emailVerificationTokens)
+        .where(
+          and(
+            eq(emailVerificationTokens.userId, users.userId),
+            gt(emailVerificationTokens.expiresAt, now),
+          ),
+        ),
+    );
+
+    return db
+      .delete(users)
+      .where(
+        and(
+          isNull(users.emailVerifiedAt),
+          or(hasExpiredToken, and(lte(users.createdAt, fallbackCutoff), hasNoToken)),
+          hasNoActiveToken,
+        ),
+      );
+  },
+
+  findValidVerificationToken(tokenHash: string, now: Date = new Date()) {
+    return db
+      .select({
+        emailVerificationTokenId:
+          emailVerificationTokens.emailVerificationTokenId,
+        userId: emailVerificationTokens.userId,
+        expiresAt: emailVerificationTokens.expiresAt,
+      })
+      .from(emailVerificationTokens)
+      .innerJoin(users, eq(emailVerificationTokens.userId, users.userId))
+      .where(
+        and(
+          eq(emailVerificationTokens.tokenHash, tokenHash),
+          gt(emailVerificationTokens.expiresAt, now),
+          isNull(users.emailVerifiedAt),
+        ),
+      )
+      .limit(1);
+  },
+
+  completeProfileWithVerificationToken(
+    input: {
+      tokenHash: string;
+      username: string;
+      universityDepartmentId: string;
+    },
+    now: Date = new Date(),
+  ) {
+    return db.transaction(async (tx) => {
+      const [token] = await tx
+        .select()
+        .from(emailVerificationTokens)
+        .where(eq(emailVerificationTokens.tokenHash, input.tokenHash))
+        .limit(1)
+        .for("update");
+
+      if (!token) {
+        return { status: "invalid_token" as const };
+      }
+
+      if (token.expiresAt <= now) {
+        await tx
+          .delete(users)
+          .where(
+            and(eq(users.userId, token.userId), isNull(users.emailVerifiedAt)),
+          );
+        return { status: "invalid_token" as const };
+      }
+
+      const [takenUser] = await tx
+        .select({ userId: users.userId })
+        .from(users)
+        .where(eq(users.username, input.username))
+        .limit(1);
+
+      if (takenUser) {
+        return { status: "username_taken" as const };
+      }
+
+      const [completedUser] = await tx
+        .update(users)
+        .set({
+          emailVerifiedAt: now,
+          username: input.username,
+          universityDepartmentId: input.universityDepartmentId,
+        })
+        .where(
+          and(
+            eq(users.userId, token.userId),
+            isNull(users.emailVerifiedAt),
+            isNull(users.username),
+            isNull(users.universityDepartmentId),
+          ),
+        )
+        .returning({
+          userId: users.userId,
+          username: users.username,
+          emailAddress: users.emailAddress,
+          universityDepartmentId: users.universityDepartmentId,
+          isVerified: users.isVerified,
+          role: users.role,
+        });
+
+      await tx
+        .delete(emailVerificationTokens)
+        .where(eq(emailVerificationTokens.userId, token.userId));
+
+      if (!completedUser) {
+        return { status: "invalid_token" as const };
+      }
+
+      return { status: "completed" as const, user: completedUser };
+    });
   },
 
   findActiveUniversityDepartment(universityDepartmentId: string) {
@@ -58,25 +209,46 @@ export const authQueries = {
       .limit(1);
   },
 
-  createUser(input: {
-    username: string;
+  createUserWithVerificationToken(input: {
     emailAddress: string;
     hashedPassword: string;
-    universityDepartmentId: string;
+    tokenHash: string;
+    expiresAt: Date;
   }) {
-    return db
-      .insert(users)
-      .values({
-        ...input,
-        isVerified: false,
-      })
-      .returning({
-        userId: users.userId,
-        username: users.username,
-        universityDepartmentId: users.universityDepartmentId,
-        isVerified: users.isVerified,
-        role: users.role,
+    return db.transaction(async (tx) => {
+      const [createdUser] = await tx
+        .insert(users)
+        .values({
+          emailAddress: input.emailAddress,
+          hashedPassword: input.hashedPassword,
+          isVerified: false,
+        })
+        .returning({
+          userId: users.userId,
+          username: users.username,
+          universityDepartmentId: users.universityDepartmentId,
+          isVerified: users.isVerified,
+          role: users.role,
+        });
+
+      if (!createdUser) {
+        return null;
+      }
+
+      await tx.insert(emailVerificationTokens).values({
+        userId: createdUser.userId,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
       });
+
+      return createdUser;
+    });
+  },
+
+  deleteUnverifiedUser(userId: string) {
+    return db
+      .delete(users)
+      .where(and(eq(users.userId, userId), isNull(users.emailVerifiedAt)));
   },
 
   findUserForLogin(identifier: string) {
@@ -161,42 +333,13 @@ export const authQueries = {
     });
   },
 
-  consumeEmailVerificationToken(tokenHash: string) {
-    return db.transaction(async (tx) => {
-      const [token] = await tx
-        .select()
-        .from(emailVerificationTokens)
-        .where(eq(emailVerificationTokens.tokenHash, tokenHash))
-        .limit(1)
-        .for("update");
-
-      if (!token) {
-        return false;
-      }
-
-      await tx
-        .delete(emailVerificationTokens)
-        .where(eq(emailVerificationTokens.emailVerificationTokenId, token.emailVerificationTokenId));
-
-      if (token.expiresAt <= new Date()) {
-        return false;
-      }
-
-      await tx
-        .update(users)
-        .set({ emailVerifiedAt: new Date() })
-        .where(eq(users.userId, token.userId));
-
-      return true;
-    });
-  },
-
   findUserById(userId: string) {
     return db
       .select({
         userId: users.userId,
         username: users.username,
         emailAddress: users.emailAddress,
+        emailVerifiedAt: users.emailVerifiedAt,
         universityDepartmentId: users.universityDepartmentId,
         isVerified: users.isVerified,
         role: users.role,

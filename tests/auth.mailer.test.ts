@@ -41,7 +41,7 @@ describe("AuthMailer", () => {
 
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.html).toContain(
-      "https://chirpy.example/verify-email.html?token=token",
+      "https://chirpy.example/complete-profile.html?token=token",
     );
   });
 });

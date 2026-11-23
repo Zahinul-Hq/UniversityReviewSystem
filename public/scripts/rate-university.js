@@ -1,4 +1,8 @@
-import { getJson, postJson } from "./shared/api.js";
+import {
+  getJson,
+  postJson,
+  redirectIfProfileIncomplete,
+} from "./shared/api.js";
 
 const userPanel = document.querySelector("#rating-user");
 const username = document.querySelector("#rating-username");
@@ -30,6 +34,10 @@ async function loadCurrentUser() {
   const result = await response.json();
   if (!response.ok) {
     throw new Error(result.error || "Your account could not be checked.");
+  }
+
+  if (redirectIfProfileIncomplete(result.user)) {
+    return null;
   }
 
   return result.user;

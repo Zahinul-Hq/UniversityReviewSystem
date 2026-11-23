@@ -1,13 +1,20 @@
 {
-  "palettes": [
-    "white-mint-tiles"
-  ],
-  "types": [
-    "manrope"
-  ],
-  "dealt": [
-    "manrope",
-    "chivo",
-    "instrument"
-  ]
+ "palettes": [
+  "white-mint-tiles"
+ ],
+ "types": [
+  "manrope"
+ ],
+ "dealt": [
+  "manrope",
+  "chivo",
+  "instrument"
+ ],
+ "moments": [
+  {
+   "id": "word-highlight",
+   "at": "2026-11-22T21:36:41.983Z",
+   "seed": "ddb8a7a4"
+  }
+ ]
 }

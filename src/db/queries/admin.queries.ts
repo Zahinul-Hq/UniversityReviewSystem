@@ -506,6 +506,8 @@ export const adminQueries = {
         tagId: tags.tagId,
         name: tags.name,
         description: tags.description,
+        longDescription: tags.longDescription,
+        ratingRubric: tags.ratingRubric,
         isActive: tags.isActive,
         displayOrder: tags.displayOrder,
       })
@@ -529,6 +531,8 @@ export const adminQueries = {
       .values({
         name: input.name,
         description: input.description,
+        longDescription: input.longDescription ?? "",
+        ratingRubric: input.ratingRubric ?? null,
         displayOrder: input.displayOrder,
         isActive: input.isActive ?? true,
       })
@@ -543,6 +547,12 @@ export const adminQueries = {
       .set({
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.longDescription !== undefined
+          ? { longDescription: input.longDescription }
+          : {}),
+        ...(input.ratingRubric !== undefined
+          ? { ratingRubric: input.ratingRubric }
+          : {}),
         ...(input.displayOrder !== undefined ? { displayOrder: input.displayOrder } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
       })

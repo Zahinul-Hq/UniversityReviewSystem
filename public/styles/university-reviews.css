@@ -4,6 +4,15 @@
   padding-bottom: var(--s-6);
 }
 
+.university-results-main .rating-intro__inner {
+  align-items: end;
+}
+
+.rating-intro__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 body.rating-body main > section.university-results-section {
   height: auto;
   min-height: 0;
@@ -219,6 +228,14 @@ body.rating-body main > section.university-results-section {
 }
 
 @media (max-width: 639px) {
+  .rating-intro__actions {
+    justify-content: stretch;
+  }
+
+  .rating-intro__actions .btn {
+    width: 100%;
+  }
+
   .university-results-section {
     padding: var(--s-4) 0 var(--s-7);
   }

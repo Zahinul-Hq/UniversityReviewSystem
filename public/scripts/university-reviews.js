@@ -1,4 +1,5 @@
-import { getJson, guardIncompleteProfile } from "./shared/api.js";
+import { getJson } from "./shared/api.js";
+import { syncNavSession } from "./shared/nav.js";
 
 const main = document.querySelector("#university-results-main");
 const resultsStatus = document.querySelector("#university-results-status");
@@ -275,7 +276,7 @@ async function loadUniversityRatings() {
 resultsRetry.addEventListener("click", loadUniversityRatings);
 detailRetry.addEventListener("click", loadUniversityRatings);
 
-guardIncompleteProfile().then((redirected) => {
+syncNavSession().then(({ redirected }) => {
   if (!redirected) {
     loadUniversityRatings();
   }

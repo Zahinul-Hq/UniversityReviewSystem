@@ -16,6 +16,7 @@ import type {
   ListPostsAdminQuery,
   ListReportsQuery,
   ListUsersAdminQuery,
+  TagRatingRubric,
   UpdateDepartmentInput,
   UpdatePostStatusInput,
   UpdateReportStatusInput,
@@ -38,6 +39,91 @@ const VALID_REPORT_STATUSES = new Set([
 
 const VALID_POST_STATUSES = new Set(["published", "hidden"]);
 const VALID_ROLES = new Set(["user", "admin"]);
+const RUBRIC_KEYS = ["1", "2", "3", "4", "5"] as const;
+
+function normalizeLongDescription(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "string") {
+    throw new BadRequestError("Tag long description must be a string");
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return "";
+  }
+  if (trimmed.length < 10 || trimmed.length > 800) {
+    throw new BadRequestError(
+      "Tag long description must be between 10 and 800 characters when provided",
+    );
+  }
+  return trimmed;
+}
+
+function normalizeRatingRubric(
+  value: unknown,
+): TagRatingRubric | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new BadRequestError(
+      "Tag rating rubric must be an object mapping scores 1–5 to descriptions, or null",
+    );
+  }
+
+  const record = value as Record<string, unknown>;
+  const trimmedEntries: Record<string, string> = {};
+  let nonEmptyCount = 0;
+
+  for (const key of RUBRIC_KEYS) {
+    const entry = record[key];
+    if (entry === undefined || entry === null) {
+      trimmedEntries[key] = "";
+      continue;
+    }
+    if (typeof entry !== "string") {
+      throw new BadRequestError(
+        `Rating rubric description for score ${key} must be a string`,
+      );
+    }
+    const trimmed = entry.trim();
+    trimmedEntries[key] = trimmed;
+    if (trimmed.length > 0) {
+      nonEmptyCount += 1;
+    }
+  }
+
+  if (nonEmptyCount === 0) {
+    return null;
+  }
+
+  if (nonEmptyCount !== RUBRIC_KEYS.length) {
+    throw new BadRequestError(
+      "Provide descriptions for all 5 rating stops (1 to 5) or leave all blank",
+    );
+  }
+
+  for (const key of RUBRIC_KEYS) {
+    const text = trimmedEntries[key]!;
+    if (text.length < 5 || text.length > 200) {
+      throw new BadRequestError(
+        `Rating rubric description for score ${key} must be between 5 and 200 characters`,
+      );
+    }
+  }
+
+  return {
+    "1": trimmedEntries["1"]!,
+    "2": trimmedEntries["2"]!,
+    "3": trimmedEntries["3"]!,
+    "4": trimmedEntries["4"]!,
+    "5": trimmedEntries["5"]!,
+  };
+}
 
 export class AdminService {
   async getMetrics(): Promise<AdminDashboardMetrics> {
@@ -365,6 +451,8 @@ export class AdminService {
   async createTag(input: CreateTagInput) {
     const name = input.name?.trim();
     const description = input.description?.trim();
+    const longDescription = normalizeLongDescription(input.longDescription) ?? "";
+    const ratingRubric = normalizeRatingRubric(input.ratingRubric) ?? null;
     const displayOrder = Number(input.displayOrder);
 
     if (!name || name.length < 2 || name.length > 50) {
@@ -380,6 +468,8 @@ export class AdminService {
     const created = await adminQueries.createTag({
       name,
       description,
+      longDescription,
+      ratingRubric,
       displayOrder,
       isActive: input.isActive ?? true,
     });
@@ -402,6 +492,8 @@ export class AdminService {
 
     const name = input.name?.trim();
     const description = input.description?.trim();
+    const longDescription = normalizeLongDescription(input.longDescription);
+    const ratingRubric = normalizeRatingRubric(input.ratingRubric);
     const displayOrder =
       input.displayOrder !== undefined ? Number(input.displayOrder) : undefined;
 
@@ -418,6 +510,8 @@ export class AdminService {
     const updated = await adminQueries.updateTag(tagId, {
       ...(name ? { name } : {}),
       ...(description ? { description } : {}),
+      ...(longDescription !== undefined ? { longDescription } : {}),
+      ...(ratingRubric !== undefined ? { ratingRubric } : {}),
       ...(displayOrder !== undefined ? { displayOrder } : {}),
       ...(input.isActive !== undefined ? { isActive: Boolean(input.isActive) } : {}),
     });

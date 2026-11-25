@@ -29,26 +29,25 @@
     </script>
   </head>
   <body class="rating-body">
-    <header class="rating-header">
-      <div class="wrap rating-header__inner">
+    <header class="nav">
+      <div class="wrap nav__bar">
         <a class="skip-link" href="#university-results-main">Skip to content</a>
-        <a class="rating-brand" href="./index.html" aria-label="Chirpy home">
-          <img src="./assets/logo.png" alt="" width="40" height="40">
+        <a class="nav__logo" href="./posts.html" aria-label="Chirpy home">
+          <img class="brand-logo" src="./assets/logo.png" alt="" width="32" height="32">
           <span>Chirpy</span>
         </a>
-        <nav class="rating-nav" aria-label="Primary navigation">
-          <a class="rating-nav__link" href="./posts.html">Reviews</a>
-          <a class="rating-nav__link rating-nav__link--active" href="./university-reviews.html" aria-current="page">
-            <span class="rating-nav__full">University ratings</span>
-            <span class="rating-nav__short">Ratings</span>
-          </a>
-          <a class="rating-nav__link" href="./rate-university.html">
-            <span class="rating-nav__full">Rate university</span>
-            <span class="rating-nav__short">Rate</span>
-          </a>
-          <a class="rating-nav__link rating-nav__account" href="./index.html">Account</a>
-          <a class="rating-nav__link" href="./admin.html">Admin</a>
+        <nav class="nav__links" aria-label="Main">
+          <div class="nav__item"><a class="nav__link" href="./posts.html">Reviews</a></div>
+          <div class="nav__item"><a class="nav__link" href="./university-reviews.html" aria-current="page">Ratings</a></div>
+          <div class="nav__item" data-nav-admin hidden><a class="nav__link" href="./admin.html">Admin</a></div>
         </nav>
+        <div class="nav__actions" id="nav-actions">
+          <a class="nav__link" href="./index.html">Log in</a>
+          <a class="btn btn--primary" href="./index.html#signup">Create account</a>
+        </div>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
       </div>
     </header>
 
@@ -59,6 +58,9 @@
             <p class="rating-kicker">Student ratings</p>
             <h1 id="university-results-title">University ratings</h1>
             <p class="rating-lead">Compare overall ratings, then select a university for its category averages.</p>
+          </div>
+          <div class="rating-intro__actions">
+            <a class="btn btn--primary" href="./rate-university.html">Rate your university<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           </div>
         </div>
       </section>

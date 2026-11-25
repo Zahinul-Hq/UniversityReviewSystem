@@ -5,6 +5,7 @@ import {
   postJson,
   redirectIfProfileIncomplete,
 } from "./shared/api.js";
+import { applyNavSession } from "./shared/nav.js";
 
 // Global state
 const state = {
@@ -29,7 +30,6 @@ async function initAdminPage() {
 }
 
 async function checkAdminAuth() {
-  const userStatusEl = document.getElementById("header-user-status");
   const unauthEl = document.getElementById("admin-unauth");
   const workspaceEl = document.getElementById("admin-workspace");
   const unauthMsg = document.getElementById("unauth-message");
@@ -39,35 +39,24 @@ async function checkAdminAuth() {
     const user = res.user || res;
     if (redirectIfProfileIncomplete(user)) return false;
     state.currentUser = user;
+    applyNavSession(user, { onLogout: handleSignOut });
 
     if (!user || user.role !== "admin") {
       unauthMsg.textContent = `You are signed in as @${user.username}, but administrative privileges are required.`;
       unauthEl.hidden = false;
       workspaceEl.hidden = true;
-      userStatusEl.innerHTML = `
-        <span class="user-pill">@${escapeHtml(user.username)} (Student)</span>
-        <button type="button" class="btn btn--secondary btn--sm" id="btn-signout">Sign out</button>
-      `;
-      document.getElementById("btn-signout")?.addEventListener("click", handleSignOut);
       return false;
     }
 
     // Authenticated as Admin
     unauthEl.hidden = true;
     workspaceEl.hidden = false;
-    userStatusEl.innerHTML = `
-      <span class="user-pill">@${escapeHtml(user.username)} <span class="badge badge--admin">Admin</span></span>
-      <button type="button" class="btn btn--secondary btn--sm" id="btn-signout">Sign out</button>
-    `;
-    document.getElementById("btn-signout")?.addEventListener("click", handleSignOut);
     return true;
   } catch (_error) {
+    applyNavSession(null);
     unauthMsg.textContent = "Please sign in with an administrator account to access the Chirpy control panel.";
     unauthEl.hidden = false;
     workspaceEl.hidden = true;
-    userStatusEl.innerHTML = `
-      <a class="btn btn--secondary btn--sm" href="./index.html">Sign in</a>
-    `;
     return false;
   }
 }
@@ -598,6 +587,8 @@ async function loadDepartments() {
 // -------------------------------------------------------------
 // Review Tags
 // -------------------------------------------------------------
+let loadedTagsById = new Map();
+
 async function loadTags() {
   const loading = document.getElementById("tags-loading");
   const table = document.getElementById("tags-table");
@@ -610,19 +601,32 @@ async function loadTags() {
     const data = await getJson("/api/admin/tags");
     loading.hidden = true;
     table.hidden = false;
+    loadedTagsById = new Map((data.tags || []).map((t) => [t.tagId, t]));
 
     tbody.innerHTML = data.tags.map((t) => `
       <tr>
         <td style="font-weight:600;width:80px;text-align:center;">#${t.displayOrder}</td>
-        <td><strong>${escapeHtml(t.name)}</strong></td>
-        <td>${escapeHtml(t.description)}</td>
+        <td>
+          <strong>${escapeHtml(t.name)}</strong>
+          <div style="margin-top:4px;">
+            <span class="badge ${t.ratingRubric ? "badge--verified" : "badge--neutral"}">
+              ${t.ratingRubric ? "Custom 1–5 rubric" : "Default scale"}
+            </span>
+          </div>
+        </td>
+        <td>
+          <div class="tag-desc-cell">
+            <span>${escapeHtml(t.description)}</span>
+            ${t.longDescription ? `<span class="tag-desc-cell__long">${escapeHtml(t.longDescription)}</span>` : ""}
+          </div>
+        </td>
         <td>
           ${t.isActive ? `<span class="badge badge--active">Active</span>` : `<span class="badge badge--neutral">Inactive</span>`}
         </td>
         <td>
           <div class="action-group">
-            <button type="button" class="btn-table-action" data-edit-tag='${JSON.stringify(t)}'>Edit</button>
-            <button type="button" class="btn-table-action" data-toggle-tag-active="${t.tagId}" data-current-active="${t.isActive}">
+            <button type="button" class="btn-table-action" data-edit-tag-id="${escapeHtml(t.tagId)}">Edit</button>
+            <button type="button" class="btn-table-action" data-toggle-tag-active="${escapeHtml(t.tagId)}" data-current-active="${t.isActive}">
               ${t.isActive ? "Deactivate" : "Activate"}
             </button>
           </div>
@@ -630,10 +634,12 @@ async function loadTags() {
       </tr>
     `).join("");
 
-    tbody.querySelectorAll("[data-edit-tag]").forEach((btn) => {
+    tbody.querySelectorAll("[data-edit-tag-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const tag = JSON.parse(btn.dataset.editTag);
-        openTagModal(tag);
+        const tag = loadedTagsById.get(btn.dataset.editTagId);
+        if (tag) {
+          openTagModal(tag);
+        }
       });
     });
 
@@ -798,22 +804,37 @@ async function handleDepartmentSubmit(e) {
 function openTagModal(tag) {
   const dialog = document.getElementById("admin-tag-dialog");
   const errorEl = document.getElementById("tag-dialog-error");
+  const rubricDetails = document.getElementById("tag-rubric-details");
   errorEl.hidden = true;
 
   if (tag) {
     document.getElementById("tag-dialog-title").textContent = "Edit Review Tag";
     document.getElementById("tag-id-input").value = tag.tagId;
     document.getElementById("tag-name-input").value = tag.name;
-    document.getElementById("tag-desc-input").value = tag.description;
+    document.getElementById("tag-desc-input").value = tag.description || "";
+    document.getElementById("tag-long-desc-input").value = tag.longDescription || "";
     document.getElementById("tag-order-input").value = tag.displayOrder;
     document.getElementById("tag-active-input").checked = Boolean(tag.isActive);
+    const rubric = tag.ratingRubric || null;
+    for (let score = 1; score <= 5; score += 1) {
+      document.getElementById(`tag-rubric-${score}`).value =
+        rubric && typeof rubric[String(score)] === "string"
+          ? rubric[String(score)]
+          : "";
+    }
+    rubricDetails.open = Boolean(rubric);
   } else {
     document.getElementById("tag-dialog-title").textContent = "Add Review Tag";
     document.getElementById("tag-id-input").value = "";
     document.getElementById("tag-name-input").value = "";
     document.getElementById("tag-desc-input").value = "";
+    document.getElementById("tag-long-desc-input").value = "";
     document.getElementById("tag-order-input").value = "1";
     document.getElementById("tag-active-input").checked = true;
+    for (let score = 1; score <= 5; score += 1) {
+      document.getElementById(`tag-rubric-${score}`).value = "";
+    }
+    rubricDetails.open = false;
   }
 
   dialog.showModal();
@@ -824,16 +845,44 @@ async function handleTagSubmit(e) {
   const id = document.getElementById("tag-id-input").value;
   const name = document.getElementById("tag-name-input").value.trim();
   const description = document.getElementById("tag-desc-input").value.trim();
+  const longDescription = document.getElementById("tag-long-desc-input").value.trim();
   const displayOrder = parseInt(document.getElementById("tag-order-input").value, 10);
   const isActive = document.getElementById("tag-active-input").checked;
   const errorEl = document.getElementById("tag-dialog-error");
 
+  const rubricDraft = {};
+  let nonEmptyRubricCount = 0;
+  for (let score = 1; score <= 5; score += 1) {
+    const val = document.getElementById(`tag-rubric-${score}`).value.trim();
+    rubricDraft[String(score)] = val;
+    if (val.length > 0) {
+      nonEmptyRubricCount += 1;
+    }
+  }
+
+  if (nonEmptyRubricCount > 0 && nonEmptyRubricCount < 5) {
+    errorEl.textContent =
+      "Provide descriptions for all 5 rating stops (1 to 5) or leave all 5 blank.";
+    errorEl.hidden = false;
+    return;
+  }
+
+  const ratingRubric = nonEmptyRubricCount === 5 ? rubricDraft : null;
+  const payload = {
+    name,
+    description,
+    longDescription,
+    ratingRubric,
+    displayOrder,
+    isActive,
+  };
+
   try {
     if (id) {
-      await patchJson(`/api/admin/tags/${id}`, { name, description, displayOrder, isActive });
+      await patchJson(`/api/admin/tags/${id}`, payload);
       showToast("Tag updated successfully");
     } else {
-      await postJson("/api/admin/tags", { name, description, displayOrder, isActive });
+      await postJson("/api/admin/tags", payload);
       showToast("Tag created successfully");
     }
     document.getElementById("admin-tag-dialog").close();

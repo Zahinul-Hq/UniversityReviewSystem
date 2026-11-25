@@ -4,6 +4,7 @@ import {
   setStatus,
   validateForm,
 } from "./shared/form-validation.js";
+import { applyNavSession } from "./shared/nav.js";
 
 const PENDING_SIGNUP_EMAIL_KEY = "chirpy:pendingSignupEmail";
 const PENDING_SIGNUP_MESSAGE_KEY = "chirpy:pendingSignupMessage";
@@ -33,7 +34,6 @@ const loginResendBox = document.querySelector("#login-resend-box");
 const loginResendButton = document.querySelector("#login-resend-button");
 const loginResendStatus = document.querySelector("#login-resend-status");
 
-const navSignupLink = document.querySelector("#nav-signup-link");
 const footerSignupLink = document.querySelector("#footer-signup-link");
 
 let pendingVerificationEmail = "";
@@ -87,18 +87,33 @@ function openSignupTab(event) {
   }
 }
 
-navSignupLink?.addEventListener("click", (event) => {
-  openSignupTab(event);
-});
-
 footerSignupLink?.addEventListener("click", (event) => {
   openSignupTab(event);
 });
+
+async function performLogout() {
+  logoutButton.disabled = true;
+  try {
+    await postJson("/api/auth/logout", {});
+    sessionPanel.hidden = true;
+    authWorkspace.hidden = false;
+    applyNavSession(null, { isAuthPage: true });
+    loginTab.click();
+    setStatus(loginForm, "You are signed out.", "success");
+    loginTab.focus();
+  } catch (error) {
+    sessionMessage.textContent = error.message;
+  } finally {
+    logoutButton.disabled = false;
+  }
+}
 
 function showSession(user) {
   if (redirectIfProfileIncomplete(user)) {
     return;
   }
+
+  applyNavSession(user, { isAuthPage: true, onLogout: performLogout });
 
   sessionHeading.textContent = `@${user.username}`;
   sessionMessage.textContent =
@@ -238,21 +253,22 @@ signupForm.addEventListener("submit", async (event) => {
   }
 });
 
-logoutButton.addEventListener("click", async () => {
-  logoutButton.disabled = true;
-  try {
-    await postJson("/api/auth/logout", {});
-    sessionPanel.hidden = true;
-    authWorkspace.hidden = false;
-    loginTab.click();
-    setStatus(loginForm, "You are signed out.", "success");
-    loginTab.focus();
-  } catch (error) {
-    sessionMessage.textContent = error.message;
-  } finally {
-    logoutButton.disabled = false;
-  }
+logoutButton.addEventListener("click", () => {
+  void performLogout();
 });
+
+function syncHashMode() {
+  if (window.location.hash === "#signup") {
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}`,
+    );
+    openSignupTab();
+  }
+}
+
+window.addEventListener("hashchange", syncHashMode);
 
 async function loadSession() {
   try {
@@ -290,4 +306,5 @@ function showPasswordResetNoticeIfPresent() {
 }
 
 showPasswordResetNoticeIfPresent();
+syncHashMode();
 loadSession();

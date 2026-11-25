@@ -3,26 +3,23 @@
   background: var(--p-bg);
 }
 
-.brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-sm);
-  object-fit: cover;
-  flex: none;
-}
-
-.account-nav-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-  font: 500 20px/1 var(--font-display);
-  letter-spacing: -0.04em;
-  color: var(--ink);
-}
-
 .account-nav-step {
   font-size: var(--t-label);
   color: var(--muted);
+}
+
+.nav--step .nav__bar {
+  justify-content: space-between;
+}
+
+@media (max-width: 1023px) {
+  .nav--step:not(.is-open) .nav__actions > :not(.btn--primary) {
+    display: inline-flex;
+  }
+
+  .nav--step:not(.is-open) .nav__actions > .account-nav-step {
+    display: inline;
+  }
 }
 
 /* ---------------------------------------------------------------- hero */
@@ -224,30 +221,27 @@ main > .account-hero > .wrap {
   background: transparent;
 }
 
-.account-forgot {
-  margin-top: var(--s-2);
-  text-align: center;
+.field__aux {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
 }
 
-.account-forgot__link {
+.field__forgot-link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 4px;
-  font-size: var(--t-small);
-  font-weight: 500;
+  font: 500 var(--t-small)/1.4 var(--font-text);
   color: var(--muted);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 4px;
-  transition:
-    color var(--dur) var(--ease),
-    text-decoration-color var(--dur) var(--ease);
 }
 
-.account-forgot__link:hover {
+.field__forgot-link:is(:hover, :focus-visible) {
   color: var(--ink);
-  text-decoration-color: currentColor;
+}
+
+@media (max-width: 639px) {
+  .field__forgot-link {
+    min-height: 44px;
+  }
 }
 
 .account-tabpanel {
@@ -324,10 +318,13 @@ main > .account-hero > .wrap {
 }
 
 .account-panel .form__status {
-  min-height: 22px;
   font-size: var(--t-small);
   line-height: 1.45;
   color: var(--muted);
+}
+
+.account-panel .form__status:empty {
+  display: none;
 }
 
 .account-panel .form__status[data-state="error"] {
@@ -484,7 +481,8 @@ footer.closing.account-footer > .wrap {
 }
 
 @media (max-width: 639px) {
-  .account-nav-step {
+  .account-nav-step,
+  .nav--step:not(.is-open) .nav__actions > .account-nav-step {
     display: none;
   }
 

@@ -28,24 +28,25 @@
     </script>
   </head>
   <body class="posts-body">
-    <header class="app-header">
-      <div class="wrap app-header__inner">
+    <header class="nav">
+      <div class="wrap nav__bar">
         <a class="skip-link" href="#posts-main">Skip to content</a>
-        <a class="app-brand" href="./posts.html" aria-label="Chirpy home">
-          <img src="./assets/logo.png" alt="" width="40" height="40">
+        <a class="nav__logo" href="./posts.html" aria-label="Chirpy home">
+          <img class="brand-logo" src="./assets/logo.png" alt="" width="32" height="32">
           <span>Chirpy</span>
         </a>
-        <nav class="app-nav" aria-label="Primary navigation">
-          <a class="app-nav__link app-nav__link--active" href="./posts.html" aria-current="page">Reviews</a>
-          <a class="app-nav__link" href="./university-reviews.html">
-            <span class="app-nav__full">University ratings</span>
-            <span class="app-nav__short">Ratings</span>
-          </a>
-          <a class="app-nav__link" href="./rate-university.html">Rate</a>
-          <a class="app-nav__link" href="./index.html">Account</a>
-          <a class="app-nav__link" href="./admin.html">Admin</a>
+        <nav class="nav__links" aria-label="Main">
+          <div class="nav__item"><a class="nav__link" href="./posts.html" aria-current="page">Reviews</a></div>
+          <div class="nav__item"><a class="nav__link" href="./university-reviews.html">Ratings</a></div>
+          <div class="nav__item" data-nav-admin hidden><a class="nav__link" href="./admin.html">Admin</a></div>
         </nav>
-        <div class="app-header__user" id="header-user-status"></div>
+        <div class="nav__actions" id="nav-actions">
+          <a class="nav__link" href="./index.html">Log in</a>
+          <a class="btn btn--primary" href="./index.html#signup">Create account</a>
+        </div>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
       </div>
     </header>
 

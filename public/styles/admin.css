@@ -7,84 +7,6 @@
   font-family: var(--font-text);
 }
 
-/* Header */
-.app-header {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 30;
-  height: var(--nav);
-  border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
-}
-
-.app-header__inner {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-}
-
-.app-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-  font: 500 20px/1 var(--font-display);
-  letter-spacing: -0.04em;
-  color: var(--p-ink);
-  text-decoration: none;
-}
-
-.app-brand img {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-sm);
-  object-fit: cover;
-}
-
-.app-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-
-.app-nav__link {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 var(--s-3);
-  border-radius: var(--r-sm);
-  font-size: var(--t-small);
-  font-weight: 500;
-  color: var(--p-muted);
-  text-decoration: none;
-  transition: color 150ms ease, background 150ms ease;
-}
-
-.app-nav__link:hover {
-  color: var(--p-ink);
-  background: var(--p-surface);
-}
-
-.app-nav__link--active {
-  color: var(--p-ink);
-  font-weight: 600;
-  background: var(--p-surface);
-}
-
-.app-header__user {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-}
-
-.user-pill {
-  font-size: var(--t-small);
-  font-weight: 500;
-  color: var(--p-muted);
-}
-
 /* Main Layout */
 .admin-main {
   padding-top: calc(var(--nav) + var(--s-6));
@@ -597,6 +519,53 @@
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
   max-width: 480px;
   width: 90%;
+}
+
+.admin-dialog--wide {
+  max-width: 600px;
+}
+
+.admin-dialog--wide .dialog-content {
+  max-height: min(88vh, 780px);
+  overflow-y: auto;
+}
+
+.admin-rubric-details {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  background: var(--p-surface);
+}
+
+.admin-rubric-details summary {
+  cursor: pointer;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--p-ink);
+  user-select: none;
+}
+
+.admin-rubric-details .admin-rubric-hint {
+  margin-top: var(--s-2);
+  font-size: var(--t-micro);
+  color: var(--p-muted);
+}
+
+.admin-rubric-grid {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.tag-desc-cell {
+  display: grid;
+  gap: 4px;
+}
+
+.tag-desc-cell__long {
+  font-size: var(--t-micro);
+  color: var(--p-muted);
+  line-height: 1.45;
 }
 
 .admin-dialog::backdrop {

@@ -1,3 +1,7 @@
+import type { TagRatingRubric } from "../../db/schema.js";
+
+export type { TagRatingRubric };
+
 export type AdminDashboardMetrics = {
   totalUsers: number;
   verifiedStudents: number;
@@ -75,6 +79,8 @@ export type AdminTagItem = {
   tagId: string;
   name: string;
   description: string;
+  longDescription: string;
+  ratingRubric: TagRatingRubric | null;
   isActive: boolean;
   displayOrder: number;
 };
@@ -143,6 +149,8 @@ export type UpdateDepartmentInput = {
 export type CreateTagInput = {
   name: string;
   description: string;
+  longDescription?: string;
+  ratingRubric?: TagRatingRubric | null;
   displayOrder: number;
   isActive?: boolean;
 };
@@ -150,6 +158,8 @@ export type CreateTagInput = {
 export type UpdateTagInput = {
   name?: string;
   description?: string;
+  longDescription?: string;
+  ratingRubric?: TagRatingRubric | null;
   displayOrder?: number;
   isActive?: boolean;
 };

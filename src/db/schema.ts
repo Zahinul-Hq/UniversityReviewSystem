@@ -139,10 +139,20 @@ export const authRateLimitCounters = pgTable(
   ],
 );
 
+export type TagRatingRubric = {
+  "1": string;
+  "2": string;
+  "3": string;
+  "4": string;
+  "5": string;
+};
+
 export const tags = pgTable("tags", {
   tagId: uuid("tag_id").primaryKey().defaultRandom(),
   name: varchar("name").notNull(),
   description: text("description").notNull(),
+  longDescription: text("long_description").notNull().default(""),
+  ratingRubric: jsonb("rating_rubric").$type<TagRatingRubric | null>(),
   isActive: boolean("is_active").notNull(),
   displayOrder: integer("display_order").notNull(),
 });
@@ -168,7 +178,7 @@ export const universityReviewRatings = pgTable(
   {
     reviewId: uuid("review_id")
       .notNull()
-      .references(() => universityReviews.reviewId),
+      .references(() => universityReviews.reviewId, { onDelete: "cascade" }),
     tagId: uuid("tag_id")
       .notNull()
       .references(() => tags.tagId),

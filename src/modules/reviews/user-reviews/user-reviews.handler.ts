@@ -39,9 +39,8 @@ export async function getReviewStatusHandler(
       return;
     }
 
-    const hasReviewed =
-      await userReviewService.isUserAlreadyReviewedUniversity(userId);
-    res.status(200).json({ hasReviewed });
+    const reviewStatus = await userReviewService.getUserReviewStatus(userId);
+    res.status(200).json(reviewStatus);
   } catch (error) {
     next(error);
   }

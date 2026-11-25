@@ -262,7 +262,7 @@ describe("AdminService", () => {
       ).rejects.toMatchObject({ statusCode: 400 });
     });
 
-    it("creates tag and validates input", async () => {
+    it("creates tag and validates input, longDescription, and ratingRubric", async () => {
       await expect(
         service.createTag({
           name: "A",
@@ -270,6 +270,33 @@ describe("AdminService", () => {
           displayOrder: 1,
         }),
       ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        service.createTag({
+          name: "Housing & Dorms",
+          description: "Dormitories, dining, and on-campus living",
+          longDescription: "Too short",
+          displayOrder: 9,
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        service.createTag({
+          name: "Housing & Dorms",
+          description: "Dormitories, dining, and on-campus living",
+          // @ts-expect-error partial rubric test
+          ratingRubric: { "1": "Poor housing", "2": "" },
+          displayOrder: 9,
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      const validRubric = {
+        "1": "Unsafe or neglected dormitories with severe maintenance gaps.",
+        "2": "Crowded rooms and slow maintenance across campus residences.",
+        "3": "Clean basic dormitories, though dining and space vary.",
+        "4": "Comfortable, secure housing with dependable dining options.",
+        "5": "Modern, affordable residences with strong student amenities.",
+      };
 
       mocks.adminQueries.createTag.mockResolvedValue({
         tagId: VALID_ID,
@@ -279,9 +306,21 @@ describe("AdminService", () => {
       const result = await service.createTag({
         name: "Housing & Dorms",
         description: "Dormitories, dining, and on-campus living",
-        displayOrder: 8,
+        longDescription:
+          "Covers student dormitories, residential safety, room maintenance, and campus dining halls.",
+        ratingRubric: validRubric,
+        displayOrder: 9,
       });
       expect(result.message).toBe("Tag created successfully");
+      expect(mocks.adminQueries.createTag).toHaveBeenCalledWith({
+        name: "Housing & Dorms",
+        description: "Dormitories, dining, and on-campus living",
+        longDescription:
+          "Covers student dormitories, residential safety, room maintenance, and campus dining halls.",
+        ratingRubric: validRubric,
+        displayOrder: 9,
+        isActive: true,
+      });
     });
   });
 

@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   reviewQueries: {
     hasUserReviewed: vi.fn(),
+    findUserSubmittedReview: vi.fn(),
     listActiveTags: vi.fn(),
     findUserReviewEligibility: vi.fn(),
-    createUniversityReview: vi.fn(),
+    createUniversityReviewAtomic: vi.fn(),
     findUniversity: vi.fn(),
     listUniversityTagAverages: vi.fn(),
     listUniversitySummaries: vi.fn(),
@@ -33,36 +34,75 @@ describe("UserReviewService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.reviewQueries.findUserReviewEligibility.mockResolvedValue({
-      isVerified: true,
-      universityId: UNIVERSITY_ID,
-    });
     mocks.reviewQueries.hasUserReviewed.mockResolvedValue(false);
+    mocks.reviewQueries.findUserSubmittedReview.mockResolvedValue(null);
     mocks.reviewQueries.listActiveTags.mockResolvedValue([
-      { tagId: FIRST_TAG_ID, name: "Academics", description: "" },
-      { tagId: SECOND_TAG_ID, name: "Faculty", description: "" },
+      {
+        tagId: FIRST_TAG_ID,
+        name: "Academics & Co-curricular",
+        description: "Coursework rigor and labs.",
+        longDescription: "Covers coursework, exams, and academic competitions.",
+        ratingRubric: null,
+      },
+      {
+        tagId: SECOND_TAG_ID,
+        name: "Faculty",
+        description: "Teaching clarity and mentorship.",
+        longDescription: "Evaluates instructors and advising quality.",
+        ratingRubric: null,
+      },
     ]);
-    mocks.reviewQueries.createUniversityReview.mockResolvedValue(true);
+    mocks.reviewQueries.createUniversityReviewAtomic.mockResolvedValue({
+      status: "created",
+    });
+  });
+
+  it("returns submitted review receipt when user has already reviewed", async () => {
+    const submittedReview = {
+      submittedAt: new Date("2026-11-25T00:00:00Z"),
+      ratings: [
+        {
+          tagId: FIRST_TAG_ID,
+          name: "Academics & Co-curricular",
+          description: "Coursework rigor and labs.",
+          rating: 4,
+          isActive: true,
+        },
+      ],
+    };
+    mocks.reviewQueries.findUserSubmittedReview.mockResolvedValue(
+      submittedReview,
+    );
+
+    await expect(service.getUserReviewStatus(USER_ID)).resolves.toEqual({
+      hasReviewed: true,
+      review: submittedReview,
+    });
+  });
+
+  it("returns hasReviewed false with null review when user has not reviewed", async () => {
+    mocks.reviewQueries.findUserSubmittedReview.mockResolvedValue(null);
+
+    await expect(service.getUserReviewStatus(USER_ID)).resolves.toEqual({
+      hasReviewed: false,
+      review: null,
+    });
   });
 
   it("only permits verified users to submit reviews", async () => {
-    mocks.reviewQueries.findUserReviewEligibility.mockResolvedValue({
-      isVerified: false,
-      universityId: UNIVERSITY_ID,
+    mocks.reviewQueries.createUniversityReviewAtomic.mockResolvedValue({
+      status: "unverified",
     });
 
     await expect(
       service.postUniversityReview(USER_ID, allRatings),
     ).rejects.toMatchObject({ statusCode: 403 });
-    expect(mocks.reviewQueries.createUniversityReview).not.toHaveBeenCalled();
   });
 
-  it("requires a rating from 1 to 5 for every active tag", async () => {
-    await expect(
-      service.postUniversityReview(USER_ID, [
-        { tagId: FIRST_TAG_ID, rating: 4 },
-      ]),
-    ).rejects.toMatchObject({ statusCode: 400 });
+  it("rejects empty, out-of-range, malformed, or duplicate tag ratings before writing", async () => {
+    await expect(service.postUniversityReview(USER_ID, [])).rejects.toMatchObject(
+      { statusCode: 400 },
+    );
 
     await expect(
       service.postUniversityReview(USER_ID, [
@@ -71,33 +111,46 @@ describe("UserReviewService", () => {
       ]),
     ).rejects.toMatchObject({ statusCode: 400 });
 
-    expect(mocks.reviewQueries.createUniversityReview).not.toHaveBeenCalled();
+    await expect(
+      service.postUniversityReview(USER_ID, [
+        { tagId: FIRST_TAG_ID, rating: 4 },
+        { tagId: FIRST_TAG_ID, rating: 5 },
+      ]),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(
+      mocks.reviewQueries.createUniversityReviewAtomic,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("enforces all-or-nothing atomicity when submitted tags do not match active DB tags", async () => {
+    mocks.reviewQueries.createUniversityReviewAtomic.mockResolvedValue({
+      status: "active_tags_mismatch",
+    });
+
+    await expect(
+      service.postUniversityReview(USER_ID, [
+        { tagId: FIRST_TAG_ID, rating: 4 },
+      ]),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   it("rejects a second review by the same user", async () => {
-    mocks.reviewQueries.hasUserReviewed.mockResolvedValue(true);
-
-    await expect(
-      service.postUniversityReview(USER_ID, allRatings),
-    ).rejects.toMatchObject({ statusCode: 409 });
-    expect(mocks.reviewQueries.createUniversityReview).not.toHaveBeenCalled();
-  });
-
-  it("reports a conflict if another request creates the review first", async () => {
-    mocks.reviewQueries.createUniversityReview.mockResolvedValue(false);
+    mocks.reviewQueries.createUniversityReviewAtomic.mockResolvedValue({
+      status: "already_reviewed",
+    });
 
     await expect(
       service.postUniversityReview(USER_ID, allRatings),
     ).rejects.toMatchObject({ statusCode: 409 });
   });
 
-  it("stores the complete set of tag ratings for the verified user's university", async () => {
+  it("stores the complete set of tag ratings atomically for the verified user", async () => {
     await service.postUniversityReview(USER_ID, allRatings);
 
-    expect(mocks.reviewQueries.createUniversityReview).toHaveBeenCalledWith(
-      USER_ID,
-      allRatings,
-    );
+    expect(
+      mocks.reviewQueries.createUniversityReviewAtomic,
+    ).toHaveBeenCalledWith(USER_ID, allRatings);
   });
 });
 
@@ -131,7 +184,7 @@ describe("UniversityReviewService", () => {
     const tagAverages = [
       {
         tagId: FIRST_TAG_ID,
-        name: "Academics",
+        name: "Academics & Co-curricular",
         description: "",
         averageRating: 4,
         reviewCount: 2,

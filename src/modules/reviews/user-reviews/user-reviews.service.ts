@@ -4,13 +4,25 @@ import {
   ForbiddenError,
   NotFoundError,
 } from "../../../api/errors.js";
-import type { ReviewTag, ReviewTagRating } from "../reviews.types.js";
+import type {
+  ReviewTag,
+  ReviewTagRating,
+  UserReviewStatus,
+} from "../reviews.types.js";
 import { reviewQueries } from "../../../db/queries/reviews.queries.js";
 import { UUID_REGEX } from "../reviews.validation.js";
 
 export class UserReviewService {
   async isUserAlreadyReviewedUniversity(userId: string): Promise<boolean> {
     return reviewQueries.hasUserReviewed(userId);
+  }
+
+  async getUserReviewStatus(userId: string): Promise<UserReviewStatus> {
+    const review = await reviewQueries.findUserSubmittedReview(userId);
+    return {
+      hasReviewed: Boolean(review),
+      review,
+    };
   }
 
   async getAllTagDetails(): Promise<ReviewTag[]> {
@@ -21,25 +33,7 @@ export class UserReviewService {
     userId: string,
     tagRatings: ReviewTagRating[],
   ): Promise<void> {
-    const eligibility = await reviewQueries.findUserReviewEligibility(userId);
-    if (!eligibility) {
-      throw new NotFoundError("User account or university affiliation not found");
-    }
-    if (!eligibility.isVerified) {
-      throw new ForbiddenError(
-        "Your account must be verified before reviewing a university",
-      );
-    }
-    if (await reviewQueries.hasUserReviewed(userId)) {
-      throw new ConflictError("You have already reviewed your university");
-    }
-
-    const activeTags = await reviewQueries.listActiveTags();
-    if (activeTags.length === 0) {
-      throw new BadRequestError("No active review tags are available");
-    }
-
-    if (!Array.isArray(tagRatings) || tagRatings.length !== activeTags.length) {
+    if (!Array.isArray(tagRatings) || tagRatings.length === 0) {
       throw new BadRequestError(
         "Provide a rating from 1 to 5 for every active review tag",
       );
@@ -68,24 +62,30 @@ export class UserReviewService {
       submittedTagIds.add(normalizedTagId);
     }
 
-    const activeTagIds = new Set(
-      activeTags.map((tag) => tag.tagId.toLowerCase()),
-    );
-    if (
-      submittedTagIds.size !== activeTagIds.size ||
-      [...submittedTagIds].some((tagId) => !activeTagIds.has(tagId))
-    ) {
-      throw new BadRequestError(
-        "Provide a rating for every active review tag",
-      );
-    }
-
-    const created = await reviewQueries.createUniversityReview(
+    const outcome = await reviewQueries.createUniversityReviewAtomic(
       userId,
       tagRatings,
     );
-    if (!created) {
-      throw new ConflictError("You have already reviewed your university");
+
+    switch (outcome.status) {
+      case "created":
+        return;
+      case "not_found":
+        throw new NotFoundError(
+          "User account or university affiliation not found",
+        );
+      case "unverified":
+        throw new ForbiddenError(
+          "Your account must be verified before reviewing a university",
+        );
+      case "already_reviewed":
+        throw new ConflictError("You have already reviewed your university");
+      case "no_active_tags":
+        throw new BadRequestError("No active review tags are available");
+      case "active_tags_mismatch":
+        throw new BadRequestError(
+          "Provide a rating from 1 to 5 for every active review tag",
+        );
     }
   }
 }

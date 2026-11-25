@@ -5,6 +5,7 @@ import {
   redirectIfProfileIncomplete,
 } from "./shared/api.js";
 import { setStatus } from "./shared/form-validation.js";
+import { applyNavSession } from "./shared/nav.js";
 
 // State
 let currentUser = null;
@@ -13,7 +14,6 @@ let currentPage = 1;
 const pageSize = 20;
 
 // Elements
-const headerUserStatus = document.querySelector("#header-user-status");
 const composerDialog = document.querySelector("#composer-dialog");
 const openComposerButton = document.querySelector("#open-composer");
 const promptOpenComposer = document.querySelector("#prompt-open-composer");
@@ -83,22 +83,11 @@ async function checkSession() {
 }
 
 function renderAuthenticatedUser(user) {
-  headerUserStatus.innerHTML = `
-    <div class="user-badge">
-      <span>Signed in as</span>
-      <strong>${escapeHtml(user.username)}</strong>
-      ${user.role === "admin" ? `<a class="btn btn--primary btn--sm" href="./admin.html">Admin Panel</a>` : ""}
-      <button class="btn btn--secondary btn--sm" id="logout-header-btn" type="button">Log out</button>
-    </div>
-  `;
-
-  document.querySelector("#logout-header-btn")?.addEventListener("click", async () => {
-    try {
+  applyNavSession(user, {
+    onLogout: async () => {
       await postJson("/api/auth/logout", {});
       window.location.reload();
-    } catch {
-      window.location.reload();
-    }
+    },
   });
 
   composerForm.hidden = false;
@@ -106,7 +95,7 @@ function renderAuthenticatedUser(user) {
 }
 
 function renderUnauthenticatedUser() {
-  headerUserStatus.replaceChildren();
+  applyNavSession(null);
   composerForm.hidden = true;
   composerUnauth.hidden = false;
 }

@@ -1,74 +1,70 @@
-.university-results-main > .hero.rating-intro {
-  height: auto;
-  min-height: 0;
-  padding-bottom: var(--s-6);
-}
+/*
+  University Ratings Page Styles
+  Matches Rate University's airy Taste system hierarchy:
+  - Heads: weight 500, full --ink (#232323)
+  - Support lines: weight 400, softened --rating-support (#6e6e6e, >= 4.5:1 AA)
+  - Delicate 1px hairlines; zero 600/700 weights; transform-only bar transitions
+*/
 
-.university-results-main .rating-intro__inner {
-  align-items: end;
-}
-
-.rating-intro__actions {
+.university-topbar__actions {
+  flex: none;
   display: flex;
-  justify-content: flex-end;
-}
-
-body.rating-body main > section.university-results-section {
-  height: auto;
-  min-height: 0;
-  padding: var(--s-6) 0 var(--s-9);
-}
-
-.university-results__intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s-5);
-  margin-bottom: var(--s-4);
-}
-
-.university-results__intro > div {
-  display: grid;
-  gap: var(--s-2);
-}
-
-.university-results__intro h2 {
-  color: var(--p-ink);
-  font-size: clamp(22px, 2vw, 28px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-
-.university-results__note {
-  max-width: 42ch;
-  color: var(--p-muted);
-  font-size: var(--t-small);
-  line-height: 1.5;
-}
-
-.university-results__status,
-.university-detail__status {
-  color: var(--p-muted);
-  font-size: var(--t-small);
-}
-
-.university-results__status[data-state="error"],
-.university-detail__status[data-state="error"] {
-  color: #a22d25;
-}
-
-.university-results__retry,
-.university-detail__retry {
-  margin-top: var(--s-3);
+  align-items: center;
 }
 
 .university-results__layout {
   display: grid;
-  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(290px, 0.84fr) minmax(0, 1.16fr);
   align-items: start;
-  gap: var(--s-5);
-  margin-top: var(--s-4);
+  gap: var(--s-6);
+}
+
+.university-results__layout[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- Left Column: Controls & University List */
+.university-list-col {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.university-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-2);
+}
+
+.university-controls input[type="search"],
+.university-controls select {
+  height: 40px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--t-small)/1.2 var(--font-text);
+  transition: border-color var(--dur) var(--ease);
+}
+
+.university-controls input[type="search"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.university-controls input[type="search"]::placeholder {
+  color: var(--rating-support);
+}
+
+.university-controls select {
+  padding-right: var(--s-4);
+  cursor: pointer;
+}
+
+.university-controls :is(input, select):hover,
+.university-controls :is(input, select):focus {
+  border-color: var(--line-strong);
 }
 
 .university-list {
@@ -83,51 +79,160 @@ body.rating-body main > section.university-results-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--s-2) var(--s-3);
-  min-height: 76px;
-  padding: var(--s-3) var(--s-4);
+  gap: 4px var(--s-4);
+  min-height: 74px;
+  padding: 14px var(--s-4);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  color: var(--p-ink);
+  background: var(--bg);
+  color: var(--ink);
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 
-.university-rating-card:hover,
+@media (hover: hover) and (pointer: fine) {
+  .university-rating-card:hover {
+    border-color: var(--line-strong);
+    background: color-mix(in oklab, var(--surface) 65%, var(--bg));
+  }
+}
+
 .university-rating-card[aria-current="true"] {
-  border-color: var(--line-strong);
-  background: var(--p-surface);
+  border-color: color-mix(in oklab, var(--ink) 28%, transparent);
+  background: var(--surface);
+}
+
+.university-rating-card__head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.university-rating-card__dot {
+  display: none;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--p-accent);
+  border: 1px solid color-mix(in oklab, var(--ink) 25%, transparent);
+}
+
+.university-rating-card[aria-current="true"] .university-rating-card__dot {
+  display: inline-block;
 }
 
 .university-rating-card__name {
   min-width: 0;
-  font-size: var(--t-body);
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.32;
+  color: var(--ink);
 }
 
 .university-rating-card__score {
-  font-size: var(--t-body);
-  font-weight: 600;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.university-rating-card__score-max {
+  font-size: var(--t-label);
+  font-weight: 400;
+  color: var(--rating-support);
 }
 
 .university-rating-card__count {
   grid-column: 1 / -1;
-  color: var(--p-muted);
+  color: var(--rating-support);
   font-size: var(--t-label);
+  font-weight: 400;
+  line-height: 1.4;
 }
 
-.university-detail[hidden] {
-  display: none;
+.university-list__empty {
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--rating-support);
+  font-size: var(--t-small);
+  font-weight: 400;
+  text-align: center;
 }
 
-.university-detail {
+/* ---------------------------------------------------------------- Right Column: Distribution Card & Empty State */
+.university-detail-col {
   min-width: 0;
 }
 
-.university-detail__back {
+.university-detail {
+  padding: clamp(22px, 2.8vw, 34px);
+}
+
+.university-detail__head {
+  align-items: flex-start;
+}
+
+.university-detail__head h2:focus {
+  outline: none;
+}
+
+.university-detail__controls {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* Desktop close button; hidden on <= 800px where mobile back button takes over */
+.university-detail__close {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--rating-support);
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .university-detail__close:hover {
+    color: var(--ink);
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+}
+
+/* Mobile back button; hidden on desktop (> 800px) */
+.university-detail__back {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 var(--t-small)/1 var(--font-text);
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .university-detail__overall {
@@ -135,28 +240,61 @@ body.rating-body main > section.university-results-section {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--s-4);
-  padding: var(--s-4) 0;
+  padding: var(--s-5) 0;
   border-bottom: 1px solid var(--line);
 }
 
+.university-detail__score-group {
+  display: grid;
+  gap: 2px;
+}
+
+.university-detail__score-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
 .university-detail__score {
-  margin-top: var(--s-1);
-  color: var(--p-ink);
-  font-size: clamp(28px, 3vw, 40px);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.8vw, 38px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
-.university-detail__count {
-  color: var(--p-muted);
-  font-size: var(--t-small);
-  text-align: right;
+.university-detail__score-scale {
+  color: var(--rating-support);
+  font-size: var(--t-body);
+  font-weight: 400;
 }
 
+.university-detail__meta {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.university-detail__count {
+  color: var(--rating-support);
+  font-size: var(--t-label);
+  font-weight: 400;
+  text-align: right;
+  line-height: 1.45;
+}
+
+.university-detail__posts-link {
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+
+/* Category Breakdown */
 .university-detail__categories {
-  padding-top: var(--s-4);
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-5);
 }
 
 .university-detail__categories-head {
@@ -167,108 +305,136 @@ body.rating-body main > section.university-results-section {
 }
 
 .university-detail__categories-head h3 {
-  color: var(--p-ink);
-  font-size: var(--t-body);
-  font-weight: 600;
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: -0.005em;
 }
 
-.university-detail-empty {
-  align-self: stretch;
-  padding: var(--s-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  color: var(--p-muted);
+.university-detail__status {
+  color: var(--rating-support);
   font-size: var(--t-small);
+  font-weight: 400;
+}
+
+.university-detail__status:empty {
+  display: none;
+}
+
+.university-detail__status[data-state="error"] {
+  color: #a22d25;
+}
+
+.university-detail__retry {
+  justify-self: start;
+}
+
+.university-detail .average-item__name {
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.university-detail .average-item__score {
+  font-size: var(--t-small);
+  font-weight: 500;
 }
 
 .average-item__description {
-  color: var(--p-muted);
-  font-size: var(--t-small);
-  line-height: 1.5;
-}
-
-.average-item__fill {
-  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.average-item__post-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: var(--s-2);
-  color: var(--p-ink);
+  color: var(--rating-support);
   font-size: var(--t-label);
-  font-weight: 600;
-  text-decoration: none;
-  transition: color 0.15s ease, transform 0.12s ease;
+  font-weight: 400;
+  line-height: 1.48;
 }
 
-.average-item__post-link:hover {
-  color: var(--p-action);
-  text-decoration: underline;
-  transform: translateX(2px);
+.university-detail .average-item__fill {
+  width: 100%;
+  transform: scaleX(var(--bar-progress, 0));
+  transform-origin: left center;
+  transition: transform 280ms var(--ease);
+}
+
+/* Calm Desktop Empty State */
+.university-detail-empty {
+  display: grid;
+  gap: 6px;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.university-detail-empty__title {
+  font-family: var(--font-text);
+  font-size: var(--t-body);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.university-detail-empty__desc {
+  max-width: 44ch;
+  font-size: var(--t-small);
+  font-weight: 400;
+  color: var(--rating-support);
+  line-height: 1.5;
 }
 
 .university-results-main.has-selection .university-detail-empty {
   display: none;
 }
 
+/* ---------------------------------------------------------------- Responsive */
 @media (max-width: 800px) {
   .university-results__layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .university-results-main.has-selection .university-list {
+  .university-results-main.has-selection .university-list-col {
     display: none;
   }
 
   .university-detail-empty {
     display: none;
   }
-}
 
-@media (max-width: 639px) {
-  .rating-intro__actions {
-    justify-content: stretch;
-  }
-
-  .rating-intro__actions .btn {
-    width: 100%;
-  }
-
-  .university-results-section {
-    padding: var(--s-4) 0 var(--s-7);
-  }
-
-  .university-results-main.has-selection > .rating-intro {
-    padding-block: var(--s-3);
-  }
-
-  .university-results-main.has-selection .rating-intro__copy {
-    gap: 0;
-  }
-
-  .university-results-main.has-selection .rating-intro__copy > :not(h1),
-  .university-results-main.has-selection .university-results__intro {
+  .university-detail__close {
     display: none;
   }
 
-  .university-results-main.has-selection .rating-intro h1 {
-    font-size: clamp(24px, 6vw, 32px);
+  .university-detail__back {
+    display: inline-flex;
   }
 
-  .university-results__intro {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--s-2);
-  }
-
-  .university-results__layout {
+  .university-detail__head {
+    flex-direction: column-reverse;
+    align-items: stretch;
     gap: var(--s-3);
   }
 
-  .university-rating-card {
-    padding: var(--s-3);
+  .university-detail__controls {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 639px) {
+  .university-topbar__actions {
+    width: 100%;
+  }
+
+  .university-topbar__actions .btn {
+    width: 100%;
+  }
+
+  .university-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .university-controls input[type="search"],
+  .university-controls select {
+    height: 44px;
+    font-size: var(--t-body);
   }
 
   .university-detail {
@@ -276,9 +442,13 @@ body.rating-body main > section.university-results-section {
   }
 
   .university-detail__overall {
-    align-items: flex-start;
     flex-direction: column;
-    gap: var(--s-2);
+    align-items: flex-start;
+    gap: var(--s-3);
+  }
+
+  .university-detail__meta {
+    justify-items: start;
   }
 
   .university-detail__count {

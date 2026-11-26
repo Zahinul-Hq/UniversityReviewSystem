@@ -4,26 +4,15 @@ import {
   setStatus,
   validateForm,
 } from "./shared/form-validation.js";
-import { applyNavSession } from "./shared/nav.js";
 
 const PENDING_SIGNUP_EMAIL_KEY = "chirpy:pendingSignupEmail";
 const PENDING_SIGNUP_MESSAGE_KEY = "chirpy:pendingSignupMessage";
 
 const loginForm = document.querySelector("#login-form");
 const signupForm = document.querySelector("#signup-form");
-const loginTab = document.querySelector("#login-tab");
 const signupTab = document.querySelector("#signup-tab");
 const panelTitle = document.querySelector("#account-panel-title");
 const panelSub = document.querySelector("#account-panel-sub");
-const authWorkspace = document.querySelector("#auth-workspace");
-const sessionPanel = document.querySelector("#session-panel");
-const sessionHeading = document.querySelector("#session-heading");
-const sessionMessage = document.querySelector("#session-message");
-const sessionAffiliationStatus = document.querySelector(
-  "#session-affiliation-status",
-);
-const adminSessionButton = document.querySelector("#admin-session-btn");
-const logoutButton = document.querySelector("#logout-button");
 
 const signupPasswordInput = document.querySelector("#signup-password");
 const signupConfirmPasswordInput = document.querySelector(
@@ -37,6 +26,14 @@ const loginResendStatus = document.querySelector("#login-resend-status");
 const footerSignupLink = document.querySelector("#footer-signup-link");
 
 let pendingVerificationEmail = "";
+
+function redirectAuthenticatedUser(user) {
+  if (redirectIfProfileIncomplete(user)) {
+    return;
+  }
+
+  window.location.replace("./posts.html");
+}
 
 function syncPasswordMatch() {
   if (!signupConfirmPasswordInput.value) {
@@ -79,7 +76,7 @@ function openSignupTab(event) {
   if (event) {
     event.preventDefault();
   }
-  if (!authWorkspace.hidden && signupTab) {
+  if (signupTab) {
     signupTab.click();
     syncModeHeading();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -90,46 +87,6 @@ function openSignupTab(event) {
 footerSignupLink?.addEventListener("click", (event) => {
   openSignupTab(event);
 });
-
-async function performLogout() {
-  logoutButton.disabled = true;
-  try {
-    await postJson("/api/auth/logout", {});
-    sessionPanel.hidden = true;
-    authWorkspace.hidden = false;
-    applyNavSession(null, { isAuthPage: true });
-    loginTab.click();
-    setStatus(loginForm, "You are signed out.", "success");
-    loginTab.focus();
-  } catch (error) {
-    sessionMessage.textContent = error.message;
-  } finally {
-    logoutButton.disabled = false;
-  }
-}
-
-function showSession(user) {
-  if (redirectIfProfileIncomplete(user)) {
-    return;
-  }
-
-  applyNavSession(user, { isAuthPage: true, onLogout: performLogout });
-
-  sessionHeading.textContent = `@${user.username}`;
-  sessionMessage.textContent =
-    user.role === "admin"
-      ? "Signed in with administrator access."
-      : "Your profile is complete. You can browse, post anonymously, and vote.";
-  sessionAffiliationStatus.textContent = user.isVerified
-    ? "Verified student"
-    : "Not yet verified";
-  if (adminSessionButton) {
-    adminSessionButton.hidden = user.role !== "admin";
-  }
-
-  sessionPanel.hidden = false;
-  authWorkspace.hidden = true;
-}
 
 for (const form of [loginForm, signupForm]) {
   form.addEventListener("input", (event) => {
@@ -198,10 +155,7 @@ loginForm.addEventListener("submit", async (event) => {
       identifier,
       password: loginForm.elements.password.value,
     });
-    showSession(result.user);
-    if (result.user?.isProfileComplete) {
-      sessionHeading.focus();
-    }
+    redirectAuthenticatedUser(result.user);
   } catch (error) {
     setStatus(loginForm, error.message, "error");
     if (
@@ -211,7 +165,6 @@ loginForm.addEventListener("submit", async (event) => {
       pendingVerificationEmail = identifier;
       loginResendBox.hidden = false;
     }
-  } finally {
     button.disabled = false;
   }
 });
@@ -253,10 +206,6 @@ signupForm.addEventListener("submit", async (event) => {
   }
 });
 
-logoutButton.addEventListener("click", () => {
-  void performLogout();
-});
-
 function syncHashMode() {
   if (window.location.hash === "#signup") {
     window.history.replaceState(
@@ -279,7 +228,7 @@ async function loadSession() {
     if (!response.ok) return;
     const result = await response.json();
     if (result?.user) {
-      showSession(result.user);
+      redirectAuthenticatedUser(result.user);
     }
   } catch {
     setStatus(loginForm, "Account status could not be checked.", "error");

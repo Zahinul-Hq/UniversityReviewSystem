@@ -156,8 +156,7 @@ main > .account-hero > .wrap {
   gap: var(--s-1);
 }
 
-.account-auth__head h2,
-.account-session__title {
+.account-auth__head h2 {
   font-size: clamp(24px, 1.8vw, 30px);
   line-height: 1.18;
   letter-spacing: -0.035em;
@@ -343,9 +342,8 @@ main > .account-hero > .wrap {
   border-top: 1px solid var(--line);
 }
 
-/* ---------------------------------------------------------------- verification & session states */
+/* ---------------------------------------------------------------- verification states */
 .account-verification,
-.account-session,
 .profile-gate {
   display: grid;
   gap: var(--s-4);
@@ -357,38 +355,10 @@ main > .account-hero > .wrap {
   line-height: 1.2;
 }
 
-.account-verification__actions,
-.account-session__actions {
+.account-verification__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
-}
-
-.account-session__facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-4);
-  padding-block: var(--s-4);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  margin: 0;
-}
-
-.account-session__facts > div {
-  display: grid;
-  gap: var(--s-1);
-}
-
-.account-session__facts dt {
-  font-size: var(--t-label);
-  color: var(--muted);
-}
-
-.account-session__facts dd {
-  margin: 0;
-  font-size: var(--t-body);
-  font-weight: 500;
-  color: var(--ink);
 }
 
 /* ---------------------------------------------------------------- statement section (word-highlight) */
@@ -490,18 +460,12 @@ footer.closing.account-footer > .wrap {
     padding: var(--s-5);
   }
 
-  .account-session__facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .account-verification__actions,
-  .account-session__actions {
+  .account-verification__actions {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .account-verification__actions .btn,
-  .account-session__actions .btn {
+  .account-verification__actions .btn {
     width: 100%;
   }
 

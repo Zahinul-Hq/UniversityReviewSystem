@@ -18,6 +18,10 @@ export type UniversityTagScoringData = {
   reviewSum: number;
 };
 
+export type UniversityTagScoringRow = UniversityTagScoringData & {
+  universityId: string;
+};
+
 export type PostForScoring = {
   postId: string;
   userId: string;
@@ -37,10 +41,23 @@ export type PostScoringDataWithVotes = PostForScoring &
     tagId: string;
   };
 
+export type UniversityPostScoringRow = PostScoringDataWithVotes & {
+  universityId: string;
+};
+
 export type UniversityScoreSummary = {
   universityId: string;
   tags: TagAverageScoreOfUniversityWithPosts[];
   overallRating: number | null;
   totalReviewCount: number;
   totalPostCount: number;
+};
+
+export type UniversityScoreListItem = {
+  universityId: string;
+  name: string;
+  shortName: string;
+  averageRating: number | null;
+  reviewCount: number;
+  postCount: number;
 };

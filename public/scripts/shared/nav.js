@@ -5,10 +5,7 @@ import {
 } from "./api.js";
 
 export function applyNavSession(user, options = {}) {
-  const {
-    isAuthPage = false,
-    onLogout = null,
-  } = options;
+  const { onLogout = null } = options;
 
   const adminItem = document.querySelector("[data-nav-admin]");
   if (adminItem) {
@@ -23,13 +20,12 @@ export function applyNavSession(user, options = {}) {
   actionsEl.replaceChildren();
 
   if (user && user.username) {
-    const accountLink = document.createElement("a");
-    accountLink.className = "nav__link";
-    accountLink.href = "./index.html";
-    accountLink.textContent = `@${user.username}`;
-    if (isAuthPage) {
-      accountLink.setAttribute("aria-current", "page");
-    }
+    // Reserved for the future user profile route; non-navigating until profile page exists.
+    const accountLabel = document.createElement("span");
+    accountLabel.className = "nav__link nav__user";
+    accountLabel.dataset.navProfile = "";
+    accountLabel.title = "Profile coming soon";
+    accountLabel.textContent = `@${user.username}`;
 
     const logoutBtn = document.createElement("button");
     logoutBtn.className = "btn btn--secondary";
@@ -51,16 +47,7 @@ export function applyNavSession(user, options = {}) {
       }
     });
 
-    actionsEl.append(accountLink, logoutBtn);
-    return;
-  }
-
-  if (isAuthPage) {
-    const browseLink = document.createElement("a");
-    browseLink.className = "btn btn--secondary";
-    browseLink.href = "./posts.html";
-    browseLink.textContent = "Browse reviews";
-    actionsEl.append(browseLink);
+    actionsEl.append(accountLabel, logoutBtn);
     return;
   }
 

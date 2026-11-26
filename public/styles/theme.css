@@ -37,3 +37,11 @@
   object-fit: cover;
   flex: none;
 }
+
+.nav__link.nav__user {
+  cursor: default;
+}
+
+.nav__link.nav__user::before {
+  display: none;
+}

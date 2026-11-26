@@ -2,6 +2,20 @@ import type { NextFunction, Request, Response } from "express";
 
 import { scoreSystemService } from "./scoreSystem.service.js";
 
+export async function listUniversityScoresHandler(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const universities =
+      await scoreSystemService.listUniversityScoreSummaries();
+    res.status(200).json({ universities });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getUniversityScoreHandler(
   req: Request,
   res: Response,

@@ -30,6 +30,7 @@ export const scoreSystemQueries = {
         shortName: universities.shortName,
       })
       .from(universities)
+      .where(eq(universities.isActive, true))
       .orderBy(asc(universities.name));
   },
 

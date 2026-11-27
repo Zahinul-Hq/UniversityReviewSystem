@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, lte, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, lte, or, sql } from "drizzle-orm";
 
 import { db } from "../index.js";
 import { passwordResetTokens, users, webSessions } from "../schema.js";
@@ -15,11 +15,15 @@ export const passwordResetQueries = {
       .select({
         userId: users.userId,
         emailAddress: users.emailAddress,
+        eduMailAddress: users.eduMailAddress,
       })
       .from(users)
       .where(
         and(
-          eq(users.emailAddress, emailAddress),
+          or(
+            eq(users.emailAddress, emailAddress),
+            eq(users.eduMailAddress, emailAddress),
+          ),
           isNotNull(users.emailVerifiedAt),
         ),
       )

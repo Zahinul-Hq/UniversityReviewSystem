@@ -16,31 +16,71 @@ import {
 } from "drizzle-orm/pg-core";
 import type { SessionData } from "express-session";
 
-export const universities = pgTable("university", {
-  universityId: uuid("university_id").primaryKey().defaultRandom(),
-  name: varchar("name").notNull(),
-  shortName: varchar("short_name").notNull(),
-});
+export const UNIVERSITY_TYPES = [
+  "Public",
+  "Private",
+  "International",
+] as const;
+export type UniversityType = (typeof UNIVERSITY_TYPES)[number];
 
-export const departments = pgTable("department", {
-  departmentId: uuid("department_id").primaryKey().defaultRandom(),
-  name: varchar("name").notNull(),
-  abbreviation: varchar("abbreviation").notNull(),
-  departmentType: varchar("department_type").notNull(),
-});
+export const universities = pgTable(
+  "university",
+  {
+    universityId: uuid("university_id").primaryKey().defaultRandom(),
+    name: varchar("name").notNull(),
+    shortName: varchar("short_name").notNull(),
+    universityType: varchar("university_type").notNull().default("Public"),
+    eduMailDomains: text("edu_mail_domains")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    isActive: boolean("is_active").notNull().default(true),
+  },
+  (table) => [
+    unique("university_name_unique").on(table.name),
+    check(
+      "university_type_check",
+      sql`${table.universityType} in ('Public', 'Private', 'International')`,
+    ),
+  ],
+);
 
-export const universityDepartments = pgTable("university_department", {
-  universityDepartmentId: uuid("university_department_id")
-    .primaryKey()
-    .defaultRandom(),
-  universityId: uuid("university_id")
-    .notNull()
-    .references(() => universities.universityId),
-  departmentId: uuid("department_id")
-    .notNull()
-    .references(() => departments.departmentId),
-  isActive: boolean("is_active").notNull(),
-});
+export const departments = pgTable(
+  "department",
+  {
+    departmentId: uuid("department_id").primaryKey().defaultRandom(),
+    name: varchar("name").notNull(),
+    abbreviation: varchar("abbreviation").notNull(),
+    departmentType: varchar("department_type").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+  },
+  (table) => [
+    unique("department_name_unique").on(table.name),
+    unique("department_abbreviation_unique").on(table.abbreviation),
+  ],
+);
+
+export const universityDepartments = pgTable(
+  "university_department",
+  {
+    universityDepartmentId: uuid("university_department_id")
+      .primaryKey()
+      .defaultRandom(),
+    universityId: uuid("university_id")
+      .notNull()
+      .references(() => universities.universityId),
+    departmentId: uuid("department_id")
+      .notNull()
+      .references(() => departments.departmentId),
+    isActive: boolean("is_active").notNull(),
+  },
+  (table) => [
+    unique("university_department_uni_dept_unique").on(
+      table.universityId,
+      table.departmentId,
+    ),
+  ],
+);
 
 export const users = pgTable(
   "users",
@@ -90,6 +130,29 @@ export const emailVerificationTokens = pgTable(
     unique("email_verification_tokens_token_hash_unique").on(table.tokenHash),
     index("email_verification_tokens_user_id_idx").on(table.userId),
     index("email_verification_tokens_expires_at_idx").on(table.expiresAt),
+  ],
+);
+
+export const eduEmailVerificationTokens = pgTable(
+  "edu_email_verification_tokens",
+  {
+    eduEmailVerificationTokenId: uuid("edu_email_verification_token_id")
+      .primaryKey()
+      .defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "cascade" }),
+    eduMailAddress: varchar("edu_mail_address").notNull(),
+    tokenHash: varchar("token_hash").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("edu_email_verification_tokens_token_hash_unique").on(
+      table.tokenHash,
+    ),
+    index("edu_email_verification_tokens_user_id_idx").on(table.userId),
+    index("edu_email_verification_tokens_expires_at_idx").on(table.expiresAt),
   ],
 );
 

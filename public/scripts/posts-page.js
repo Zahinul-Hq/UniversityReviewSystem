@@ -21,6 +21,7 @@ const closeComposerButton = document.querySelector("#composer-dialog-close");
 const composerForm = document.querySelector("#composer-form");
 const composerUnauth = document.querySelector("#composer-unauth");
 const composerAffiliationText = document.querySelector("#composer-affiliation-text");
+const composerVerificationNote = document.querySelector("#composer-verification-note");
 const composerTagsContainer = document.querySelector("#composer-tags-container");
 const postContentInput = document.querySelector("#post-content");
 const charCounter = document.querySelector("#char-counter");
@@ -92,12 +93,37 @@ function renderAuthenticatedUser(user) {
 
   composerForm.hidden = false;
   composerUnauth.hidden = true;
+
+  if (composerVerificationNote) {
+    composerVerificationNote.replaceChildren();
+    composerVerificationNote.hidden = false;
+    if (user.isVerified) {
+      composerVerificationNote.dataset.state = "verified";
+      composerVerificationNote.textContent =
+        "Verified student · 2× vote weight active";
+    } else {
+      delete composerVerificationNote.dataset.state;
+      const verifyLink = document.createElement("a");
+      verifyLink.className = "m-link";
+      verifyLink.href = "./verify-edu.html";
+      verifyLink.textContent = "Verify university email";
+      composerVerificationNote.append(
+        "Unverified account · ",
+        verifyLink,
+        " for 2× vote weight and campus ratings.",
+      );
+    }
+  }
 }
 
 function renderUnauthenticatedUser() {
   applyNavSession(null);
   composerForm.hidden = true;
   composerUnauth.hidden = false;
+  if (composerVerificationNote) {
+    composerVerificationNote.hidden = true;
+    composerVerificationNote.replaceChildren();
+  }
 }
 
 // 2. Load Filter Data & Affiliation

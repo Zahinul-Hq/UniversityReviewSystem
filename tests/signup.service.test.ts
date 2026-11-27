@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   },
   authQueries: {
     listUniversityDepartments: vi.fn(),
+    listActiveUniversitiesWithDomains: vi.fn(),
     findExistingUser: vi.fn(),
     findActiveUniversityDepartment: vi.fn(),
     createUserWithVerificationToken: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     completeProfileWithVerificationToken: vi.fn(),
     findUserForEmailVerification: vi.fn(),
     createEmailVerificationToken: vi.fn(),
+    createEmailVerificationTokenWithEmail: vi.fn(),
     setUserRole: vi.fn(),
   },
 }));
@@ -46,6 +48,7 @@ describe("SignupService", () => {
     vi.clearAllMocks();
     mocks.authMailer.assertConfigured.mockReturnValue(undefined);
     mocks.authQueries.deleteExpiredUnverifiedUsers.mockResolvedValue(undefined);
+    mocks.authQueries.listActiveUniversitiesWithDomains.mockResolvedValue([]);
   });
 
   it("lists active university departments", async () => {
@@ -136,11 +139,79 @@ describe("SignupService", () => {
     expect(result).toEqual({
       message:
         "Check your email for a verification link and follow the instructions to verify your account",
+      matchedUniversity: null,
     });
     expect(mocks.authQueries.deleteExpiredUnverifiedUsers).toHaveBeenCalledTimes(1);
     expect(mocks.authQueries.createUserWithVerificationToken).toHaveBeenCalledTimes(1);
     expect(mocks.authMailer.sendVerificationEmail).toHaveBeenCalledTimes(1);
     expect(mocks.authQueries.deleteUnverifiedUser).not.toHaveBeenCalled();
+  });
+
+  it("matches institutional email domains during registration and passes university name to mailer", async () => {
+    mocks.authQueries.listActiveUniversitiesWithDomains.mockResolvedValue([
+      {
+        universityId: "uni-bracu",
+        name: "BRAC University",
+        shortName: "BRACU",
+        eduMailDomains: ["bracu.ac.bd"],
+      },
+    ]);
+    mocks.authQueries.findExistingUser.mockResolvedValue([]);
+    mocks.hash.mockResolvedValue("password-hash");
+    mocks.authQueries.createUserWithVerificationToken.mockResolvedValue({
+      userId: "user-edu-1",
+    });
+    mocks.authMailer.sendVerificationEmail.mockResolvedValue(undefined);
+
+    const result = await service.register({
+      emailAddress: "Alice@G.BRACU.AC.BD",
+      password: "StrongPassword1!",
+      confirmPassword: "StrongPassword1!",
+    });
+
+    expect(result.matchedUniversity).toEqual({
+      universityId: "uni-bracu",
+      universityName: "BRAC University",
+      universityShortName: "BRACU",
+    });
+    expect(mocks.authMailer.sendVerificationEmail).toHaveBeenCalledWith(
+      "alice@g.bracu.ac.bd",
+      expect.any(String),
+      "BRAC University",
+    );
+  });
+
+  it("rejects '+' aliases on institutional email signups while allowing them on personal emails", async () => {
+    mocks.authQueries.listActiveUniversitiesWithDomains.mockResolvedValue([
+      {
+        universityId: "uni-bracu",
+        name: "BRAC University",
+        shortName: "BRACU",
+        eduMailDomains: ["bracu.ac.bd"],
+      },
+    ]);
+
+    await expect(
+      service.register({
+        emailAddress: "alice+2@g.bracu.ac.bd",
+        password: "StrongPassword1!",
+        confirmPassword: "StrongPassword1!",
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    mocks.authQueries.findExistingUser.mockResolvedValue([]);
+    mocks.hash.mockResolvedValue("password-hash");
+    mocks.authQueries.createUserWithVerificationToken.mockResolvedValue({
+      userId: "user-personal-1",
+    });
+    mocks.authMailer.sendVerificationEmail.mockResolvedValue(undefined);
+
+    const personalResult = await service.register({
+      emailAddress: "alice+chirpy@gmail.com",
+      password: "StrongPassword1!",
+      confirmPassword: "StrongPassword1!",
+    });
+    expect(personalResult.matchedUniversity).toBeNull();
   });
 
   it("rolls back the unverified user if sending the verification email fails", async () => {
@@ -175,6 +246,7 @@ describe("SignupService", () => {
       {
         emailVerificationTokenId: "tok-1",
         userId: "user-1",
+        emailAddress: "student@example.com",
         expiresAt,
       },
     ]);
@@ -184,6 +256,7 @@ describe("SignupService", () => {
         "Verification link is valid. Complete your profile to verify your account.",
       valid: true,
       expiresAt,
+      matchedUniversity: null,
     });
     expect(mocks.authQueries.deleteExpiredUnverifiedUsers).toHaveBeenCalledTimes(1);
     expect(mocks.authQueries.findValidVerificationToken).toHaveBeenCalledWith(
@@ -192,6 +265,35 @@ describe("SignupService", () => {
     expect(
       mocks.authQueries.completeProfileWithVerificationToken,
     ).not.toHaveBeenCalled();
+  });
+
+  it("returns matchedUniversity on verifyEmail when signing up with an institutional email", async () => {
+    const token = "edu-verification-token";
+    const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
+    mocks.authQueries.findValidVerificationToken.mockResolvedValue([
+      {
+        emailVerificationTokenId: "tok-edu-1",
+        userId: "user-edu-1",
+        emailAddress: "alice@g.bracu.ac.bd",
+        expiresAt,
+      },
+    ]);
+    mocks.authQueries.listActiveUniversitiesWithDomains.mockResolvedValue([
+      {
+        universityId: "uni-bracu",
+        name: "BRAC University",
+        shortName: "BRACU",
+        eduMailDomains: ["bracu.ac.bd"],
+      },
+    ]);
+
+    const result = await service.verifyEmail(token);
+    expect(result.valid).toBe(true);
+    expect(result.matchedUniversity).toEqual({
+      universityId: "uni-bracu",
+      universityName: "BRAC University",
+      universityShortName: "BRACU",
+    });
   });
 
   it("throws 400 if verification link is invalid or expired", async () => {
@@ -305,6 +407,39 @@ describe("SignupService", () => {
     });
   });
 
+  it("rejects mismatched university selection or duplicate institutional email during profile completion", async () => {
+    mocks.authQueries.findActiveUniversityDepartment.mockResolvedValue([
+      { universityDepartmentId: "department-other" },
+    ]);
+    mocks.authQueries.completeProfileWithVerificationToken.mockResolvedValue({
+      status: "university_mismatch",
+      expectedUniversityName: "BRAC University",
+    });
+
+    await expect(
+      service.completeProfile({
+        token: "valid-token",
+        username: "student.1",
+        universityDepartmentId: "department-other",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining("BRAC University"),
+    });
+
+    mocks.authQueries.completeProfileWithVerificationToken.mockResolvedValue({
+      status: "edu_email_taken",
+    });
+
+    await expect(
+      service.completeProfile({
+        token: "valid-token",
+        username: "student.1",
+        universityDepartmentId: "department-other",
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+  });
+
   it("returns the same resend response when no matching account exists", async () => {
     mocks.authQueries.findUserForEmailVerification.mockResolvedValue([]);
 
@@ -318,7 +453,7 @@ describe("SignupService", () => {
     expect(mocks.authMailer.sendVerificationEmail).not.toHaveBeenCalled();
   });
 
-  it("resends verification email when unverified account exists", async () => {
+  it("resends verification email atomically when unverified account exists", async () => {
     mocks.authQueries.findUserForEmailVerification.mockResolvedValue([
       {
         userId: "user-1",
@@ -326,7 +461,11 @@ describe("SignupService", () => {
         emailVerifiedAt: null,
       },
     ]);
-    mocks.authQueries.createEmailVerificationToken.mockResolvedValue(undefined);
+    mocks.authQueries.createEmailVerificationTokenWithEmail.mockImplementation(
+      async (_input, sendEmail: () => Promise<void>) => {
+        await sendEmail();
+      },
+    );
     mocks.authMailer.sendVerificationEmail.mockResolvedValue(undefined);
 
     const result = await service.resendEmailVerification("student@example.com");
@@ -336,6 +475,9 @@ describe("SignupService", () => {
         "If that address has an unverified account, a verification email has been sent.",
     });
     expect(mocks.authQueries.deleteExpiredUnverifiedUsers).toHaveBeenCalledTimes(1);
+    expect(
+      mocks.authQueries.createEmailVerificationTokenWithEmail,
+    ).toHaveBeenCalledTimes(1);
     expect(mocks.authMailer.sendVerificationEmail).toHaveBeenCalledWith(
       "student@example.com",
       expect.any(String),

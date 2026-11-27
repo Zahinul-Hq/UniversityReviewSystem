@@ -19,10 +19,12 @@ const universitySelect = document.querySelector("#profile-university");
 const departmentSelect = document.querySelector("#profile-department");
 const universityNote = document.querySelector("#profile-university-note");
 const departmentNote = document.querySelector("#profile-department-note");
+const permanentWarning = document.querySelector("#profile-permanent-warning");
 const submitButton = document.querySelector("#complete-profile-submit");
 const cancelButton = document.querySelector("#complete-profile-cancel");
 
 let activeVerificationToken = "";
+let matchedUniversity = null;
 
 const departmentSelector = createUniversityDepartmentSelector({
   universitySelect,
@@ -71,7 +73,33 @@ function showProfileForm() {
   gatePanel.hidden = true;
   workspace.hidden = false;
   cancelButton.hidden = false;
-  void departmentSelector.load();
+
+  if (permanentWarning) {
+    if (matchedUniversity) {
+      permanentWarning.dataset.state = "matched";
+      permanentWarning.replaceChildren();
+      const strong = document.createElement("strong");
+      strong.textContent = `Institutional email verified (${matchedUniversity.universityShortName}): `;
+      permanentWarning.append(
+        strong,
+        `Your university is locked to ${matchedUniversity.universityName} and your student affiliation will verify automatically. Your department cannot be changed later.`,
+      );
+    } else {
+      delete permanentWarning.dataset.state;
+      permanentWarning.replaceChildren();
+      const strong = document.createElement("strong");
+      strong.textContent = "Permanent choice: ";
+      permanentWarning.append(
+        strong,
+        "Your university and department cannot be changed after completing your profile. Choose carefully — you can verify your university email anytime later.",
+      );
+    }
+  }
+
+  void departmentSelector.load({
+    lockedUniversityId: matchedUniversity?.universityId || "",
+    lockedUniversityName: matchedUniversity?.universityName || "",
+  });
   usernameInput.focus();
 }
 
@@ -173,12 +201,13 @@ async function initialize() {
       "Please wait while we check your link and load your profile form.";
 
     try {
-      await postJson(
+      const verification = await postJson(
         "/api/auth/verify-email",
         { token },
         "Verification link is invalid or expired.",
       );
       activeVerificationToken = token;
+      matchedUniversity = verification?.matchedUniversity || null;
       showProfileForm();
       return;
     } catch (error) {

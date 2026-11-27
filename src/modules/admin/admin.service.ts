@@ -1,7 +1,9 @@
 import {
   BadRequestError,
+  ConflictError,
   NotFoundError,
 } from "../../api/errors.js";
+import { UNIVERSITY_TYPES, type UniversityType } from "../../db/schema.js";
 import type {
   AdminDashboardMetrics,
   AdminDepartmentItem,
@@ -39,7 +41,73 @@ const VALID_REPORT_STATUSES = new Set([
 
 const VALID_POST_STATUSES = new Set(["published", "hidden"]);
 const VALID_ROLES = new Set(["user", "admin"]);
+const VALID_UNIVERSITY_TYPES = new Set<string>(UNIVERSITY_TYPES);
+const DOMAIN_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const RUBRIC_KEYS = ["1", "2", "3", "4", "5"] as const;
+
+function isUniqueConstraintViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23505"
+  );
+}
+
+function normalizeUniversityType(
+  value: unknown,
+  defaultValue?: UniversityType,
+): UniversityType | undefined {
+  if (value === undefined) {
+    return defaultValue;
+  }
+  if (typeof value !== "string" || !VALID_UNIVERSITY_TYPES.has(value.trim())) {
+    throw new BadRequestError(
+      "University type must be 'Public', 'Private', or 'International'",
+    );
+  }
+  return value.trim() as UniversityType;
+}
+
+function normalizeEduMailDomains(value: unknown): string[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value)) {
+    throw new BadRequestError("eduMailDomains must be an array of domain strings");
+  }
+
+  const cleaned: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") {
+      throw new BadRequestError("Each institutional email domain must be a string");
+    }
+    const normalized = item
+      .trim()
+      .toLowerCase()
+      .replace(/^@/, "")
+      .replace(/^\*\./, "");
+    if (!normalized) {
+      continue;
+    }
+    if (!DOMAIN_REGEX.test(normalized)) {
+      throw new BadRequestError(
+        `Invalid institutional email domain: '${item.trim()}'`,
+      );
+    }
+    cleaned.push(normalized);
+  }
+
+  const uniqueDomains = [...new Set(cleaned)];
+  return uniqueDomains
+    .filter(
+      (dom) =>
+        !uniqueDomains.some(
+          (other) => other !== dom && dom.endsWith(`.${other}`),
+        ),
+    )
+    .sort();
+}
 
 function normalizeLongDescription(value: unknown): string | undefined {
   if (value === undefined) {
@@ -334,6 +402,13 @@ export class AdminService {
   async createUniversity(input: CreateUniversityInput) {
     const name = input.name?.trim();
     const shortName = input.shortName?.trim();
+    const universityType = normalizeUniversityType(
+      input.universityType,
+      "Public",
+    )!;
+    const eduMailDomains = normalizeEduMailDomains(input.eduMailDomains) ?? [];
+    const isActive =
+      input.isActive !== undefined ? Boolean(input.isActive) : true;
 
     if (!name || name.length < 2 || name.length > 100) {
       throw new BadRequestError("University name must be between 2 and 100 characters");
@@ -342,7 +417,20 @@ export class AdminService {
       throw new BadRequestError("University short name must be between 1 and 20 characters");
     }
 
-    const created = await adminQueries.createUniversity({ name, shortName });
+    const created = await adminQueries
+      .createUniversity({
+        name,
+        shortName,
+        universityType,
+        eduMailDomains,
+        isActive,
+      })
+      .catch((error: unknown) => {
+        if (isUniqueConstraintViolation(error)) {
+          throw new ConflictError("A university with this name already exists");
+        }
+        throw error;
+      });
     return {
       message: "University created successfully",
       university: created,
@@ -361,6 +449,8 @@ export class AdminService {
 
     const name = input.name?.trim();
     const shortName = input.shortName?.trim();
+    const universityType = normalizeUniversityType(input.universityType);
+    const eduMailDomains = normalizeEduMailDomains(input.eduMailDomains);
 
     if (name !== undefined && (name.length < 2 || name.length > 100)) {
       throw new BadRequestError("University name must be between 2 and 100 characters");
@@ -369,10 +459,22 @@ export class AdminService {
       throw new BadRequestError("University short name must be between 1 and 20 characters");
     }
 
-    const updated = await adminQueries.updateUniversity(universityId, {
-      ...(name ? { name } : {}),
-      ...(shortName ? { shortName } : {}),
-    });
+    const updated = await adminQueries
+      .updateUniversity(universityId, {
+        ...(name ? { name } : {}),
+        ...(shortName ? { shortName } : {}),
+        ...(universityType !== undefined ? { universityType } : {}),
+        ...(eduMailDomains !== undefined ? { eduMailDomains } : {}),
+        ...(input.isActive !== undefined
+          ? { isActive: Boolean(input.isActive) }
+          : {}),
+      })
+      .catch((error: unknown) => {
+        if (isUniqueConstraintViolation(error)) {
+          throw new ConflictError("A university with this name already exists");
+        }
+        throw error;
+      });
 
     return {
       message: "University updated successfully",
@@ -388,6 +490,8 @@ export class AdminService {
     const name = input.name?.trim();
     const abbreviation = input.abbreviation?.trim();
     const departmentType = input.departmentType?.trim();
+    const isActive =
+      input.isActive !== undefined ? Boolean(input.isActive) : true;
 
     if (!name || name.length < 2 || name.length > 100) {
       throw new BadRequestError("Department name must be between 2 and 100 characters");
@@ -399,11 +503,21 @@ export class AdminService {
       throw new BadRequestError("Department type is required");
     }
 
-    const created = await adminQueries.createDepartment({
-      name,
-      abbreviation,
-      departmentType,
-    });
+    const created = await adminQueries
+      .createDepartment({
+        name,
+        abbreviation,
+        departmentType,
+        isActive,
+      })
+      .catch((error: unknown) => {
+        if (isUniqueConstraintViolation(error)) {
+          throw new ConflictError(
+            "A department with this name or abbreviation already exists",
+          );
+        }
+        throw error;
+      });
 
     return {
       message: "Department created successfully",
@@ -432,11 +546,23 @@ export class AdminService {
       throw new BadRequestError("Department abbreviation must be between 1 and 20 characters");
     }
 
-    const updated = await adminQueries.updateDepartment(departmentId, {
-      ...(name ? { name } : {}),
-      ...(abbreviation ? { abbreviation } : {}),
-      ...(departmentType ? { departmentType } : {}),
-    });
+    const updated = await adminQueries
+      .updateDepartment(departmentId, {
+        ...(name ? { name } : {}),
+        ...(abbreviation ? { abbreviation } : {}),
+        ...(departmentType ? { departmentType } : {}),
+        ...(input.isActive !== undefined
+          ? { isActive: Boolean(input.isActive) }
+          : {}),
+      })
+      .catch((error: unknown) => {
+        if (isUniqueConstraintViolation(error)) {
+          throw new ConflictError(
+            "A department with this name or abbreviation already exists",
+          );
+        }
+        throw error;
+      });
 
     return {
       message: "Department updated successfully",

@@ -405,14 +405,24 @@ export const adminQueries = {
         universityId: universities.universityId,
         name: universities.name,
         shortName: universities.shortName,
-        departmentsCount: count(universityDepartments.universityDepartmentId),
+        universityType: universities.universityType,
+        eduMailDomains: universities.eduMailDomains,
+        isActive: universities.isActive,
+        departmentsCount: sql<number>`count(case when ${universityDepartments.isActive} then 1 end)::int`,
       })
       .from(universities)
       .leftJoin(
         universityDepartments,
         eq(universities.universityId, universityDepartments.universityId),
       )
-      .groupBy(universities.universityId, universities.name, universities.shortName)
+      .groupBy(
+        universities.universityId,
+        universities.name,
+        universities.shortName,
+        universities.universityType,
+        universities.eduMailDomains,
+        universities.isActive,
+      )
       .orderBy(asc(universities.name));
   },
 
@@ -432,6 +442,9 @@ export const adminQueries = {
       .values({
         name: input.name,
         shortName: input.shortName,
+        universityType: input.universityType ?? "Public",
+        eduMailDomains: input.eduMailDomains ?? [],
+        isActive: input.isActive ?? true,
       })
       .returning();
 
@@ -442,8 +455,15 @@ export const adminQueries = {
     const [updated] = await db
       .update(universities)
       .set({
-        ...(input.name ? { name: input.name } : {}),
-        ...(input.shortName ? { shortName: input.shortName } : {}),
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.shortName !== undefined ? { shortName: input.shortName } : {}),
+        ...(input.universityType !== undefined
+          ? { universityType: input.universityType }
+          : {}),
+        ...(input.eduMailDomains !== undefined
+          ? { eduMailDomains: input.eduMailDomains }
+          : {}),
+        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
       })
       .where(eq(universities.universityId, universityId))
       .returning();
@@ -458,6 +478,7 @@ export const adminQueries = {
         name: departments.name,
         abbreviation: departments.abbreviation,
         departmentType: departments.departmentType,
+        isActive: departments.isActive,
       })
       .from(departments)
       .orderBy(asc(departments.name));
@@ -480,6 +501,7 @@ export const adminQueries = {
         name: input.name,
         abbreviation: input.abbreviation,
         departmentType: input.departmentType,
+        isActive: input.isActive ?? true,
       })
       .returning();
 
@@ -490,9 +512,14 @@ export const adminQueries = {
     const [updated] = await db
       .update(departments)
       .set({
-        ...(input.name ? { name: input.name } : {}),
-        ...(input.abbreviation ? { abbreviation: input.abbreviation } : {}),
-        ...(input.departmentType ? { departmentType: input.departmentType } : {}),
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.abbreviation !== undefined
+          ? { abbreviation: input.abbreviation }
+          : {}),
+        ...(input.departmentType !== undefined
+          ? { departmentType: input.departmentType }
+          : {}),
+        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
       })
       .where(eq(departments.departmentId, departmentId))
       .returning();

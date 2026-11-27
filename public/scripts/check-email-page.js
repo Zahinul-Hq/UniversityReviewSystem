@@ -2,9 +2,11 @@ import { postJson } from "./shared/api.js";
 
 const PENDING_SIGNUP_EMAIL_KEY = "chirpy:pendingSignupEmail";
 const PENDING_SIGNUP_MESSAGE_KEY = "chirpy:pendingSignupMessage";
+const PENDING_SIGNUP_UNIVERSITY_KEY = "chirpy:pendingSignupUniversity";
 
 const emailAddressEl = document.querySelector("#check-email-address");
 const messageEl = document.querySelector("#check-email-message");
+const universityNoteEl = document.querySelector("#check-email-university-note");
 const resendButton = document.querySelector("#resend-verification-button");
 const resendStatus = document.querySelector("#resend-verification-status");
 const backToLoginLink = document.querySelector("#back-to-login-link");
@@ -22,6 +24,7 @@ function clearPendingSignup() {
   try {
     window.sessionStorage.removeItem(PENDING_SIGNUP_EMAIL_KEY);
     window.sessionStorage.removeItem(PENDING_SIGNUP_MESSAGE_KEY);
+    window.sessionStorage.removeItem(PENDING_SIGNUP_UNIVERSITY_KEY);
   } catch {
     // Ignore storage errors in restricted browser modes.
   }
@@ -29,6 +32,7 @@ function clearPendingSignup() {
 
 const pendingEmail = readStorage(PENDING_SIGNUP_EMAIL_KEY);
 const pendingMessage = readStorage(PENDING_SIGNUP_MESSAGE_KEY);
+const pendingUniversity = readStorage(PENDING_SIGNUP_UNIVERSITY_KEY);
 
 if (pendingEmail && emailAddressEl) {
   emailAddressEl.textContent = `Sent to ${pendingEmail}`;
@@ -40,6 +44,11 @@ if (pendingEmail && emailAddressEl) {
 
 if (pendingMessage && messageEl) {
   messageEl.textContent = pendingMessage;
+}
+
+if (pendingUniversity && universityNoteEl) {
+  universityNoteEl.textContent = `Institutional signup detected — opening this link will verify your account and ${pendingUniversity} student affiliation in one step.`;
+  universityNoteEl.hidden = false;
 }
 
 resendButton?.addEventListener("click", async () => {

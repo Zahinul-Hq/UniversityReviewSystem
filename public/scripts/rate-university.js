@@ -227,6 +227,59 @@ function closeMobileRail() {
   dom.mobileToggleAction.textContent = "All steps";
 }
 
+function draftStorageKey(userId) {
+  return userId ? `chirpy:ratingDraft:${userId}` : "";
+}
+
+function saveDraftSelections() {
+  const key = draftStorageKey(state.user?.userId);
+  if (!key) return;
+  try {
+    window.sessionStorage.setItem(
+      key,
+      JSON.stringify([...state.selections.entries()]),
+    );
+  } catch {
+    // Ignore storage errors in restricted browser modes.
+  }
+}
+
+function restoreDraftSelections() {
+  const key = draftStorageKey(state.user?.userId);
+  if (!key) return;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return;
+    const entries = JSON.parse(raw);
+    if (!Array.isArray(entries)) return;
+    const validTagIds = new Set(state.tags.map((tag) => tag.tagId));
+    for (const entry of entries) {
+      if (
+        Array.isArray(entry) &&
+        typeof entry[0] === "string" &&
+        validTagIds.has(entry[0]) &&
+        Number.isInteger(entry[1]) &&
+        entry[1] >= 1 &&
+        entry[1] <= 5
+      ) {
+        state.selections.set(entry[0], entry[1]);
+      }
+    }
+  } catch {
+    // Ignore malformed or restricted storage entries.
+  }
+}
+
+function clearDraftSelections() {
+  const key = draftStorageKey(state.user?.userId);
+  if (!key) return;
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors in restricted browser modes.
+  }
+}
+
 function renderPreviewBanner() {
   if (state.mode === "eligible") {
     dom.previewBanner.hidden = true;
@@ -244,9 +297,9 @@ function renderPreviewBanner() {
   }
 
   dom.previewText.textContent =
-    "Verification pending — you can preview every category below while your university affiliation awaits verification.";
-  dom.previewLink.href = "./posts.html";
-  dom.previewLink.textContent = "Write a community review";
+    "Verify your university email to submit official 1 to 5 campus ratings — your selections below stay saved while you verify.";
+  dom.previewLink.href = "./verify-edu.html";
+  dom.previewLink.textContent = "Verify university email";
 }
 
 function renderStepRail() {
@@ -538,9 +591,9 @@ function renderSummaryStep() {
       dom.summaryPreviewCtaLabel.textContent = "Sign in to rate";
     } else {
       dom.summaryPreviewLockText.textContent =
-        "University affiliation verification is required before submitting official campus scores.";
-      dom.summaryPreviewCta.href = "./posts.html";
-      dom.summaryPreviewCtaLabel.textContent = "Write a review post";
+        "Verify your university email to submit official campus scores — your ratings stay saved on this browser while you verify.";
+      dom.summaryPreviewCta.href = "./verify-edu.html";
+      dom.summaryPreviewCtaLabel.textContent = "Verify university email";
     }
   }
 }
@@ -575,6 +628,7 @@ function selectScoreForCurrentTag(score) {
   if (state.selections.get(tag.tagId) === score) return;
 
   state.selections.set(tag.tagId, score);
+  saveDraftSelections();
   dom.stageError.hidden = true;
   updateVerdictAndTrackUI(tag, score);
   renderStepRail();
@@ -738,6 +792,7 @@ async function handleAtomicSubmit(event) {
 
   try {
     await postJson("/api/reviews", { ratings });
+    clearDraftSelections();
     const submittedReview = {
       submittedAt: new Date().toISOString(),
       ratings: state.tags.map((tag) => ({
@@ -858,6 +913,7 @@ async function loadReviewPage() {
     }
 
     state.mode = state.user.isVerified ? "eligible" : "unverified";
+    restoreDraftSelections();
     dom.gate.hidden = true;
     dom.receipt.hidden = true;
     renderPreviewBanner();

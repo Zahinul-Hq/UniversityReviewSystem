@@ -33,7 +33,7 @@ export class PasswordResetService {
           tokenHash,
           expiresAt,
         },
-        () => authMailer.sendPasswordResetEmail(user.emailAddress, token),
+        () => authMailer.sendPasswordResetEmail(normalizedEmail, token),
       );
     }
 

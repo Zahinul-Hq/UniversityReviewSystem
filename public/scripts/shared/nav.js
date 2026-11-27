@@ -24,8 +24,20 @@ export function applyNavSession(user, options = {}) {
     const accountLabel = document.createElement("span");
     accountLabel.className = "nav__link nav__user";
     accountLabel.dataset.navProfile = "";
-    accountLabel.title = "Profile coming soon";
+    accountLabel.title = user.isVerified
+      ? "Verified student"
+      : "Profile coming soon";
     accountLabel.textContent = `@${user.username}`;
+
+    if (user.isVerified) {
+      const verifiedBadge = document.createElement("span");
+      verifiedBadge.className = "nav__verified-badge";
+      verifiedBadge.setAttribute("aria-label", "Verified student");
+      verifiedBadge.title = "Verified student";
+      verifiedBadge.innerHTML =
+        '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
+      accountLabel.append(verifiedBadge);
+    }
 
     const logoutBtn = document.createElement("button");
     logoutBtn.className = "btn btn--secondary";
@@ -46,6 +58,15 @@ export function applyNavSession(user, options = {}) {
         logoutBtn.disabled = false;
       }
     });
+
+    if (!user.isVerified) {
+      const verifyLink = document.createElement("a");
+      verifyLink.className = "nav__verify-link";
+      verifyLink.href = "./verify-edu.html";
+      verifyLink.textContent = "Verify student";
+      actionsEl.append(verifyLink, accountLabel, logoutBtn);
+      return;
+    }
 
     actionsEl.append(accountLabel, logoutBtn);
     return;

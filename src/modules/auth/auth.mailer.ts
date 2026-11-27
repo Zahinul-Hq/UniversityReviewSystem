@@ -15,6 +15,20 @@ type SendEmailParams = {
   failureMessage: string;
 };
 
+type EduVerificationEmailContext = {
+  username: string;
+  universityName: string;
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export class AuthMailer {
   private getResendConfig(): ResendConfig {
     const { resendApiKey, resendFromAddress, appBaseUrl } = config.email;
@@ -89,19 +103,56 @@ export class AuthMailer {
     }
   }
 
-  async sendVerificationEmail(emailAddress: string, token: string) {
+  async sendVerificationEmail(
+    emailAddress: string,
+    token: string,
+    matchedUniversityName?: string,
+  ) {
     const { appBaseUrl } = this.getResendConfig();
     const verificationUrl = new URL("/complete-profile.html", appBaseUrl);
     verificationUrl.searchParams.set("token", token);
     const link = verificationUrl.toString();
 
+    const safeUniversityName = matchedUniversityName
+      ? escapeHtml(matchedUniversityName)
+      : "";
+    const text = matchedUniversityName
+      ? `Verify your email address and ${matchedUniversityName} student affiliation in one step by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`
+      : `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`;
+    const html = matchedUniversityName
+      ? `<p>Verify your email address to finish creating your Chirpy account and confirm your <strong>${safeUniversityName}</strong> student affiliation in one step.</p><p><a href="${link}">Verify email and complete profile</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`
+      : `<p>Verify your email address to finish creating your Chirpy account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`;
+
     await this.sendEmail({
       to: emailAddress,
       subject: "Verify your Chirpy email address",
-      text: `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`,
-      html: `<p>Verify your email address to finish creating your Chirpy account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`,
+      text,
+      html,
       failureMessage:
         "The verification email could not be sent. Please try again.",
+    });
+  }
+
+  async sendEduVerificationEmail(
+    eduMailAddress: string,
+    token: string,
+    context: EduVerificationEmailContext,
+  ) {
+    const { appBaseUrl } = this.getResendConfig();
+    const verificationUrl = new URL("/verify-edu.html", appBaseUrl);
+    verificationUrl.searchParams.set("token", token);
+    const link = verificationUrl.toString();
+
+    const safeUsername = escapeHtml(context.username);
+    const safeUniversityName = escapeHtml(context.universityName);
+
+    await this.sendEmail({
+      to: eduMailAddress,
+      subject: `Verify your ${context.universityName} email on Chirpy`,
+      text: `Confirm linking ${eduMailAddress} to your Chirpy account (@${context.username}) for ${context.universityName} by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.`,
+      html: `<p>Confirm linking this institutional email to Chirpy account <strong>@${safeUsername}</strong> for <strong>${safeUniversityName}</strong>.</p><p><a href="${link}">Confirm institutional email</a></p><p>This link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.</p>`,
+      failureMessage:
+        "The institutional verification email could not be sent. Please try again.",
     });
   }
 

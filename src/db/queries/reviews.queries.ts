@@ -174,6 +174,7 @@ export const reviewQueries = {
         universityReviewRatings,
         eq(universityReviews.reviewId, universityReviewRatings.reviewId),
       )
+      .where(eq(universities.isActive, true))
       .groupBy(
         universities.universityId,
         universities.name,

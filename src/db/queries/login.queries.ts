@@ -5,13 +5,15 @@ import { users } from "../schema.js";
 
 export const loginQueries = {
   findUserForLogin(identifier: string) {
+    const normalizedIdentifier = identifier.toLowerCase();
     return db
       .select()
       .from(users)
       .where(
         or(
           eq(users.username, identifier),
-          eq(users.emailAddress, identifier.toLowerCase()),
+          eq(users.emailAddress, normalizedIdentifier),
+          eq(users.eduMailAddress, normalizedIdentifier),
         ),
       )
       .limit(1);

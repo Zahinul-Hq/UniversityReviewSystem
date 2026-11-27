@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     sendPasswordResetEmail: vi.fn(),
   },
   authQueries: {
+    listActiveUniversitiesWithDomains: vi.fn(),
     findExistingUser: vi.fn(),
     findActiveUniversityDepartment: vi.fn(),
     createUserWithVerificationToken: vi.fn(),
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     findUserById: vi.fn(),
     findUserForEmailVerification: vi.fn(),
     createEmailVerificationToken: vi.fn(),
+    createEmailVerificationTokenWithEmail: vi.fn(),
     findValidVerificationToken: vi.fn(),
     completeProfileWithVerificationToken: vi.fn(),
     setUserRole: vi.fn(),
@@ -59,6 +61,7 @@ describe("AuthService", () => {
     vi.clearAllMocks();
     mocks.authMailer.assertConfigured.mockReturnValue(undefined);
     mocks.authQueries.deleteExpiredUnverifiedUsers.mockResolvedValue(undefined);
+    mocks.authQueries.listActiveUniversitiesWithDomains.mockResolvedValue([]);
   });
 
   it("rejects duplicate users found during registration pre-checks", async () => {
@@ -158,6 +161,7 @@ describe("AuthService", () => {
       {
         emailVerificationTokenId: "tok-1",
         userId: "user-1",
+        emailAddress: "student@example.com",
         expiresAt,
       },
     ]);
@@ -167,6 +171,7 @@ describe("AuthService", () => {
         "Verification link is valid. Complete your profile to verify your account.",
       valid: true,
       expiresAt,
+      matchedUniversity: null,
     });
     expect(mocks.authQueries.findValidVerificationToken).toHaveBeenCalledWith(
       tokenHash,

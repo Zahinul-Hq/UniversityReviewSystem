@@ -107,6 +107,29 @@ describe("PasswordResetService", () => {
     expect(tokenInput.expiresAt).toBeInstanceOf(Date);
   });
 
+  it("delivers the password reset link to the entered institutional email when matched", async () => {
+    mocks.passwordResetQueries.findVerifiedUserByEmail.mockResolvedValue([
+      {
+        userId: "user-1",
+        emailAddress: "personal@gmail.com",
+        eduMailAddress: "alice@g.bracu.ac.bd",
+      },
+    ]);
+    mocks.authMailer.sendPasswordResetEmail.mockResolvedValue(undefined);
+    mocks.passwordResetQueries.createPasswordResetTokenWithEmail.mockImplementation(
+      async (_input, sendEmail: () => Promise<void>) => {
+        await sendEmail();
+      },
+    );
+
+    await service.requestPasswordReset("Alice@G.BRACU.AC.BD");
+
+    expect(mocks.authMailer.sendPasswordResetEmail).toHaveBeenCalledWith(
+      "alice@g.bracu.ac.bd",
+      expect.any(String),
+    );
+  });
+
   it("propagates email delivery errors inside the atomic transaction so the token is rolled back", async () => {
     mocks.passwordResetQueries.findVerifiedUserByEmail.mockResolvedValue([
       {

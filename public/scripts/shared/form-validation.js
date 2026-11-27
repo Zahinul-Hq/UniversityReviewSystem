@@ -28,6 +28,16 @@ function getFieldError(field) {
   return "";
 }
 
+export function showFieldError(field, message) {
+  field.setAttribute("aria-invalid", "true");
+
+  const error = findFieldError(field);
+  if (error) {
+    error.textContent = message;
+    error.hidden = false;
+  }
+}
+
 export function clearFieldError(field) {
   field.removeAttribute("aria-invalid");
 

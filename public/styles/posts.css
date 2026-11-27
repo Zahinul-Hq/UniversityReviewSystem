@@ -181,6 +181,18 @@ body.posts-body main > section.posts-section {
   font-weight: 600;
 }
 
+.composer-affiliation__verify {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--p-muted);
+  line-height: 1.4;
+}
+
+.composer-affiliation__verify[data-state="verified"] {
+  color: #134e30;
+  font-weight: 500;
+}
+
 /* Fields & Form Controls */
 .field {
   display: grid;

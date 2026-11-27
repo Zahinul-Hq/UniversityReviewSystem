@@ -1,12 +1,18 @@
 import { postJson, redirectIfProfileIncomplete } from "./shared/api.js";
 import {
+  hasPlusAlias,
+  matchUniversityByEmail,
+} from "./shared/edu-domain.js";
+import {
   clearFieldError,
   setStatus,
+  showFieldError,
   validateForm,
 } from "./shared/form-validation.js";
 
 const PENDING_SIGNUP_EMAIL_KEY = "chirpy:pendingSignupEmail";
 const PENDING_SIGNUP_MESSAGE_KEY = "chirpy:pendingSignupMessage";
+const PENDING_SIGNUP_UNIVERSITY_KEY = "chirpy:pendingSignupUniversity";
 
 const loginForm = document.querySelector("#login-form");
 const signupForm = document.querySelector("#signup-form");
@@ -14,6 +20,8 @@ const signupTab = document.querySelector("#signup-tab");
 const panelTitle = document.querySelector("#account-panel-title");
 const panelSub = document.querySelector("#account-panel-sub");
 
+const signupEmailInput = document.querySelector("#signup-email");
+const signupEmailHint = document.querySelector("#signup-email-hint");
 const signupPasswordInput = document.querySelector("#signup-password");
 const signupConfirmPasswordInput = document.querySelector(
   "#signup-confirm-password",
@@ -26,6 +34,96 @@ const loginResendStatus = document.querySelector("#login-resend-status");
 const footerSignupLink = document.querySelector("#footer-signup-link");
 
 let pendingVerificationEmail = "";
+let universityDomainCatalog = [];
+let universityCatalogLoaded = false;
+let universityCatalogPromise = null;
+
+async function ensureUniversityDomainCatalog() {
+  if (universityCatalogLoaded) return universityDomainCatalog;
+  if (universityCatalogPromise) return universityCatalogPromise;
+
+  universityCatalogPromise = fetch("/api/auth/university-departments", {
+    credentials: "same-origin",
+    headers: { Accept: "application/json" },
+  })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((result) => {
+      if (!result || !Array.isArray(result.universityDepartments)) {
+        return [];
+      }
+
+      const uniqueUniversities = new Map();
+      for (const item of result.universityDepartments) {
+        if (!uniqueUniversities.has(item.universityId)) {
+          uniqueUniversities.set(item.universityId, {
+            universityId: item.universityId,
+            universityName: item.universityName,
+            universityShortName: item.universityShortName,
+            eduMailDomains: Array.isArray(item.eduMailDomains)
+              ? item.eduMailDomains
+              : [],
+          });
+        }
+      }
+
+      universityDomainCatalog = [...uniqueUniversities.values()];
+      universityCatalogLoaded = true;
+      updateSignupDomainHint();
+      return universityDomainCatalog;
+    })
+    .catch(() => [])
+    .finally(() => {
+      universityCatalogPromise = null;
+    });
+
+  return universityCatalogPromise;
+}
+
+function updateSignupDomainHint() {
+  if (!signupEmailInput || !signupEmailHint) return;
+
+  const rawValue = signupEmailInput.value.trim().toLowerCase();
+  signupEmailInput.setCustomValidity("");
+
+  if (!rawValue || !rawValue.includes("@")) {
+    signupEmailHint.hidden = true;
+    signupEmailHint.textContent = "";
+    delete signupEmailHint.dataset.state;
+    return;
+  }
+
+  const matched = matchUniversityByEmail(rawValue, universityDomainCatalog);
+  if (matched) {
+    if (hasPlusAlias(rawValue)) {
+      const aliasMessage =
+        "Institutional email addresses cannot include '+' aliases. Use your base university email address.";
+      signupEmailInput.setCustomValidity(aliasMessage);
+      signupEmailHint.hidden = true;
+      signupEmailHint.textContent = "";
+      delete signupEmailHint.dataset.state;
+      showFieldError(signupEmailInput, aliasMessage);
+      return;
+    }
+
+    clearFieldError(signupEmailInput);
+    signupEmailHint.hidden = false;
+    signupEmailHint.dataset.state = "match";
+    signupEmailHint.textContent = `Matches ${matched.universityName} — your account and student affiliation will verify in 1 step.`;
+    return;
+  }
+
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawValue) && universityCatalogLoaded) {
+    signupEmailHint.hidden = false;
+    signupEmailHint.dataset.state = "personal";
+    signupEmailHint.textContent =
+      "Personal email — you'll enter Chirpy right away and can verify your university email anytime later.";
+    return;
+  }
+
+  signupEmailHint.hidden = true;
+  signupEmailHint.textContent = "";
+  delete signupEmailHint.dataset.state;
+}
 
 function redirectAuthenticatedUser(user) {
   if (redirectIfProfileIncomplete(user)) {
@@ -57,8 +155,11 @@ function syncModeHeading() {
   }
   if (panelSub) {
     panelSub.textContent = isSignup
-      ? "Start with your email and password."
-      : "Use your username or email address.";
+      ? "Use your university email for 1-step verification, or a personal email."
+      : "Use your username, personal email, or verified university email.";
+  }
+  if (isSignup) {
+    void ensureUniversityDomainCatalog();
   }
 }
 
@@ -93,6 +194,11 @@ for (const form of [loginForm, signupForm]) {
     const field = event.target;
     if (!(field instanceof HTMLInputElement)) {
       return;
+    }
+
+    if (field === signupEmailInput) {
+      void ensureUniversityDomainCatalog();
+      updateSignupDomainHint();
     }
 
     if (
@@ -171,6 +277,7 @@ loginForm.addEventListener("submit", async (event) => {
 
 signupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  updateSignupDomainHint();
   syncPasswordMatch();
   if (!validateForm(signupForm)) return;
 
@@ -194,6 +301,14 @@ signupForm.addEventListener("submit", async (event) => {
         result.message ||
           "Check your email for a verification link and follow the instructions to verify your account.",
       );
+      if (result.matchedUniversity?.universityName) {
+        window.sessionStorage.setItem(
+          PENDING_SIGNUP_UNIVERSITY_KEY,
+          result.matchedUniversity.universityName,
+        );
+      } else {
+        window.sessionStorage.removeItem(PENDING_SIGNUP_UNIVERSITY_KEY);
+      }
     } catch {
       // Proceed to check-email page even if sessionStorage is restricted.
     }

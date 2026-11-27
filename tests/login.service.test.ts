@@ -108,6 +108,34 @@ describe("LoginService", () => {
     });
   });
 
+  it("allows logging in with a verified institutional email identifier", async () => {
+    mocks.authQueries.findUserForLogin.mockResolvedValue([
+      {
+        userId: "user-edu-1",
+        username: "student.edu",
+        emailAddress: "student@gmail.com",
+        eduMailAddress: "student@g.bracu.ac.bd",
+        universityDepartmentId: "department-1",
+        hashedPassword: "password-hash",
+        emailVerifiedAt: new Date(),
+        isVerified: true,
+        role: "user",
+      },
+    ]);
+    mocks.verify.mockResolvedValue(true);
+
+    const result = await service.login({
+      identifier: "student@g.bracu.ac.bd",
+      password: "ValidPass1!",
+    });
+
+    expect(mocks.authQueries.findUserForLogin).toHaveBeenCalledWith(
+      "student@g.bracu.ac.bd",
+    );
+    expect(result.isVerified).toBe(true);
+    expect(result.userId).toBe("user-edu-1");
+  });
+
   it("marks verified users without username and department as profile incomplete", async () => {
     mocks.authQueries.findUserForLogin.mockResolvedValue([
       {

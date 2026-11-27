@@ -6,6 +6,7 @@ import {
   gt,
   isNull,
   lte,
+  ne,
   notExists,
   or,
   sql,
@@ -19,6 +20,10 @@ import {
   universityDepartments,
   users,
 } from "../schema.js";
+import {
+  hasPlusAlias,
+  matchUniversityByEmail,
+} from "../../modules/auth/edu-domain.js";
 
 export const signupQueries = {
   listUniversityDepartments() {
@@ -29,6 +34,7 @@ export const signupQueries = {
         departmentId: departments.departmentId,
         universityName: universities.name,
         universityShortName: universities.shortName,
+        eduMailDomains: universities.eduMailDomains,
         departmentName: departments.name,
         departmentAbbreviation: departments.abbreviation,
       })
@@ -41,15 +47,39 @@ export const signupQueries = {
         departments,
         eq(universityDepartments.departmentId, departments.departmentId),
       )
-      .where(eq(universityDepartments.isActive, true))
+      .where(
+        and(
+          eq(universityDepartments.isActive, true),
+          eq(universities.isActive, true),
+          eq(departments.isActive, true),
+        ),
+      )
       .orderBy(asc(universities.name), asc(departments.name));
+  },
+
+  listActiveUniversitiesWithDomains() {
+    return db
+      .select({
+        universityId: universities.universityId,
+        name: universities.name,
+        shortName: universities.shortName,
+        eduMailDomains: universities.eduMailDomains,
+      })
+      .from(universities)
+      .where(eq(universities.isActive, true))
+      .orderBy(asc(universities.name));
   },
 
   findExistingUser(emailAddress: string) {
     return db
       .select({ userId: users.userId })
       .from(users)
-      .where(eq(users.emailAddress, emailAddress))
+      .where(
+        or(
+          eq(users.emailAddress, emailAddress),
+          eq(users.eduMailAddress, emailAddress),
+        ),
+      )
       .limit(1);
   },
 
@@ -107,6 +137,7 @@ export const signupQueries = {
         emailVerificationTokenId:
           emailVerificationTokens.emailVerificationTokenId,
         userId: emailVerificationTokens.userId,
+        emailAddress: users.emailAddress,
         expiresAt: emailVerificationTokens.expiresAt,
       })
       .from(emailVerificationTokens)
@@ -150,6 +181,30 @@ export const signupQueries = {
         return { status: "invalid_token" as const };
       }
 
+      const [pendingUser] = await tx
+        .select({
+          userId: users.userId,
+          emailAddress: users.emailAddress,
+        })
+        .from(users)
+        .where(
+          and(
+            eq(users.userId, token.userId),
+            isNull(users.emailVerifiedAt),
+            isNull(users.username),
+            isNull(users.universityDepartmentId),
+          ),
+        )
+        .limit(1)
+        .for("update");
+
+      if (!pendingUser) {
+        await tx
+          .delete(emailVerificationTokens)
+          .where(eq(emailVerificationTokens.userId, token.userId));
+        return { status: "invalid_token" as const };
+      }
+
       const [takenUser] = await tx
         .select({ userId: users.userId })
         .from(users)
@@ -160,12 +215,103 @@ export const signupQueries = {
         return { status: "username_taken" as const };
       }
 
+      const [selectedDepartment] = await tx
+        .select({
+          universityDepartmentId: universityDepartments.universityDepartmentId,
+          universityId: universities.universityId,
+        })
+        .from(universityDepartments)
+        .innerJoin(
+          universities,
+          eq(universityDepartments.universityId, universities.universityId),
+        )
+        .innerJoin(
+          departments,
+          eq(universityDepartments.departmentId, departments.departmentId),
+        )
+        .where(
+          and(
+            eq(
+              universityDepartments.universityDepartmentId,
+              input.universityDepartmentId,
+            ),
+            eq(universityDepartments.isActive, true),
+            eq(universities.isActive, true),
+            eq(departments.isActive, true),
+          ),
+        )
+        .limit(1);
+
+      if (!selectedDepartment) {
+        return { status: "invalid_department" as const };
+      }
+
+      const activeUniversities = await tx
+        .select({
+          universityId: universities.universityId,
+          name: universities.name,
+          shortName: universities.shortName,
+          eduMailDomains: universities.eduMailDomains,
+        })
+        .from(universities)
+        .where(eq(universities.isActive, true));
+
+      const matchedUniversity = matchUniversityByEmail(
+        pendingUser.emailAddress,
+        activeUniversities,
+      );
+
+      let autoVerifyEduMail: string | null = null;
+      if (matchedUniversity) {
+        if (matchedUniversity.universityId !== selectedDepartment.universityId) {
+          return {
+            status: "university_mismatch" as const,
+            expectedUniversityName: matchedUniversity.universityName,
+          };
+        }
+
+        if (hasPlusAlias(pendingUser.emailAddress)) {
+          return { status: "institutional_alias_not_allowed" as const };
+        }
+
+        // Prevent a concurrent on-demand verification from claiming the same email.
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(${pendingUser.emailAddress}))`,
+        );
+
+        const [conflictingOwner] = await tx
+          .select({ userId: users.userId })
+          .from(users)
+          .where(
+            and(
+              ne(users.userId, pendingUser.userId),
+              or(
+                eq(users.emailAddress, pendingUser.emailAddress),
+                eq(users.eduMailAddress, pendingUser.emailAddress),
+              ),
+            ),
+          )
+          .limit(1);
+
+        if (conflictingOwner) {
+          return { status: "edu_email_taken" as const };
+        }
+
+        autoVerifyEduMail = pendingUser.emailAddress;
+      }
+
       const [completedUser] = await tx
         .update(users)
         .set({
           emailVerifiedAt: now,
           username: input.username,
           universityDepartmentId: input.universityDepartmentId,
+          ...(autoVerifyEduMail
+            ? {
+                eduMailAddress: autoVerifyEduMail,
+                isVerified: true,
+              }
+            : {}),
         })
         .where(
           and(
@@ -202,6 +348,14 @@ export const signupQueries = {
         universityDepartmentId: universityDepartments.universityDepartmentId,
       })
       .from(universityDepartments)
+      .innerJoin(
+        universities,
+        eq(universityDepartments.universityId, universities.universityId),
+      )
+      .innerJoin(
+        departments,
+        eq(universityDepartments.departmentId, departments.departmentId),
+      )
       .where(
         and(
           eq(
@@ -209,6 +363,8 @@ export const signupQueries = {
             universityDepartmentId,
           ),
           eq(universityDepartments.isActive, true),
+          eq(universities.isActive, true),
+          eq(departments.isActive, true),
         ),
       )
       .limit(1);
@@ -221,6 +377,27 @@ export const signupQueries = {
     expiresAt: Date;
   }) {
     return db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${input.emailAddress}))`,
+      );
+
+      const [existingUser] = await tx
+        .select({ userId: users.userId })
+        .from(users)
+        .where(
+          or(
+            eq(users.emailAddress, input.emailAddress),
+            eq(users.eduMailAddress, input.emailAddress),
+          ),
+        )
+        .limit(1);
+
+      if (existingUser) {
+        throw Object.assign(new Error("Email address is already in use"), {
+          code: "23505",
+        });
+      }
+
       const [createdUser] = await tx
         .insert(users)
         .values({
@@ -283,6 +460,31 @@ export const signupQueries = {
         tokenHash,
         expiresAt,
       });
+    });
+  },
+
+  createEmailVerificationTokenWithEmail(
+    input: {
+      userId: string;
+      tokenHash: string;
+      expiresAt: Date;
+    },
+    sendEmail: () => Promise<void>,
+  ) {
+    return db.transaction(async (tx) => {
+      await tx
+        .delete(emailVerificationTokens)
+        .where(eq(emailVerificationTokens.userId, input.userId));
+
+      await tx.insert(emailVerificationTokens).values({
+        userId: input.userId,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
+      });
+
+      // Keep token rotation and delivery atomic so a Resend outage does not
+      // revoke the student's previous unexpired verification link.
+      await sendEmail();
     });
   },
 };

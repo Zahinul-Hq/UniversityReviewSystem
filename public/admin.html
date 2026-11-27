@@ -449,11 +449,29 @@
         <input type="hidden" id="uni-id-input">
         <div class="field">
           <label for="uni-name-input">University Full Name</label>
-          <input type="text" id="uni-name-input" class="text-input" placeholder="e.g. Stanford University" required>
+          <input type="text" id="uni-name-input" class="text-input" placeholder="e.g. BRAC University" required>
         </div>
         <div class="field">
           <label for="uni-shortname-input">Short Name / Acronym</label>
-          <input type="text" id="uni-shortname-input" class="text-input" placeholder="e.g. Stanford" required>
+          <input type="text" id="uni-shortname-input" class="text-input" placeholder="e.g. BRACU" required>
+        </div>
+        <div class="field">
+          <label for="uni-type-input">University Type</label>
+          <select id="uni-type-input" class="select-input" required>
+            <option value="Public">Public</option>
+            <option value="Private">Private</option>
+            <option value="International">International</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="uni-domains-input">Institutional Email Root Domains (comma-separated)</label>
+          <input type="text" id="uni-domains-input" class="text-input" placeholder="e.g. bracu.ac.bd (matches @bracu.ac.bd &amp; @*.bracu.ac.bd)">
+        </div>
+        <div class="field field-checkbox">
+          <label>
+            <input type="checkbox" id="uni-active-input" checked>
+            Active (visible to students)
+          </label>
         </div>
         <p class="dialog-error" id="uni-dialog-error" hidden></p>
         <div class="dialog-actions">
@@ -478,7 +496,13 @@
         </div>
         <div class="field">
           <label for="dept-type-input">Department Type</label>
-          <input type="text" id="dept-type-input" class="text-input" placeholder="e.g. Engineering, Arts, Business" required>
+          <input type="text" id="dept-type-input" class="text-input" placeholder="e.g. Engineering, Science, Business" required>
+        </div>
+        <div class="field field-checkbox">
+          <label>
+            <input type="checkbox" id="dept-active-input" checked>
+            Active (available during profile setup)
+          </label>
         </div>
         <p class="dialog-error" id="dept-dialog-error" hidden></p>
         <div class="dialog-actions">

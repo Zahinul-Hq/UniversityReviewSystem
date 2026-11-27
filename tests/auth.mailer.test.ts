@@ -59,4 +59,43 @@ describe("AuthMailer", () => {
       "https://chirpy.example/reset-password.html?token=reset-token",
     );
   });
+
+  it("includes escaped university details on institutional signup verification emails", async () => {
+    config.email.appBaseUrl = "https://chirpy.example";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const mailer = new AuthMailer();
+
+    await mailer.sendVerificationEmail(
+      "alice@g.bracu.ac.bd",
+      "edu-signup-token",
+      "BRAC <University>",
+    );
+
+    const request = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(request.html).toContain("BRAC &lt;University&gt;");
+    expect(request.html).toContain(
+      "https://chirpy.example/complete-profile.html?token=edu-signup-token",
+    );
+  });
+
+  it("sends an institutional verification link with escaped username and university", async () => {
+    config.email.appBaseUrl = "https://chirpy.example";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const mailer = new AuthMailer();
+
+    await mailer.sendEduVerificationEmail("alice@g.bracu.ac.bd", "edu-token", {
+      username: "student_1",
+      universityName: "BRAC & Partners",
+    });
+
+    const request = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(request.to).toEqual(["alice@g.bracu.ac.bd"]);
+    expect(request.html).toContain("@student_1");
+    expect(request.html).toContain("BRAC &amp; Partners");
+    expect(request.html).toContain(
+      "https://chirpy.example/verify-edu.html?token=edu-token",
+    );
+  });
 });

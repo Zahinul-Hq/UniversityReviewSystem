@@ -88,15 +88,15 @@
               </div>
 
               <div class="account-aside" id="signup-aside" hidden>
-                <p class="hero-notice">3 steps to join, 1 student profile per account</p>
+                <p class="hero-notice">1 step with university email · or verify later</p>
                 <p class="account-aside__display" aria-hidden="true">University reviews for students</p>
-                <p class="hero__lead">Sign up with your email and password, open your verification link, then choose your username, university, and department once.</p>
+                <p class="hero__lead">Use your university email to verify both your account and student affiliation in one step — or sign up with a personal email and verify your campus anytime later.</p>
                 <ol class="onboarding-steps" aria-label="Account setup steps">
                   <li class="onboarding-steps__item is-current">
                     <span class="onboarding-steps__num mono">01</span>
                     <div class="onboarding-steps__copy">
                       <span class="onboarding-steps__title">Register your email</span>
-                      <span class="onboarding-steps__meta">Email address and password only.</span>
+                      <span class="onboarding-steps__meta">University email recommended for instant verification.</span>
                     </div>
                   </li>
                   <li class="onboarding-steps__item">
@@ -110,7 +110,7 @@
                     <span class="onboarding-steps__num mono">03</span>
                     <div class="onboarding-steps__copy">
                       <span class="onboarding-steps__title">Verify and set profile</span>
-                      <span class="onboarding-steps__meta">Pick username, university, and department.</span>
+                      <span class="onboarding-steps__meta">Campus auto-locks for edu emails; choices are permanent.</span>
                     </div>
                   </li>
                 </ol>
@@ -121,7 +121,7 @@
               <div class="account-auth" id="auth-workspace">
                 <div class="account-auth__head">
                   <h2 id="account-panel-title">Sign in to your account</h2>
-                  <p class="account-auth__sub" id="account-panel-sub">Use your username or email address.</p>
+                  <p class="account-auth__sub" id="account-panel-sub">Use your username, personal email, or verified university email.</p>
                 </div>
 
                 <div class="tabs account-tabs" role="tablist" aria-label="Account mode">
@@ -157,7 +157,9 @@
                   <form class="account-form" id="signup-form" novalidate>
                     <div class="field">
                       <label for="signup-email">Email address</label>
-                      <input id="signup-email" name="emailAddress" type="email" autocomplete="email" inputmode="email" required aria-describedby="signup-email-error" data-required-error="Enter your email address." data-type-error="Enter an email address with an @ symbol.">
+                      <input id="signup-email" name="emailAddress" type="email" autocomplete="email" inputmode="email" required aria-describedby="signup-email-help signup-email-hint signup-email-error" data-required-error="Enter your email address." data-type-error="Enter an email address with an @ symbol." placeholder="you@university.edu.bd or personal email">
+                      <p class="field__help" id="signup-email-help">Use your university email to verify your student status in 1 step, or use a personal email and verify later.</p>
+                      <p class="signup-domain-hint" id="signup-email-hint" role="status" aria-live="polite" hidden></p>
                       <p class="field__error" id="signup-email-error" hidden></p>
                     </div>
                     <div class="field">
@@ -184,9 +186,9 @@
       <section class="section statement account-statement" id="verification" data-moment="word-highlight" aria-labelledby="verification-h">
         <div class="wrap">
           <div class="section-head">
-            <h2 id="verification-h">Two separate verification steps</h2>
+            <h2 id="verification-h">One step with university email, or verify later</h2>
           </div>
-          <p class="mo-wh__text">Email verification opens your login and profile setup, while university affiliation is checked separately so every 1 to 5 campus score comes from a verified <strong>student</strong>.</p>
+          <p class="mo-wh__text">Sign up with your institutional email to unlock everything in one step, or start with a personal email and verify your campus anytime to submit 1 to 5 scores as a verified <strong>student</strong>.</p>
           <div class="grid account-rules">
             <div class="span-6 account-rule">
               <h3>Account email and profile</h3>

@@ -1,6 +1,6 @@
-import type { TagRatingRubric } from "../../db/schema.js";
+import type { TagRatingRubric, UniversityType } from "../../db/schema.js";
 
-export type { TagRatingRubric };
+export type { TagRatingRubric, UniversityType };
 
 export type AdminDashboardMetrics = {
   totalUsers: number;
@@ -65,6 +65,9 @@ export type AdminUniversityItem = {
   universityId: string;
   name: string;
   shortName: string;
+  universityType: string;
+  eduMailDomains: string[];
+  isActive: boolean;
   departmentsCount?: number;
 };
 
@@ -73,6 +76,7 @@ export type AdminDepartmentItem = {
   name: string;
   abbreviation: string;
   departmentType: string;
+  isActive: boolean;
 };
 
 export type AdminTagItem = {
@@ -127,23 +131,31 @@ export type UpdateUserRoleInput = {
 export type CreateUniversityInput = {
   name: string;
   shortName: string;
+  universityType?: UniversityType;
+  eduMailDomains?: string[];
+  isActive?: boolean;
 };
 
 export type UpdateUniversityInput = {
   name?: string;
   shortName?: string;
+  universityType?: UniversityType;
+  eduMailDomains?: string[];
+  isActive?: boolean;
 };
 
 export type CreateDepartmentInput = {
   name: string;
   abbreviation: string;
   departmentType: string;
+  isActive?: boolean;
 };
 
 export type UpdateDepartmentInput = {
   name?: string;
   abbreviation?: string;
   departmentType?: string;
+  isActive?: boolean;
 };
 
 export type CreateTagInput = {

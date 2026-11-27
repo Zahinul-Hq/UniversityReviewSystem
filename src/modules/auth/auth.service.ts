@@ -1,3 +1,7 @@
+import {
+  eduVerificationService,
+  EduVerificationService,
+} from "./edu-verification/edu-verification.service.js";
 import { loginService, LoginService } from "./login/login.service.js";
 import type { LoginInput } from "./login/login.types.js";
 import {
@@ -24,6 +28,10 @@ export type {
   CompleteProfileInput,
   RegisterInput,
 } from "./signup/signup.types.js";
+export {
+  EduVerificationService,
+  eduVerificationService,
+} from "./edu-verification/edu-verification.service.js";
 export { LoginService, loginService } from "./login/login.service.js";
 export {
   PasswordResetService,
@@ -35,15 +43,18 @@ export class AuthService {
   private loginService: LoginService;
   private signupService: SignupService;
   private passwordResetService: PasswordResetService;
+  private eduVerificationService: EduVerificationService;
 
   constructor(
     customLoginService: LoginService = new LoginService(),
     customSignupService: SignupService = new SignupService(),
     customPasswordResetService: PasswordResetService = new PasswordResetService(),
+    customEduVerificationService: EduVerificationService = new EduVerificationService(),
   ) {
     this.loginService = customLoginService;
     this.signupService = customSignupService;
     this.passwordResetService = customPasswordResetService;
+    this.eduVerificationService = customEduVerificationService;
   }
 
   listUniversityDepartments() {
@@ -85,10 +96,30 @@ export class AuthService {
   resetPassword(input: ResetPasswordInput) {
     return this.passwordResetService.resetPassword(input);
   }
+
+  getEduVerificationStatus(userId: string) {
+    return this.eduVerificationService.getStatus(userId);
+  }
+
+  requestEduVerification(userId: string, eduMailAddress: string) {
+    return this.eduVerificationService.requestVerification(
+      userId,
+      eduMailAddress,
+    );
+  }
+
+  inspectEduVerificationToken(token: string) {
+    return this.eduVerificationService.inspectToken(token);
+  }
+
+  confirmEduVerificationToken(token: string) {
+    return this.eduVerificationService.confirmToken(token);
+  }
 }
 
 export const authService = new AuthService(
   loginService,
   signupService,
   passwordResetService,
+  eduVerificationService,
 );

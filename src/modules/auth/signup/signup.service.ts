@@ -11,14 +11,27 @@ import {
   normalizeAndValidateEmail,
   validatePasswordWithConfirmation,
 } from "../auth.validation.js";
+import {
+  assertNoInstitutionalPlusAlias,
+  matchUniversityByEmail,
+} from "../edu-domain.js";
 import type { CompleteProfileInput, RegisterInput } from "./signup.types.js";
+
+export type SignupMatchedUniversity = {
+  universityId: string;
+  universityName: string;
+  universityShortName: string;
+};
 
 export class SignupService {
   async listUniversityDepartments() {
     return signupQueries.listUniversityDepartments();
   }
 
-  async register(input: RegisterInput) {
+  async register(input: RegisterInput): Promise<{
+    message: string;
+    matchedUniversity: SignupMatchedUniversity | null;
+  }> {
     const rawEmailAddress = input.emailAddress.trim().toLowerCase();
     const password = input.password;
     const confirmPassword = input.confirmPassword;
@@ -31,6 +44,17 @@ export class SignupService {
 
     const emailAddress = normalizeAndValidateEmail(rawEmailAddress);
     validatePasswordWithConfirmation(password, confirmPassword);
+
+    const activeUniversities =
+      await signupQueries.listActiveUniversitiesWithDomains();
+    const matchedUniversity = matchUniversityByEmail(
+      emailAddress,
+      activeUniversities,
+    );
+
+    if (matchedUniversity) {
+      assertNoInstitutionalPlusAlias(emailAddress);
+    }
 
     await signupQueries.deleteExpiredUnverifiedUsers();
 
@@ -67,7 +91,15 @@ export class SignupService {
     }
 
     try {
-      await authMailer.sendVerificationEmail(emailAddress, token);
+      if (matchedUniversity) {
+        await authMailer.sendVerificationEmail(
+          emailAddress,
+          token,
+          matchedUniversity.universityName,
+        );
+      } else {
+        await authMailer.sendVerificationEmail(emailAddress, token);
+      }
     } catch (error) {
       // Compensating rollback: remove the newly created unverified user (and
       // cascaded token) so the student can retry signup instead of hitting 409.
@@ -83,14 +115,25 @@ export class SignupService {
     }
 
     return {
-      message:
-        "Check your email for a verification link and follow the instructions to verify your account",
+      message: matchedUniversity
+        ? `Check your ${matchedUniversity.universityShortName} email for a verification link to verify your account and student affiliation in one step.`
+        : "Check your email for a verification link and follow the instructions to verify your account",
+      matchedUniversity: matchedUniversity
+        ? {
+            universityId: matchedUniversity.universityId,
+            universityName: matchedUniversity.universityName,
+            universityShortName: matchedUniversity.universityShortName,
+          }
+        : null,
     };
   }
 
-  async verifyEmail(
-    token: string,
-  ): Promise<{ message: string; valid: true; expiresAt: Date }> {
+  async verifyEmail(token: string): Promise<{
+    message: string;
+    valid: true;
+    expiresAt: Date;
+    matchedUniversity: SignupMatchedUniversity | null;
+  }> {
     const trimmedToken = token.trim();
     if (!trimmedToken) {
       throw new BadRequestError("Verification token is required");
@@ -106,11 +149,25 @@ export class SignupService {
       throw new BadRequestError("Verification link is invalid or expired");
     }
 
+    const activeUniversities =
+      await signupQueries.listActiveUniversitiesWithDomains();
+    const matchedUniversity = validToken.emailAddress
+      ? matchUniversityByEmail(validToken.emailAddress, activeUniversities)
+      : null;
+
     return {
-      message:
-        "Verification link is valid. Complete your profile to verify your account.",
+      message: matchedUniversity
+        ? `Verification link is valid. Your ${matchedUniversity.universityName} affiliation will be verified when you complete your profile.`
+        : "Verification link is valid. Complete your profile to verify your account.",
       valid: true,
       expiresAt: validToken.expiresAt,
+      matchedUniversity: matchedUniversity
+        ? {
+            universityId: matchedUniversity.universityId,
+            universityName: matchedUniversity.universityName,
+            universityShortName: matchedUniversity.universityShortName,
+          }
+        : null,
     };
   }
 
@@ -164,6 +221,12 @@ export class SignupService {
       })
       .catch((error: unknown) => {
         if (isUniqueConstraintViolation(error)) {
+          const constraint = getUniqueConstraintName(error);
+          if (constraint === "users_edu_mail_address_unique") {
+            throw new ConflictError(
+              "This institutional email address is already linked to another account",
+            );
+          }
           throw new ConflictError("Username is already in use");
         }
 
@@ -176,6 +239,30 @@ export class SignupService {
 
     if (completion.status === "username_taken") {
       throw new ConflictError("Username is already in use");
+    }
+
+    if (completion.status === "invalid_department") {
+      throw new BadRequestError(
+        "Selected university department does not exist or is inactive",
+      );
+    }
+
+    if (completion.status === "university_mismatch") {
+      throw new BadRequestError(
+        `Your institutional email belongs to ${completion.expectedUniversityName}. Select a department from ${completion.expectedUniversityName}.`,
+      );
+    }
+
+    if (completion.status === "institutional_alias_not_allowed") {
+      throw new BadRequestError(
+        "Institutional email addresses cannot include '+' aliases. Use your base university email address.",
+      );
+    }
+
+    if (completion.status === "edu_email_taken") {
+      throw new ConflictError(
+        "This institutional email address is already linked to another account",
+      );
     }
 
     const updatedUser = completion.user;
@@ -200,7 +287,17 @@ export class SignupService {
       await signupQueries.findUserForEmailVerification(normalizedEmail);
 
     if (user && !user.emailVerifiedAt) {
-      await this.sendEmailVerification(user.userId, user.emailAddress);
+      const activeUniversities =
+        await signupQueries.listActiveUniversitiesWithDomains();
+      const matchedUniversity = matchUniversityByEmail(
+        user.emailAddress,
+        activeUniversities,
+      );
+      await this.sendEmailVerification(
+        user.userId,
+        user.emailAddress,
+        matchedUniversity?.universityName,
+      );
     }
 
     return {
@@ -209,17 +306,30 @@ export class SignupService {
     };
   }
 
-  private async sendEmailVerification(userId: string, emailAddress: string) {
+  private async sendEmailVerification(
+    userId: string,
+    emailAddress: string,
+    matchedUniversityName?: string,
+  ) {
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
-    await signupQueries.createEmailVerificationToken(
-      userId,
-      tokenHash,
-      expiresAt,
+    await signupQueries.createEmailVerificationTokenWithEmail(
+      {
+        userId,
+        tokenHash,
+        expiresAt,
+      },
+      () =>
+        matchedUniversityName
+          ? authMailer.sendVerificationEmail(
+              emailAddress,
+              token,
+              matchedUniversityName,
+            )
+          : authMailer.sendVerificationEmail(emailAddress, token),
     );
-    await authMailer.sendVerificationEmail(emailAddress, token);
   }
 }
 
@@ -248,6 +358,19 @@ function isUniqueConstraintViolation(error: unknown): boolean {
     "code" in error &&
     error.code === "23505"
   );
+}
+
+function getUniqueConstraintName(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) {
+    return undefined;
+  }
+  if ("constraint_name" in error && typeof error.constraint_name === "string") {
+    return error.constraint_name;
+  }
+  if ("constraint" in error && typeof error.constraint === "string") {
+    return error.constraint;
+  }
+  return undefined;
 }
 
 export const signupService = new SignupService();

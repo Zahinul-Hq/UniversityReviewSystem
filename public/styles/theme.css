@@ -40,8 +40,44 @@
 
 .nav__link.nav__user {
   cursor: default;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .nav__link.nav__user::before {
   display: none;
+}
+
+.nav__verified-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--p-accent);
+  color: #134e30;
+  flex: none;
+}
+
+.nav__verify-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, #1c6b43 32%, var(--line));
+  background: color-mix(in oklab, var(--p-accent) 32%, var(--p-bg));
+  color: #134e30;
+  font-size: var(--t-small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nav__verify-link:is(:hover, :focus-visible) {
+  background: color-mix(in oklab, var(--p-accent) 55%, var(--p-bg));
+  border-color: color-mix(in oklab, #1c6b43 52%, var(--line));
 }

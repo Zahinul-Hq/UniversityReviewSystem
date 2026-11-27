@@ -238,18 +238,59 @@ describe("AdminService", () => {
       ).rejects.toMatchObject({ statusCode: 400 });
     });
 
-    it("creates university successfully", async () => {
+    it("creates university successfully and generalizes eduMailDomains", async () => {
       mocks.adminQueries.createUniversity.mockResolvedValue({
         universityId: VALID_ID,
-        name: "Stanford University",
-        shortName: "Stanford",
+        name: "BRAC University",
+        shortName: "BRACU",
+        universityType: "Private",
+        eduMailDomains: ["bracu.ac.bd"],
+        isActive: true,
       });
 
       const result = await service.createUniversity({
-        name: "Stanford University",
-        shortName: "Stanford",
+        name: "BRAC University",
+        shortName: "BRACU",
+        universityType: "Private",
+        eduMailDomains: ["@g.bracu.ac.bd", "@bracu.ac.bd", "*.bracu.ac.bd"],
       });
       expect(result.message).toBe("University created successfully");
+      expect(mocks.adminQueries.createUniversity).toHaveBeenCalledWith({
+        name: "BRAC University",
+        shortName: "BRACU",
+        universityType: "Private",
+        eduMailDomains: ["bracu.ac.bd"],
+        isActive: true,
+      });
+    });
+
+    it("rejects invalid universityType or eduMailDomains", async () => {
+      await expect(
+        service.createUniversity({
+          name: "Test University",
+          shortName: "TU",
+          // @ts-expect-error invalid university type test
+          universityType: "Charter",
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        service.createUniversity({
+          name: "Test University",
+          shortName: "TU",
+          eduMailDomains: ["not a domain"],
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("maps unique violation to 409 conflict on university creation", async () => {
+      mocks.adminQueries.createUniversity.mockRejectedValue({ code: "23505" });
+      await expect(
+        service.createUniversity({
+          name: "University of Dhaka",
+          shortName: "DU",
+        }),
+      ).rejects.toMatchObject({ statusCode: 409 });
     });
 
     it("validates department creation fields", async () => {

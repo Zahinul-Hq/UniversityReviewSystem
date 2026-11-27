@@ -524,6 +524,9 @@ async function loadCatalog() {
   await Promise.all([loadUniversities(), loadDepartments()]);
 }
 
+let loadedUniversitiesById = new Map();
+let loadedDepartmentsById = new Map();
+
 async function loadUniversities() {
   const container = document.getElementById("universities-list");
   try {
@@ -533,20 +536,35 @@ async function loadUniversities() {
       return;
     }
 
-    container.innerHTML = data.universities.map((u) => `
+    loadedUniversitiesById = new Map(
+      data.universities.map((u) => [u.universityId, u]),
+    );
+
+    container.innerHTML = data.universities.map((u) => {
+      const domainsText =
+        Array.isArray(u.eduMailDomains) && u.eduMailDomains.length > 0
+          ? u.eduMailDomains.map((d) => `@${d}`).join(", ")
+          : "No mail domain";
+      const statusBadge = u.isActive === false
+        ? `<span class="badge badge--neutral">Inactive</span>`
+        : `<span class="badge badge--active">Active</span>`;
+      return `
       <div class="catalog-item">
         <div class="catalog-item__details">
-          <h4>${escapeHtml(u.name)}</h4>
-          <p>Acronym: <strong>${escapeHtml(u.shortName)}</strong> · ${u.departmentsCount ?? 0} active departments</p>
+          <h4>${escapeHtml(u.name)} ${statusBadge}</h4>
+          <p><strong>${escapeHtml(u.shortName)}</strong> · ${escapeHtml(u.universityType || "Public")} · ${escapeHtml(domainsText)} · ${u.departmentsCount ?? 0} active departments</p>
         </div>
-        <button type="button" class="btn-table-action" data-edit-uni='${JSON.stringify(u)}'>Edit</button>
+        <button type="button" class="btn-table-action" data-edit-uni-id="${escapeHtml(u.universityId)}">Edit</button>
       </div>
-    `).join("");
+    `;
+    }).join("");
 
-    container.querySelectorAll("[data-edit-uni]").forEach((btn) => {
+    container.querySelectorAll("[data-edit-uni-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const u = JSON.parse(btn.dataset.editUni);
-        openUniversityModal(u);
+        const u = loadedUniversitiesById.get(btn.dataset.editUniId);
+        if (u) {
+          openUniversityModal(u);
+        }
       });
     });
   } catch (error) {
@@ -563,20 +581,31 @@ async function loadDepartments() {
       return;
     }
 
-    container.innerHTML = data.departments.map((d) => `
+    loadedDepartmentsById = new Map(
+      data.departments.map((d) => [d.departmentId, d]),
+    );
+
+    container.innerHTML = data.departments.map((d) => {
+      const statusBadge = d.isActive === false
+        ? `<span class="badge badge--neutral">Inactive</span>`
+        : `<span class="badge badge--active">Active</span>`;
+      return `
       <div class="catalog-item">
         <div class="catalog-item__details">
-          <h4>${escapeHtml(d.name)}</h4>
+          <h4>${escapeHtml(d.name)} ${statusBadge}</h4>
           <p>Abbreviation: <strong>${escapeHtml(d.abbreviation)}</strong> · Type: ${escapeHtml(d.departmentType)}</p>
         </div>
-        <button type="button" class="btn-table-action" data-edit-dept='${JSON.stringify(d)}'>Edit</button>
+        <button type="button" class="btn-table-action" data-edit-dept-id="${escapeHtml(d.departmentId)}">Edit</button>
       </div>
-    `).join("");
+    `;
+    }).join("");
 
-    container.querySelectorAll("[data-edit-dept]").forEach((btn) => {
+    container.querySelectorAll("[data-edit-dept-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const d = JSON.parse(btn.dataset.editDept);
-        openDepartmentModal(d);
+        const d = loadedDepartmentsById.get(btn.dataset.editDeptId);
+        if (d) {
+          openDepartmentModal(d);
+        }
       });
     });
   } catch (error) {
@@ -720,11 +749,19 @@ function openUniversityModal(university) {
     document.getElementById("uni-id-input").value = university.universityId;
     document.getElementById("uni-name-input").value = university.name;
     document.getElementById("uni-shortname-input").value = university.shortName;
+    document.getElementById("uni-type-input").value = university.universityType || "Public";
+    document.getElementById("uni-domains-input").value = Array.isArray(university.eduMailDomains)
+      ? university.eduMailDomains.join(", ")
+      : "";
+    document.getElementById("uni-active-input").checked = university.isActive !== false;
   } else {
     document.getElementById("uni-dialog-title").textContent = "Add University";
     document.getElementById("uni-id-input").value = "";
     document.getElementById("uni-name-input").value = "";
     document.getElementById("uni-shortname-input").value = "";
+    document.getElementById("uni-type-input").value = "Public";
+    document.getElementById("uni-domains-input").value = "";
+    document.getElementById("uni-active-input").checked = true;
   }
 
   dialog.showModal();
@@ -735,14 +772,23 @@ async function handleUniversitySubmit(e) {
   const id = document.getElementById("uni-id-input").value;
   const name = document.getElementById("uni-name-input").value.trim();
   const shortName = document.getElementById("uni-shortname-input").value.trim();
+  const universityType = document.getElementById("uni-type-input").value;
+  const rawDomains = document.getElementById("uni-domains-input").value;
+  const eduMailDomains = rawDomains
+    .split(/[,\s;]+/)
+    .map((d) => d.trim())
+    .filter(Boolean);
+  const isActive = document.getElementById("uni-active-input").checked;
   const errorEl = document.getElementById("uni-dialog-error");
+
+  const payload = { name, shortName, universityType, eduMailDomains, isActive };
 
   try {
     if (id) {
-      await patchJson(`/api/admin/universities/${id}`, { name, shortName });
+      await patchJson(`/api/admin/universities/${id}`, payload);
       showToast("University updated successfully");
     } else {
-      await postJson("/api/admin/universities", { name, shortName });
+      await postJson("/api/admin/universities", payload);
       showToast("University created successfully");
     }
     document.getElementById("admin-uni-dialog").close();
@@ -765,12 +811,14 @@ function openDepartmentModal(department) {
     document.getElementById("dept-name-input").value = department.name;
     document.getElementById("dept-abbrev-input").value = department.abbreviation;
     document.getElementById("dept-type-input").value = department.departmentType;
+    document.getElementById("dept-active-input").checked = department.isActive !== false;
   } else {
     document.getElementById("dept-dialog-title").textContent = "Add Department";
     document.getElementById("dept-id-input").value = "";
     document.getElementById("dept-name-input").value = "";
     document.getElementById("dept-abbrev-input").value = "";
     document.getElementById("dept-type-input").value = "";
+    document.getElementById("dept-active-input").checked = true;
   }
 
   dialog.showModal();
@@ -782,14 +830,17 @@ async function handleDepartmentSubmit(e) {
   const name = document.getElementById("dept-name-input").value.trim();
   const abbreviation = document.getElementById("dept-abbrev-input").value.trim();
   const departmentType = document.getElementById("dept-type-input").value.trim();
+  const isActive = document.getElementById("dept-active-input").checked;
   const errorEl = document.getElementById("dept-dialog-error");
+
+  const payload = { name, abbreviation, departmentType, isActive };
 
   try {
     if (id) {
-      await patchJson(`/api/admin/departments/${id}`, { name, abbreviation, departmentType });
+      await patchJson(`/api/admin/departments/${id}`, payload);
       showToast("Department updated successfully");
     } else {
-      await postJson("/api/admin/departments", { name, abbreviation, departmentType });
+      await postJson("/api/admin/departments", payload);
       showToast("Department created successfully");
     }
     document.getElementById("admin-dept-dialog").close();

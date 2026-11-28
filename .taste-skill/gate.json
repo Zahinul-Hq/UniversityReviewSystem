@@ -1,9 +1,9 @@
 {
  "start": "2026-11-08T11:06:27.986Z",
- "round": 0,
+ "round": 1,
  "idle": 0,
- "errors": 2,
- "status": "error",
+ "errors": 3,
+ "status": "fail",
  "history": [
   {
    "at": "2026-11-08T11:20:59.097Z",
@@ -22,11 +22,20 @@
    "round": 0,
    "reused": false,
    "stopHookActive": false
+  },
+  {
+   "at": "2026-11-27T21:32:03.018Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 8,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
   }
  ],
  "max": 3,
  "marker": {
-  "page": "public/index.html",
+  "page": "public/spa/index.html",
   "dir": "/home/zahin/projects/Chirpy",
   "kind": "software",
   "start": "2026-11-08T11:06:27.986Z",
@@ -37,23 +46,385 @@
   "root": "public"
  },
  "manual": true,
- "fp": "3937761f21caabd2",
- "page": "public/index.html",
+ "fp": "180b7089838bd29b",
+ "page": "public/spa/index.html",
  "found": {
-  "fails": [],
-  "warns": [],
+  "fails": [
+   {
+    "check": "text-contrast",
+    "where": "ul.onboarding-steps.onboarding-steps--login > li.flex.items-start:nth-of-type(2) > div.flex.min-w-0 > span.text-muted \"Verified students submit 1 review across\"",
+    "msg": "body text in #686868 on #ffffff reads 5.57:1 (needs 7:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "ul.onboarding-steps.onboarding-steps--login > li.flex.items-start:nth-of-type(2) > div.flex.min-w-0 > span.text-muted \"Verified students submit 1 review across\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "footer#contact \"Create your student accountRegister with\"",
+    "msg": "the section is 708px tall (0.8 screens), 192px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "footer#contact \"Create your student accountRegister with\""
+    ]
+   },
+   {
+    "check": "section-height",
+    "where": "section#verification \"One step with university email, or verif\"",
+    "msg": "the scene's section is 805px tall (0.9 screens), 95px short of one screen (900px): every section after the hero is one screen or two, 2px either way; a pinned scene is (hold + 1) screens tall, so write data-big-scene-opts='{\"hold\": 1}' (two screens) and keep --h on the section (SR-2)",
+    "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-height"
+    ],
+    "wheres": [
+     "section#verification \"One step with university email, or verif\""
+    ]
+   },
+   {
+    "check": "one-section",
+    "where": "footer#contact \"Create your student accountRegister with\"",
+    "msg": "the screen at scroll 900px (stride 1) shows 95px of section 3 beside section 2: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+    "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-section"
+    ],
+    "wheres": [
+     "footer#contact \"Create your student accountRegister with\""
+    ]
+   },
+   {
+    "check": "one-heading",
+    "where": "h2#account-panel-title \"Sign in to your account\"",
+    "msg": "the hero holds an h2 (1): its heading is the h1, and an h2 opens the next section (SR-5)",
+    "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-heading"
+    ],
+    "wheres": [
+     "h2#account-panel-title \"Sign in to your account\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#root > header.nav \"Skip to contentChirpyReviewsRatingsAdmin\"",
+    "msg": "the nav's first box starts at 80px and its last ends at 413px, not on its .wrap at 80-1360px (SR-6)",
+    "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#root > header.nav \"Skip to contentChirpyReviewsRatingsAdmin\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#root \"Skip to contentChirpyReviewsRatingsAdmin\"",
+    "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#root \"Skip to contentChirpyReviewsRatingsAdmin\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "h2#account-panel-title \"Sign in to your account\"",
+    "msg": "the h2 starts 693px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "h2#account-panel-title \"Sign in to your account\""
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "assets",
+    "where": "(the page)",
+    "msg": "the data file http://127.0.0.1:5200/api/auth/me did not load (404)",
+    "fix": "fix the path, or remove the reference",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "scroll-reveal",
+    "where": "section#verification > div.wrap > p.mo-wh__text \"Sign up with your institutional email to\"",
+    "msg": "starts \"color\" (0.2 s) the moment it is scrolled into view (an IntersectionObserver) on span.mo-w:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)",
+    "fix": "show it at rest: no fade, rise or unmask when it is scrolled into view",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "text-only",
+    "where": "main#top > section.hero.account-hero \"University reviews for students\"",
+    "msg": "the section is only text: no picture, icon, mock or effect in it",
+    "fix": "give the section a visual: a photograph that fits, the real icons, or a UI fragment on a ground",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-headings",
+    "where": "div.wrap > div.grid.gap-y-8 > div.span-6.account-rule:nth-of-type(1) > h3 \"Account email and profile\"",
+    "msg": "\"Account email and profile\" names no product, part, place or section (the one brand line a page may have)",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-actions",
+    "where": "(the page)",
+    "msg": "the main action \"Create account\" does not read word for word the same in the nav or hero",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "form-fields",
+    "where": "input#login-identifier",
+    "msg": "the email field lacks type=\"email\" and autocomplete=\"email\": the phone shows the wrong keyboard and nothing fills it in",
+    "fix": "give each field its type, autocomplete and inputmode, never block paste or disable the button before a submit, and add the status line (references/system.md, Forms)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "one-section",
+    "where": "section#verification \"One step with university email, or verif\"",
+    "msg": "the screen at scroll 1512px (the top of section 3) shows 121px of section 2 beside section 3: a screen shows one section (another may peek 8px, 24px WARN) (it is in a scroll scene: told as a WARN) (SR-4)",
+    "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav",
+    "where": "div#root > header.nav > div.wrap.nav__bar > button.nav__toggle",
+    "msg": "the nav is lopsided: its last item ends 13px inside the content's edge (366px), while its first starts on the other edge",
+    "fix": "start the nav's first item and end its last on the content's two edges",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "fold-cut",
+    "where": "form#login-form > button.btn.btn--primary \"Log in\"",
+    "msg": "the hero's button \"Log in\" is cut by the bottom of the first screen (30px of its 48px below the fold)",
+    "fix": "size the hero so the heading ends above the fold, or starts below it",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-unread",
+    "msg": "1 slop word or phrase inside a UI mock or a hidden part (not counted above)",
+    "fix": "if a visitor reads it as the page's copy, it is copy: fix it there; a real product screen's own strings may stay, say so in the report (references/copy-tells.md)",
+    "widths": [],
+    "from": "copy",
+    "where": "copy \"unlock\" in \"unlock\""
+   }
+  ],
   "crashed": [
-   "consistency.mjs gave no report (exit 1: Error: Chrome exited early (1))",
-   "check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))"
+   "check.mjs could not run (exit 2: check: Chrome did not start)"
   ],
   "seconds": {
-   "consistency": 0,
-   "layout": 0
+   "consistency": 104,
+   "layout": 16
   }
  },
- "open": [],
+ "open": [
+  {
+   "check": "text-contrast",
+   "where": "ul.onboarding-steps.onboarding-steps--login > li.flex.items-start:nth-of-type(2) > div.flex.min-w-0 > span.text-muted \"Verified students submit 1 review across\"",
+   "msg": "body text in #686868 on #ffffff reads 5.57:1 (needs 7:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "ul.onboarding-steps.onboarding-steps--login > li.flex.items-start:nth-of-type(2) > div.flex.min-w-0 > span.text-muted \"Verified students submit 1 review across\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "footer#contact \"Create your student accountRegister with\"",
+   "msg": "the section is 708px tall (0.8 screens), 192px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "footer#contact \"Create your student accountRegister with\""
+   ]
+  },
+  {
+   "check": "section-height",
+   "where": "section#verification \"One step with university email, or verif\"",
+   "msg": "the scene's section is 805px tall (0.9 screens), 95px short of one screen (900px): every section after the hero is one screen or two, 2px either way; a pinned scene is (hold + 1) screens tall, so write data-big-scene-opts='{\"hold\": 1}' (two screens) and keep --h on the section (SR-2)",
+   "fix": "set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-height"
+   ],
+   "wheres": [
+    "section#verification \"One step with university email, or verif\""
+   ]
+  },
+  {
+   "check": "one-section",
+   "where": "footer#contact \"Create your student accountRegister with\"",
+   "msg": "the screen at scroll 900px (stride 1) shows 95px of section 3 beside section 2: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)",
+   "fix": "make each section exactly one screen or two, so a screen shows one section and no neighbour peeks",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-section"
+   ],
+   "wheres": [
+    "footer#contact \"Create your student accountRegister with\""
+   ]
+  },
+  {
+   "check": "one-heading",
+   "where": "h2#account-panel-title \"Sign in to your account\"",
+   "msg": "the hero holds an h2 (1): its heading is the h1, and an h2 opens the next section (SR-5)",
+   "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-heading"
+   ],
+   "wheres": [
+    "h2#account-panel-title \"Sign in to your account\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#root > header.nav \"Skip to contentChirpyReviewsRatingsAdmin\"",
+   "msg": "the nav's first box starts at 80px and its last ends at 413px, not on its .wrap at 80-1360px (SR-6)",
+   "fix": "use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#root > header.nav \"Skip to contentChirpyReviewsRatingsAdmin\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#root \"Skip to contentChirpyReviewsRatingsAdmin\"",
+   "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#root \"Skip to contentChirpyReviewsRatingsAdmin\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "h2#account-panel-title \"Sign in to your account\"",
+   "msg": "the h2 starts 693px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "h2#account-panel-title \"Sign in to your account\""
+   ]
+  }
+ ],
  "waived": [],
- "warnCount": 0,
+ "warnCount": 10,
  "note": "consistency.mjs gave no report (exit 1: Error: Chrome exited early (1)); check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))",
- "at": "2026-11-22T21:54:27.561Z"
+ "at": "2026-11-27T21:32:03.019Z",
+ "roundKey": "180b7089838bd29b:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null
 }

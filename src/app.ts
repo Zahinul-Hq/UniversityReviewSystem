@@ -50,10 +50,49 @@ export function createApp() {
   app.use("/api/reviews", reviewsRouter);
   app.use("/api/scores", scoreSystemRouter);
   const publicDirectory = path.resolve(process.cwd(), "public");
-  app.get("/", (_req, res) => {
-    res.sendFile(path.join(publicDirectory, "index.html"));
-  });
-  app.use("/app", express.static(publicDirectory));
+  const reactIndexPath = path.join(publicDirectory, "spa", "index.html");
+
+  const spaRoutes = [
+    "/",
+    "/posts",
+    "/university-reviews",
+    "/rate-university",
+    "/admin",
+    "/check-email",
+    "/check-reset-email",
+    "/forgot-password",
+    "/reset-password",
+    "/complete-profile",
+    "/verify-edu",
+  ];
+
+  const legacyHtmlRedirects: Record<string, string> = {
+    "/index.html": "/",
+    "/posts.html": "/posts",
+    "/university-reviews.html": "/university-reviews",
+    "/rate-university.html": "/rate-university",
+    "/admin.html": "/admin",
+    "/check-email.html": "/check-email",
+    "/check-reset-email.html": "/check-reset-email",
+    "/forgot-password.html": "/forgot-password",
+    "/reset-password.html": "/reset-password",
+    "/complete-profile.html": "/complete-profile",
+    "/verify-edu.html": "/verify-edu",
+  };
+
+  for (const [legacyPath, cleanPath] of Object.entries(legacyHtmlRedirects)) {
+    app.get(legacyPath, (req, res) => {
+      const query = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+      res.redirect(302, `${cleanPath}${query}`);
+    });
+  }
+
+  for (const spaPath of spaRoutes) {
+    app.get(spaPath, (_req, res) => {
+      res.sendFile(reactIndexPath);
+    });
+  }
+
   app.use(express.static(publicDirectory));
   app.use(middlewareErrorHandler);
 

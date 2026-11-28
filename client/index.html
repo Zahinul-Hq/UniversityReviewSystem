@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Chirpy: university reviews for students</title>
+    <meta
+      name="description"
+      content="Create a Chirpy account with your email and password, verify your email link, and set your university and department to browse and post anonymous student reviews."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Chirpy: university reviews for students" />
+    <meta
+      property="og:description"
+      content="Anonymous student reviews and structured 1 to 5 campus ratings for university students."
+    />
+    <meta property="og:image" content="/assets/logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="site-kind" content="software" />
+    <meta name="page-type" content="software" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/assets/logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/system.css" />
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <link rel="stylesheet" href="/assets/layout/layout.css" />
+    <script>
+      document.documentElement.classList.add("m-enter");
+      setTimeout(() => document.documentElement.classList.add("m-enter-done"), 700);
+    </script>
+    <script>
+      document.documentElement.classList.add("mo-js");
+      setTimeout(() => document.documentElement.classList.add("mo-safe"), 2500);
+    </script>
+    <link rel="modulepreload" href="/assets/moments/moments.js" />
+    <link rel="modulepreload" href="/assets/moments/lib.js" />
+    <link rel="modulepreload" href="/assets/moments/word-highlight/moment.js" />
+  </head>
+  <body class="account-body">
+    <!-- type: software
+         deal: palette white-mint-tiles, type manrope, hero split-account, nav nav-centre, close close-type, footer footer-dark, rhythm space, buttons solid, mark client-logo
+         moments: word-highlight (#verification) -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

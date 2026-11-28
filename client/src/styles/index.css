@@ -1,0 +1,402 @@
+/* Tailwind v4 theme + utilities without Preflight so /assets/system.css stays intact.
+   Utilities are imported unlayered so spacing/color classes override unlayered system.css resets. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css";
+
+@theme {
+  --color-bg: #ffffff;
+  --color-surface: #f3f3f3;
+  --color-ink: #232323;
+  --color-muted: #686868;
+  --color-support: #6e6e6e;
+  --color-accent: #a1ffcb;
+  --color-accent-ink: #232323;
+  --color-danger: #a22d25;
+  --color-success: #1c6b43;
+  --color-mint-ink: #134e30;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+}
+
+/* Chirpy product tokens overriding system.css defaults */
+:root {
+  --p-bg: #ffffff;
+  --p-surface: #f3f3f3;
+  --p-ink: #232323;
+  --p-muted: #686868;
+  --p-accent: #a1ffcb;
+  --p-accent-ink: #232323;
+  --p-action: #232323;
+  --p-action-ink: #ffffff;
+  --p-inv-bg: #232323;
+  --p-inv-surface: #303030;
+  --p-inv-ink: #ffffff;
+  --p-inv-muted: #a4a4a4;
+  --p-inv-accent: #a1ffcb;
+  --p-inv-accent-ink: #232323;
+  --p-inv-action: #a1ffcb;
+  --p-inv-action-ink: #232323;
+  --rating-support: #6e6e6e;
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-text: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 0.97;
+}
+
+body {
+  min-width: 320px;
+  background: var(--p-bg);
+  color: var(--p-ink);
+}
+
+/* Shared nav brand & session additions */
+.nav__logo .brand-logo,
+.brand-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+  flex: none;
+}
+
+.nav__link.nav__user {
+  cursor: default;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav__link.nav__user::before {
+  display: none;
+}
+
+.nav--step .nav__bar {
+  justify-content: space-between;
+}
+
+@media (max-width: 1023px) {
+  .nav--step:not(.is-open) .nav__actions {
+    display: flex;
+    margin-left: auto;
+  }
+
+  .nav--step:not(.is-open) .nav__actions > :not(.btn--primary) {
+    display: inline-flex;
+  }
+
+  .nav--step:not(.is-open) .nav__actions > .account-nav-step {
+    display: inline;
+  }
+}
+
+@media (max-width: 639px) {
+  .account-nav-step,
+  .nav--step:not(.is-open) .nav__actions > .account-nav-step {
+    display: none;
+  }
+}
+
+/* Unlayered section overrides beating system.css 100svh/100lvh rules at all viewports */
+main > section.page-section.page-section {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
+
+main > section.page-section.page-section--full {
+  min-height: calc(100svh - var(--nav));
+}
+
+main > section.page-section.page-section > .wrap.wrap {
+  height: auto;
+  display: block;
+}
+
+main > .account-hero {
+  height: auto;
+  min-height: 100svh;
+  padding: calc(var(--nav) + var(--s-6)) 0 var(--s-7);
+}
+
+main > .account-hero > .wrap {
+  height: auto;
+  display: block;
+}
+
+.account-hero h1,
+.account-aside__display {
+  max-width: 11ch;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: clamp(38px, 3.4vw, 58px);
+  line-height: 1.04;
+  letter-spacing: var(--display-tracking-xl, -0.045em);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.account-auth__head h2 {
+  font-size: clamp(24px, 1.8vw, 30px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+}
+
+/* Segmented auth tabs paired with motion.js gliding indicator */
+.tabs.account-tabs {
+  margin-top: var(--s-5);
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--p-surface);
+  border: 1px solid var(--line);
+}
+
+.tabs.account-tabs .m-tab-ind {
+  background: var(--p-bg);
+  border-radius: calc(var(--r-md) - 4px);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.07),
+    0 0 0 1px color-mix(in oklab, var(--ink) 8%, transparent);
+}
+
+.tabs.account-tabs .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: calc(var(--r-md) - 4px);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+
+.tabs.account-tabs .tab:hover {
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.tabs.account-tabs .tab[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--p-bg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.tabs.account-tabs.m-has-ind .tab[aria-selected="true"] {
+  background: transparent;
+}
+
+/* Form control overrides */
+.account-form .field :is(input, select) {
+  height: 48px;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.account-form .field :is(input, select):disabled {
+  background: var(--surface);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.account-form .field :is(input, select)[aria-invalid="true"] {
+  border: 1px solid #a22d25;
+}
+
+.account-form .field__error,
+.chirpy-field-error {
+  color: #a22d25;
+  font-weight: 400;
+}
+
+.account-form .field__error::before,
+.chirpy-field-error::before {
+  display: none;
+}
+
+.signup-domain-hint[data-state="match"] {
+  border-color: color-mix(in oklab, #1c6b43 32%, var(--line));
+  background: color-mix(in oklab, var(--p-accent) 28%, var(--p-bg));
+  color: #134e30;
+}
+
+.profile-permanent-notice {
+  border-color: color-mix(in oklab, #9a6700 30%, var(--line));
+  background: color-mix(in oklab, #fff8c5 55%, var(--p-bg));
+  color: #5c3d00;
+}
+
+.profile-permanent-notice[data-state="matched"] {
+  border-color: color-mix(in oklab, #1c6b43 32%, var(--line));
+  background: color-mix(in oklab, var(--p-accent) 28%, var(--p-bg));
+  color: #134e30;
+}
+
+.account-submit {
+  width: 100%;
+  height: 48px;
+  margin-top: var(--s-2);
+}
+
+.account-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.account-panel .form__status,
+.chirpy-status {
+  color: var(--muted);
+}
+
+.account-panel .form__status:empty,
+.chirpy-status:empty {
+  display: none;
+}
+
+.account-panel .form__status[data-state="error"],
+.chirpy-status[data-state="error"] {
+  color: #a22d25;
+}
+
+.account-panel .form__status[data-state="success"],
+.chirpy-status[data-state="success"] {
+  color: #1c6b43;
+}
+
+/* Verification word-highlight section & closing footer */
+main > .account-statement {
+  --accent: #1c6b43;
+  height: auto;
+  min-height: 0;
+  padding: var(--s-9) 0;
+  border-top: 1px solid var(--line);
+}
+
+main > .account-statement > .wrap {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-7);
+}
+
+.account-statement .section-head {
+  margin-bottom: 0;
+}
+
+.account-statement .mo-wh__text {
+  max-width: 34ch;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: clamp(24px, 2.2vw, 34px);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.account-rule h3 {
+  font-family: var(--font-text);
+  font-size: var(--t-card);
+  font-weight: 500;
+}
+
+footer.closing.account-footer {
+  height: auto;
+  min-height: 0;
+  padding: var(--s-9) 0 var(--s-7);
+}
+
+footer.closing.account-footer > .wrap {
+  height: auto;
+  grid-template-rows: auto auto;
+  row-gap: var(--s-8);
+}
+
+/* Native <dialog> modal backdrop */
+dialog.chirpy-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+/* Skeleton shimmer & toast animations */
+.shimmer-card {
+  background: linear-gradient(90deg, #f3f3f3 25%, #ececec 50%, #f3f3f3 75%);
+  background-size: 200% 100%;
+  animation: chirpy-shimmer 1.5s infinite;
+}
+
+@keyframes chirpy-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.toast-in {
+  animation: chirpy-toast-in 200ms ease-out;
+}
+
+@keyframes chirpy-toast-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-card,
+  .toast-in {
+    animation: none;
+  }
+}
+
+/* Focus rings & dot markers for custom radio/checkbox controls */
+.tag-pill-check:has(input:focus-visible) {
+  outline: 2px solid var(--p-action);
+  outline-offset: 2px;
+}
+
+.impact-stop:has(input:focus-visible) .impact-stop__node {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
+.rating-scope-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--p-accent);
+  border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
+  flex: none;
+}
+
+/* Responsive auth layout parity */
+@media (max-width: 1023px) {
+  .account-hero__grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-6);
+  }
+
+  .account-statement .mo-wh__text {
+    max-width: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .field__forgot-link {
+    min-height: 44px;
+  }
+
+  .onboarding-steps--hide-mobile {
+    display: none;
+  }
+}

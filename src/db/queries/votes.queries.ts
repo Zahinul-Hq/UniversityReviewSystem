@@ -71,5 +71,3 @@ export const votesQueries = {
     };
   },
 };
-
-export const voteQueries = votesQueries;

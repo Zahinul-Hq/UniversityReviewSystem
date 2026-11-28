@@ -20,7 +20,6 @@ export function envOrThrow(key: string): string {
 }
 
 type APIConfig = {
-  fileserverHits: number;
   port: number;
   platform: string;
 };
@@ -60,7 +59,6 @@ export class Config {
 
   constructor() {
     this.api = {
-      fileserverHits: 0,
       port: parseInt(process.env.PORT || "8080", 10),
       platform: process.env.PLATFORM || "dev",
     };

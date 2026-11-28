@@ -7,8 +7,6 @@ export type TagAverageScoreOfUniversityWithPosts = {
   postCount: number;
 };
 
-export type TagAvgerageScoreOfUniversityWithPosts = TagAverageScoreOfUniversityWithPosts;
-
 export type UniversityTagScoringData = {
   tagId: string;
   name: string;

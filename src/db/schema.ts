@@ -335,16 +335,3 @@ export const reports = pgTable(
     index("reports_status_idx").on(table.status),
   ],
 );
-
-export type NewUniversity = typeof universities.$inferInsert;
-export type NewDepartment = typeof departments.$inferInsert;
-export type NewUniversityDepartment = typeof universityDepartments.$inferInsert;
-export type NewUser = typeof users.$inferInsert;
-export type NewTag = typeof tags.$inferInsert;
-export type NewUniversityReview = typeof universityReviews.$inferInsert;
-export type NewUniversityReviewRating =
-  typeof universityReviewRatings.$inferInsert;
-export type NewPost = typeof posts.$inferInsert;
-export type NewPostTag = typeof postTags.$inferInsert;
-export type NewPostVote = typeof postVotes.$inferInsert;
-export type NewReport = typeof reports.$inferInsert;

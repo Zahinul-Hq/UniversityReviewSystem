@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
     findUserForLogin: vi.fn(),
     findUserById: vi.fn(),
     findUserForEmailVerification: vi.fn(),
-    createEmailVerificationToken: vi.fn(),
     createEmailVerificationTokenWithEmail: vi.fn(),
     findValidVerificationToken: vi.fn(),
     completeProfileWithVerificationToken: vi.fn(),

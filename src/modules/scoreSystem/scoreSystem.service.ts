@@ -3,7 +3,6 @@ import { scoreSystemQueries } from "../../db/queries/scoreSystem.queries.js";
 import type {
   PostScoringDataWithVotes,
   TagAverageScoreOfUniversityWithPosts,
-  TagAvgerageScoreOfUniversityWithPosts,
   UniversityScoreListItem,
   UniversityScoreSummary,
   UniversityTagScoringData,
@@ -192,7 +191,7 @@ export class ScoreSystemService {
 
   async getUniversityReviewScore(
     universityId: string,
-  ): Promise<TagAvgerageScoreOfUniversityWithPosts[]> {
+  ): Promise<TagAverageScoreOfUniversityWithPosts[]> {
     if (!UUID_REGEX.test(universityId)) {
       throw new BadRequestError("Invalid university ID format");
     }

@@ -2,10 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   reviewQueries: {
-    hasUserReviewed: vi.fn(),
     findUserSubmittedReview: vi.fn(),
     listActiveTags: vi.fn(),
-    findUserReviewEligibility: vi.fn(),
     createUniversityReviewAtomic: vi.fn(),
     findUniversity: vi.fn(),
     listUniversityTagAverages: vi.fn(),
@@ -34,7 +32,6 @@ describe("UserReviewService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.reviewQueries.hasUserReviewed.mockResolvedValue(false);
     mocks.reviewQueries.findUserSubmittedReview.mockResolvedValue(null);
     mocks.reviewQueries.listActiveTags.mockResolvedValue([
       {

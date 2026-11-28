@@ -6,7 +6,3 @@ export type SessionUser = {
   role: string;
   isProfileComplete: boolean;
 };
-
-export type AuthSession = {
-  user?: SessionUser;
-};

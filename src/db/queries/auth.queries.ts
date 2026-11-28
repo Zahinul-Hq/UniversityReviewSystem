@@ -2,22 +2,8 @@ import { lte, sql } from "drizzle-orm";
 
 import { db } from "../index.js";
 import { authRateLimitCounters } from "../schema.js";
-import { eduVerificationQueries } from "./edu-verification.queries.js";
-import { loginQueries } from "./login.queries.js";
-import { passwordResetQueries } from "./password-reset.queries.js";
-import { signupQueries } from "./signup.queries.js";
-
-export { eduVerificationQueries } from "./edu-verification.queries.js";
-export { loginQueries } from "./login.queries.js";
-export { passwordResetQueries } from "./password-reset.queries.js";
-export { signupQueries } from "./signup.queries.js";
 
 export const authQueries = {
-  ...eduVerificationQueries,
-  ...loginQueries,
-  ...signupQueries,
-  ...passwordResetQueries,
-
   incrementAuthRateLimit(
     bucket: string,
     clientKeyHash: string,

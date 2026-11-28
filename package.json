@@ -4,22 +4,36 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "build": "npx tsc",
+    "build": "npx tsc && npx vite build",
+    "build:server": "npx tsc",
+    "build:client": "npx vite build",
+    "typecheck": "npx tsc --noEmit && npx tsc -p tsconfig.client.json --noEmit",
     "start": "node dist/index.js",
     "dev": "npx tsc && node dist/index.js",
+    "dev:client": "vite",
     "test": "vitest --run",
-    "seed:admin": "npm run build && node scripts/seed-admin.js"
+    "seed:admin": "npm run build:server && node scripts/seed-admin.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.5",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "drizzle-kit": "^0.18.1",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vitest": "^5.1.1"
   },
   "dependencies": {
@@ -32,6 +46,9 @@
     "express": "^5.3.0",
     "express-session": "^1.19.0",
     "pg": "^8.23.1",
-    "postgres": "^3.4.9"
+    "postgres": "^3.4.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
   }
 }

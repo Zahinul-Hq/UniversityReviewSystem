@@ -13,9 +13,7 @@ import {
   users,
 } from "../schema.js";
 import type {
-  PostForScoring,
   PostScoringDataWithVotes,
-  PostVotesBreakdown,
   UniversityPostScoringRow,
   UniversityTagScoringData,
   UniversityTagScoringRow,
@@ -286,114 +284,5 @@ export const scoreSystemQueries = {
       verifiedUserDisagreeVotes: Number(row.verifiedUserDisagreeVotes),
       nonVerifiedUserDisagreeVotes: Number(row.nonVerifiedUserDisagreeVotes),
     }));
-  },
-
-  async getReviewSumByTag(universityId: string, tagId: string): Promise<number> {
-    const [row] = await db
-      .select({
-        totalSum: sql<number>`COALESCE(SUM(${universityReviewRatings.rating}), 0)::float8`,
-      })
-      .from(universityReviewRatings)
-      .innerJoin(
-        universityReviews,
-        eq(universityReviewRatings.reviewId, universityReviews.reviewId),
-      )
-      .innerJoin(users, eq(universityReviews.userId, users.userId))
-      .innerJoin(
-        universityDepartments,
-        eq(users.universityDepartmentId, universityDepartments.universityDepartmentId),
-      )
-      .where(
-        and(
-          eq(universityDepartments.universityId, universityId),
-          eq(universityReviewRatings.tagId, tagId),
-        ),
-      );
-
-    return Number(row?.totalSum ?? 0);
-  },
-
-  async getReviewCountByTag(universityId: string, tagId: string): Promise<number> {
-    const [row] = await db
-      .select({
-        totalCount: sql<number>`count(*)::int`,
-      })
-      .from(universityReviewRatings)
-      .innerJoin(
-        universityReviews,
-        eq(universityReviewRatings.reviewId, universityReviews.reviewId),
-      )
-      .innerJoin(users, eq(universityReviews.userId, users.userId))
-      .innerJoin(
-        universityDepartments,
-        eq(users.universityDepartmentId, universityDepartments.universityDepartmentId),
-      )
-      .where(
-        and(
-          eq(universityDepartments.universityId, universityId),
-          eq(universityReviewRatings.tagId, tagId),
-        ),
-      );
-
-    return Number(row?.totalCount ?? 0);
-  },
-
-  async listPostsByTag(
-    universityId: string,
-    tagId: string,
-  ): Promise<PostForScoring[]> {
-    const rows = await db
-      .select({
-        postId: posts.postId,
-        userId: posts.userId,
-        sentiment: posts.sentiment,
-        authorVerified: users.isVerified,
-      })
-      .from(posts)
-      .innerJoin(users, eq(posts.userId, users.userId))
-      .innerJoin(
-        universityDepartments,
-        eq(users.universityDepartmentId, universityDepartments.universityDepartmentId),
-      )
-      .innerJoin(postTags, eq(posts.postId, postTags.postId))
-      .where(
-        and(
-          eq(universityDepartments.universityId, universityId),
-          eq(postTags.tagId, tagId),
-          eq(posts.status, "published"),
-        ),
-      );
-
-    return rows;
-  },
-
-  async listVotesByPost(postId: string): Promise<PostVotesBreakdown> {
-    const [row] = await db
-      .select({
-        verifiedUserAgreeVotes: sql<number>`COALESCE(SUM(CASE WHEN ${postVotes.voteType} = 1 AND ${users.isVerified} = true THEN 1 ELSE 0 END), 0)::int`,
-        nonVerifiedUserAgreeVotes: sql<number>`COALESCE(SUM(CASE WHEN ${postVotes.voteType} = 1 AND ${users.isVerified} = false THEN 1 ELSE 0 END), 0)::int`,
-        verifiedUserDisagreeVotes: sql<number>`COALESCE(SUM(CASE WHEN ${postVotes.voteType} = -1 AND ${users.isVerified} = true THEN 1 ELSE 0 END), 0)::int`,
-        nonVerifiedUserDisagreeVotes: sql<number>`COALESCE(SUM(CASE WHEN ${postVotes.voteType} = -1 AND ${users.isVerified} = false THEN 1 ELSE 0 END), 0)::int`,
-      })
-      .from(postVotes)
-      .innerJoin(users, eq(postVotes.userId, users.userId))
-      .where(eq(postVotes.postId, postId));
-
-    return {
-      verifiedUserAgreeVotes: Number(row?.verifiedUserAgreeVotes ?? 0),
-      nonVerifiedUserAgreeVotes: Number(row?.nonVerifiedUserAgreeVotes ?? 0),
-      verifiedUserDisagreeVotes: Number(row?.verifiedUserDisagreeVotes ?? 0),
-      nonVerifiedUserDisagreeVotes: Number(row?.nonVerifiedUserDisagreeVotes ?? 0),
-    };
-  },
-
-  async isVerifiedUser(userId: string): Promise<boolean> {
-    const [row] = await db
-      .select({ isVerified: users.isVerified })
-      .from(users)
-      .where(eq(users.userId, userId))
-      .limit(1);
-
-    return Boolean(row?.isVerified);
   },
 };

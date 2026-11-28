@@ -1,5 +1,5 @@
 {
- "page": "public/index.html",
+ "page": "public/spa/index.html",
  "dir": "/home/zahin/projects/Chirpy",
  "kind": "software",
  "start": "2026-11-08T11:06:27.986Z",

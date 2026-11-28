@@ -109,7 +109,7 @@ export class AuthMailer {
     matchedUniversityName?: string,
   ) {
     const { appBaseUrl } = this.getResendConfig();
-    const verificationUrl = new URL("/complete-profile.html", appBaseUrl);
+    const verificationUrl = new URL("/complete-profile", appBaseUrl);
     verificationUrl.searchParams.set("token", token);
     const link = verificationUrl.toString();
 
@@ -139,7 +139,7 @@ export class AuthMailer {
     context: EduVerificationEmailContext,
   ) {
     const { appBaseUrl } = this.getResendConfig();
-    const verificationUrl = new URL("/verify-edu.html", appBaseUrl);
+    const verificationUrl = new URL("/verify-edu", appBaseUrl);
     verificationUrl.searchParams.set("token", token);
     const link = verificationUrl.toString();
 
@@ -158,7 +158,7 @@ export class AuthMailer {
 
   async sendPasswordResetEmail(emailAddress: string, token: string) {
     const { appBaseUrl } = this.getResendConfig();
-    const resetUrl = new URL("/reset-password.html", appBaseUrl);
+    const resetUrl = new URL("/reset-password", appBaseUrl);
     resetUrl.searchParams.set("token", token);
     const link = resetUrl.toString();
 

@@ -33,33 +33,6 @@ export const reviewQueries = {
       .orderBy(asc(tags.displayOrder));
   },
 
-  async findUserReviewEligibility(userId: string) {
-    const [user] = await db
-      .select({
-        isVerified: users.isVerified,
-        universityId: universityDepartments.universityId,
-      })
-      .from(users)
-      .innerJoin(
-        universityDepartments,
-        eq(users.universityDepartmentId, universityDepartments.universityDepartmentId),
-      )
-      .where(eq(users.userId, userId))
-      .limit(1);
-
-    return user ?? null;
-  },
-
-  async hasUserReviewed(userId: string): Promise<boolean> {
-    const [review] = await db
-      .select({ reviewId: universityReviews.reviewId })
-      .from(universityReviews)
-      .where(eq(universityReviews.userId, userId))
-      .limit(1);
-
-    return Boolean(review);
-  },
-
   async findUserSubmittedReview(userId: string): Promise<UserSubmittedReview | null> {
     const [review] = await db
       .select({

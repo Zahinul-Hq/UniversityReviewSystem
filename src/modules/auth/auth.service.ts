@@ -1,43 +1,14 @@
-import {
-  eduVerificationService,
-  EduVerificationService,
-} from "./edu-verification/edu-verification.service.js";
-import { loginService, LoginService } from "./login/login.service.js";
+import { EduVerificationService } from "./edu-verification/edu-verification.service.js";
+import { LoginService } from "./login/login.service.js";
 import type { LoginInput } from "./login/login.types.js";
-import {
-  passwordResetService,
-  PasswordResetService,
-} from "./password-reset/password-reset.service.js";
-import type {
-  RequestPasswordResetInput,
-  ResetPasswordInput,
-} from "./password-reset/password-reset.types.js";
-import { signupService, SignupService } from "./signup/signup.service.js";
+import { PasswordResetService } from "./password-reset/password-reset.service.js";
+import type { ResetPasswordInput } from "./password-reset/password-reset.types.js";
+import { SignupService } from "./signup/signup.service.js";
 import type {
   CompleteProfileInput,
   RegisterInput,
 } from "./signup/signup.types.js";
 import type { SessionUser } from "./auth.types.js";
-
-export type { LoginInput } from "./login/login.types.js";
-export type {
-  RequestPasswordResetInput,
-  ResetPasswordInput,
-} from "./password-reset/password-reset.types.js";
-export type {
-  CompleteProfileInput,
-  RegisterInput,
-} from "./signup/signup.types.js";
-export {
-  EduVerificationService,
-  eduVerificationService,
-} from "./edu-verification/edu-verification.service.js";
-export { LoginService, loginService } from "./login/login.service.js";
-export {
-  PasswordResetService,
-  passwordResetService,
-} from "./password-reset/password-reset.service.js";
-export { SignupService, signupService } from "./signup/signup.service.js";
 
 export class AuthService {
   private loginService: LoginService;
@@ -116,10 +87,3 @@ export class AuthService {
     return this.eduVerificationService.confirmToken(token);
   }
 }
-
-export const authService = new AuthService(
-  loginService,
-  signupService,
-  passwordResetService,
-  eduVerificationService,
-);

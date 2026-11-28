@@ -445,24 +445,6 @@ export const signupQueries = {
       .limit(1);
   },
 
-  createEmailVerificationToken(
-    userId: string,
-    tokenHash: string,
-    expiresAt: Date,
-  ) {
-    return db.transaction(async (tx) => {
-      await tx
-        .delete(emailVerificationTokens)
-        .where(eq(emailVerificationTokens.userId, userId));
-
-      return tx.insert(emailVerificationTokens).values({
-        userId,
-        tokenHash,
-        expiresAt,
-      });
-    });
-  },
-
   createEmailVerificationTokenWithEmail(
     input: {
       userId: string;

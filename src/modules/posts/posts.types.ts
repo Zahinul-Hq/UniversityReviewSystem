@@ -4,8 +4,6 @@ export type { VoteInput, VoteSummary, VoteType };
 
 export type Sentiment = "positive" | "neutral" | "negative";
 
-export type PostStatus = "published" | "flagged" | "archived";
-
 export type PostTagItem = {
   tagId: string;
   name: string;

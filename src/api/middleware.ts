@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from "express";
-import { config } from "../config.js";
 import { HttpError } from "./errors.js";
 
 export function middlewareLogResponse(
@@ -18,10 +17,6 @@ export function middlewareLogResponse(
   next();
 }
 
-export function middlewareMetricsInc(req: Request, res: Response, next: NextFunction) {
-    config.api.fileserverHits++;
-    next();
-}
 export function middlewareErrorHandler(
   err: unknown,
   _req: Request,

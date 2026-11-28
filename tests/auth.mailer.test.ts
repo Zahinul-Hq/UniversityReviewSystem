@@ -41,7 +41,7 @@ describe("AuthMailer", () => {
 
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.html).toContain(
-      "https://chirpy.example/complete-profile.html?token=token",
+      "https://chirpy.example/complete-profile?token=token",
     );
   });
 
@@ -56,7 +56,7 @@ describe("AuthMailer", () => {
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.subject).toBe("Reset your Chirpy password");
     expect(request.html).toContain(
-      "https://chirpy.example/reset-password.html?token=reset-token",
+      "https://chirpy.example/reset-password?token=reset-token",
     );
   });
 
@@ -75,7 +75,7 @@ describe("AuthMailer", () => {
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.html).toContain("BRAC &lt;University&gt;");
     expect(request.html).toContain(
-      "https://chirpy.example/complete-profile.html?token=edu-signup-token",
+      "https://chirpy.example/complete-profile?token=edu-signup-token",
     );
   });
 
@@ -95,7 +95,7 @@ describe("AuthMailer", () => {
     expect(request.html).toContain("@student_1");
     expect(request.html).toContain("BRAC &amp; Partners");
     expect(request.html).toContain(
-      "https://chirpy.example/verify-edu.html?token=edu-token",
+      "https://chirpy.example/verify-edu?token=edu-token",
     );
   });
 });

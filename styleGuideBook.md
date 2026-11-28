@@ -123,36 +123,46 @@ individual page without a product-level design decision.
 
 ## 7. Frontend file organization
 
-Keep static HTML entry points at the view root because Express serves that directory directly.
-Group implementation by responsibility:
+Chirpy's frontend is a minimal React 19 + TypeScript + Vite + Tailwind CSS v4 + React Router application in `client/` (compiled to gitignored `public/spa/` and served by Express on clean URLs alongside the untouched `/assets/` Taste kit, with 302 redirects for legacy `/*.html` paths):
 
 ```text
-src/modules/auth/view/
-  index.html
-  verify-email.html
-  assets/                  # shared Taste system, motion, and brand assets
-  styles/
-    theme.css              # shared Chirpy palette and typography tokens
-    auth.css               # auth-page layout and component styles
-  scripts/
-    auth-page.js           # auth page orchestration
-    verify-email-page.js   # verification page behavior
-    university-departments.js
-    shared/
-      api.js               # shared JSON POST handling
-      form-validation.js   # shared client-side field validation
+client/
+  index.html                     # React shell loading untouched /assets/ kit styles + fonts
+  src/
+    main.tsx                     # React Router entry point for all 11 routes
+    styles/index.css             # Tailwind v4 (theme + utilities, no preflight) + Chirpy tokens
+    lib/
+      api.ts                     # Typed same-origin fetch helpers
+      auth.ts                    # Edu-domain matching and form validation rules
+      format.ts                  # Relative/short dates, monograms, score & sessionStorage helpers
+      tasteKit.ts                # Runtime bridge for untouched /assets/ motion & moments scripts
+    components/
+      Navbar.tsx                 # Shared fixed header (app + step variants) and mobile drawer
+      Footer.tsx                 # Shared dark closing footer
+      FormField.tsx              # Accessible labeled inputs, selects, arrows, and status helpers
+      AccountShell.tsx           # Shared 5:7 split onboarding layout and steps rail
+    pages/
+      AuthPage.tsx               # / (Login + Signup tabs)
+      LoginForm.tsx
+      SignupForm.tsx
+      CheckInboxPage.tsx         # /check-email and /check-reset-email
+      ForgotPasswordPage.tsx     # /forgot-password
+      ResetPasswordPage.tsx      # /reset-password
+      CompleteProfilePage.tsx    # /complete-profile
+      VerifyEduPage.tsx          # /verify-edu
+      PostsPage.tsx              # /posts
+      UniversityReviewsPage.tsx  # /university-reviews
+      RateUniversityPage.tsx     # /rate-university
+      AdminPage.tsx              # /admin
+      AdminModals.tsx            # Confirm, university, department, and tag dialogs
+public/
+  assets/                        # Untouched Taste system, motion, layout, moments, and logo
+  spa/                           # Generated Vite build output (gitignored)
 ```
 
-- Keep shared tokens and behavior in one place. Keep page-specific selectors under that page's
-  stylesheet and namespace them with the page/component class.
-- Page controllers wire UI events together; feature modules own their specific behavior; shared
-  helpers handle behavior used by multiple pages.
-- Prefer small ES modules with clear exports. Avoid global functions, duplicated request logic, and
-  abstractions used by only one trivial call site.
-- Keep HTML as the source of truth for content and accessible relationships. Keep styling out of
-  inline attributes and scripts out of markup except for required early page initialization.
-- Apply SOLID pragmatically: give each module one clear responsibility and depend on shared
-  contracts/helpers, without introducing unnecessary classes or layers.
+- Keep shared tokens and behavior in one place. Never edit the Taste kit files under `public/assets/`.
+- Prefer small, readable TypeScript modules with one clear responsibility and Tailwind utilities for component layout/styling instead of growing per-page vanilla CSS files.
+- Keep semantic HTML landmarks, visible focus rings, accessible form error wiring (`aria-invalid`, `aria-describedby`), and `prefers-reduced-motion` support intact on every migrated page.
 
 ## 8. Change and review checklist
 

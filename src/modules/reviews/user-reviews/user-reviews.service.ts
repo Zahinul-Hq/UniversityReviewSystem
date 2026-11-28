@@ -13,10 +13,6 @@ import { reviewQueries } from "../../../db/queries/reviews.queries.js";
 import { UUID_REGEX } from "../reviews.validation.js";
 
 export class UserReviewService {
-  async isUserAlreadyReviewedUniversity(userId: string): Promise<boolean> {
-    return reviewQueries.hasUserReviewed(userId);
-  }
-
   async getUserReviewStatus(userId: string): Promise<UserReviewStatus> {
     const review = await reviewQueries.findUserSubmittedReview(userId);
     return {

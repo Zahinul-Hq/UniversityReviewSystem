@@ -5,9 +5,22 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactElement,
 } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
+import {
+  PostComposerDialog,
+  type ComposerSentiment,
+  type ComposerStatusMessage,
+} from "../components/PostComposerDialog";
+import {
+  PostsFilterRail,
+  type PostTagOption,
+  type SentimentFilter,
+  type SortOption,
+} from "../components/PostsFilterRail";
+import type { SearchableSelectOption } from "../components/SearchableFilterSelect";
 import {
   deleteJson,
   getCurrentUser,
@@ -22,11 +35,6 @@ import {
 import { formatRelativeDate, getMonogram } from "../lib/format";
 import { usePageSetup } from "../lib/tasteKit";
 
-type PostTag = {
-  tagId: string;
-  name: string;
-};
-
 type PostItem = {
   postId: string;
   content: string;
@@ -38,24 +46,13 @@ type PostItem = {
   authorVerified: boolean;
   university: { name: string; shortName?: string };
   department: { name: string; abbreviation?: string };
-  tags?: PostTag[];
+  tags?: PostTagOption[];
 };
 
 type Pagination = {
   page: number;
   totalPages: number;
   total: number;
-};
-
-type ScoreBanner = {
-  overallRating: number;
-  totalReviewCount: number;
-  totalPostCount: number;
-};
-
-type StatusMessage = {
-  text: string;
-  state: "" | "error" | "success";
 };
 
 const PAGE_SIZE = 20;
@@ -81,9 +78,6 @@ const SENTIMENT_BADGE_STYLES: Record<string, string> = {
   negative: "bg-[#fff5f5] text-[#fa5252]",
 };
 
-const FILTER_CONTROL_CLASS =
-  "w-full min-h-[44px] rounded-[var(--r-sm)] border border-[var(--line)] bg-bg p-[var(--s-3)] font-[inherit] text-[length:var(--t-body)] text-ink transition-[border-color,box-shadow] duration-150 focus:border-ink focus:shadow-[0_0_0_2px_rgba(35,35,35,0.15)] focus:outline-none max-lg:min-h-[40px] max-lg:px-[var(--s-3)] max-lg:py-[var(--s-2)] max-lg:text-[length:var(--t-small)] max-sm:px-[var(--s-2)]";
-
 const MODAL_CONTROL_CLASS =
   "w-full rounded-[var(--r-sm)] border border-[var(--line)] bg-bg p-[var(--s-3)] font-[inherit] text-[length:var(--t-body)] text-ink transition-[border-color,box-shadow] duration-150 focus:border-ink focus:shadow-[0_0_0_2px_rgba(35,35,35,0.15)] focus:outline-none";
 
@@ -91,23 +85,25 @@ function capitalize(value: string): string {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : "";
 }
 
-export function PostsPage() {
+export function PostsPage(): ReactElement {
   usePageSetup("Chirpy: Student University Reviews");
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialUrlUniId = useRef(searchParams.get("universityId") || "");
+  const initialUrlDeptId = useRef(searchParams.get("departmentId") || "");
   const initialUrlTagId = useRef(searchParams.get("tagId") || "");
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [departments, setDepartments] = useState<UniversityDepartmentItem[]>([]);
-  const [activeTags, setActiveTags] = useState<PostTag[]>([]);
+  const [activeTags, setActiveTags] = useState<PostTagOption[]>([]);
   const [optionsReady, setOptionsReady] = useState(false);
 
   const [universityId, setUniversityId] = useState("");
-  const [sentiment, setSentiment] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
+  const [sentiment, setSentiment] = useState<SentimentFilter>("");
   const [tagId, setTagId] = useState("");
-  const [sort, setSort] = useState("newest");
+  const [sort, setSort] = useState<SortOption>("newest");
   const [page, setPage] = useState(1);
 
   const [posts, setPosts] = useState<PostItem[]>([]);
@@ -118,18 +114,18 @@ export function PostsPage() {
   });
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [feedError, setFeedError] = useState("");
-  const [scoreBanner, setScoreBanner] = useState<ScoreBanner | null>(null);
   const [busyPostIds, setBusyPostIds] = useState<Record<string, boolean>>({});
 
   // Composer dialog state
   const composerDialogRef = useRef<HTMLDialogElement>(null);
-  const composerFirstControlRef = useRef<HTMLSelectElement>(null);
+  const composerFirstControlRef = useRef<HTMLInputElement>(null);
   const composerSignInLinkRef = useRef<HTMLAnchorElement>(null);
-  const [composerSentiment, setComposerSentiment] = useState("positive");
+  const [composerSentiment, setComposerSentiment] =
+    useState<ComposerSentiment>("positive");
   const [composerTags, setComposerTags] = useState<string[]>([]);
   const [composerContent, setComposerContent] = useState("");
   const [composerSubmitting, setComposerSubmitting] = useState(false);
-  const [composerStatus, setComposerStatus] = useState<StatusMessage>({
+  const [composerStatus, setComposerStatus] = useState<ComposerStatusMessage>({
     text: "",
     state: "",
   });
@@ -140,7 +136,7 @@ export function PostsPage() {
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0].value);
   const [reportDescription, setReportDescription] = useState("");
   const [reportSubmitting, setReportSubmitting] = useState(false);
-  const [reportStatus, setReportStatus] = useState<StatusMessage>({
+  const [reportStatus, setReportStatus] = useState<ComposerStatusMessage>({
     text: "",
     state: "",
   });
@@ -149,15 +145,36 @@ export function PostsPage() {
   const statusTimerRef = useRef<number | null>(null);
   const reportCloseTimerRef = useRef<number | null>(null);
 
-  const universities = useMemo(() => {
-    const map = new Map<string, string>();
+  const universityOptions = useMemo<SearchableSelectOption[]>(() => {
+    const map = new Map<string, SearchableSelectOption>();
     for (const item of departments) {
       if (!map.has(item.universityId)) {
-        map.set(item.universityId, item.universityName);
+        map.set(item.universityId, {
+          value: item.universityId,
+          label: item.universityName,
+          secondary: item.universityShortName || undefined,
+        });
       }
     }
-    return [...map.entries()].map(([id, name]) => ({ id, name }));
+    return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
   }, [departments]);
+
+  const departmentOptions = useMemo<SearchableSelectOption[]>(() => {
+    const scoped = universityId
+      ? departments.filter((item) => item.universityId === universityId)
+      : departments;
+    const map = new Map<string, SearchableSelectOption>();
+    for (const item of scoped) {
+      if (!map.has(item.departmentId)) {
+        map.set(item.departmentId, {
+          value: item.departmentId,
+          label: item.departmentName,
+          secondary: item.departmentAbbreviation || undefined,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }, [departments, universityId]);
 
   const affiliationText = useMemo(() => {
     if (!user?.universityDepartmentId) return "Loading profile...";
@@ -178,15 +195,17 @@ export function PostsPage() {
     };
   }, []);
 
-  // Load session + filter options once on mount
+  // Load session + filter options once on mount; default to signed-in user's university & department
   useEffect(() => {
     let cancelled = false;
 
     async function init() {
+      let currentUser: SessionUser | null = null;
       try {
         const current = await getCurrentUser();
         if (cancelled) return;
         if (redirectIfProfileIncomplete(current)) return;
+        currentUser = current;
         setUser(current);
       } catch {
         if (!cancelled) setUser(null);
@@ -195,7 +214,7 @@ export function PostsPage() {
       try {
         const [deptItems, tagsRes] = await Promise.all([
           getUniversityDepartments(),
-          getJson<{ tags?: PostTag[] }>("/api/posts/tags"),
+          getJson<{ tags?: PostTagOption[] }>("/api/posts/tags"),
         ]);
         if (cancelled) return;
 
@@ -203,12 +222,38 @@ export function PostsPage() {
         const loadedTags = Array.isArray(tagsRes.tags) ? tagsRes.tags : [];
         setActiveTags(loadedTags);
 
-        if (
-          initialUrlUniId.current &&
-          deptItems.some((item) => item.universityId === initialUrlUniId.current)
-        ) {
+        const hasUrlUni =
+          Boolean(initialUrlUniId.current) &&
+          deptItems.some((item) => item.universityId === initialUrlUniId.current);
+        const hasUrlDept =
+          Boolean(initialUrlDeptId.current) &&
+          deptItems.some((item) => item.departmentId === initialUrlDeptId.current);
+
+        if (hasUrlUni) {
           setUniversityId(initialUrlUniId.current);
+          if (
+            hasUrlDept &&
+            deptItems.some(
+              (item) =>
+                item.universityId === initialUrlUniId.current &&
+                item.departmentId === initialUrlDeptId.current,
+            )
+          ) {
+            setDepartmentId(initialUrlDeptId.current);
+          }
+        } else if (hasUrlDept) {
+          setDepartmentId(initialUrlDeptId.current);
+        } else if (currentUser?.universityDepartmentId) {
+          const userAffiliation = deptItems.find(
+            (item) =>
+              item.universityDepartmentId === currentUser.universityDepartmentId,
+          );
+          if (userAffiliation) {
+            setUniversityId(userAffiliation.universityId);
+            setDepartmentId(userAffiliation.departmentId);
+          }
         }
+
         if (
           initialUrlTagId.current &&
           loadedTags.some((item) => item.tagId === initialUrlTagId.current)
@@ -237,6 +282,7 @@ export function PostsPage() {
       limit: String(PAGE_SIZE),
     });
     if (universityId) params.set("universityId", universityId);
+    if (departmentId) params.set("departmentId", departmentId);
     if (sentiment) params.set("sentiment", sentiment);
     if (tagId) params.set("tagId", tagId);
     if (sort) params.set("sort", sort);
@@ -258,71 +304,43 @@ export function PostsPage() {
     } finally {
       setLoadingFeed(false);
     }
-  }, [page, sentiment, sort, tagId, universityId]);
+  }, [departmentId, page, sentiment, sort, tagId, universityId]);
 
   useEffect(() => {
     if (!optionsReady) return;
     void loadFeed();
   }, [loadFeed, optionsReady]);
 
-  // Load university score banner whenever university filter changes
-  useEffect(() => {
-    if (!optionsReady || !universityId) {
-      setScoreBanner(null);
-      return;
-    }
-
-    let cancelled = false;
-    void getJson<Partial<ScoreBanner>>(
-      `/api/scores/universities/${encodeURIComponent(universityId)}`,
-    )
-      .then((data) => {
-        if (cancelled) return;
-        if (typeof data.overallRating === "number") {
-          setScoreBanner({
-            overallRating: data.overallRating,
-            totalReviewCount: data.totalReviewCount ?? 0,
-            totalPostCount: data.totalPostCount ?? 0,
-          });
-        } else {
-          setScoreBanner(null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setScoreBanner(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [optionsReady, universityId]);
-
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
     if (universityId) {
-      const uni = universities.find((item) => item.id === universityId);
-      parts.push(`University: ${uni?.name ?? universityId}`);
+      const uni = universityOptions.find((item) => item.value === universityId);
+      parts.push(uni?.secondary || uni?.label || universityId);
+    }
+    if (departmentId) {
+      const dept = departmentOptions.find((item) => item.value === departmentId);
+      parts.push(dept?.secondary || dept?.label || departmentId);
     }
     if (sentiment) {
-      parts.push(`Sentiment: ${capitalize(sentiment)}`);
+      parts.push(capitalize(sentiment));
     }
     if (tagId) {
       const tag = activeTags.find((item) => item.tagId === tagId);
-      parts.push(`Topic: ${tag?.name ?? tagId}`);
+      parts.push(tag?.name ?? tagId);
     }
-    const sortLabel = sort === "top" ? "highest voted" : "newest first";
-    const filterText = parts.length
-      ? `Filtered by ${parts.join(" · ")}`
-      : "All reviews";
+    const sortLabel = sort === "top" ? "Top voted" : "Newest";
+    const filterText = parts.length ? parts.join(" · ") : "All reviews";
     return `${filterText} · ${sortLabel}`;
-  }, [activeTags, sentiment, sort, tagId, universities, universityId]);
-
-  const selectedUniversityName = useMemo(() => {
-    return (
-      universities.find((item) => item.id === universityId)?.name ||
-      "this university"
-    );
-  }, [universities, universityId]);
+  }, [
+    activeTags,
+    departmentId,
+    departmentOptions,
+    sentiment,
+    sort,
+    tagId,
+    universityId,
+    universityOptions,
+  ]);
 
   function openComposerModal(): void {
     composerDialogRef.current?.showModal();
@@ -337,8 +355,17 @@ export function PostsPage() {
     composerDialogRef.current?.close();
   }
 
+  function handleUniversityChange(nextUniversityId: string): void {
+    setUniversityId(nextUniversityId);
+    if (nextUniversityId && nextUniversityId !== universityId) {
+      setDepartmentId("");
+    }
+    setPage(1);
+  }
+
   function handleResetFilters(): void {
     setUniversityId("");
+    setDepartmentId("");
     setSentiment("");
     setTagId("");
     setSort("newest");
@@ -516,10 +543,14 @@ export function PostsPage() {
 
   function handlePageChange(nextPage: number): void {
     setPage(nextPage);
-    feedHeaderRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    if (feedHeaderRef.current && feedHeaderRef.current.offsetParent !== null) {
+      feedHeaderRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   async function handleLogout(): Promise<void> {
@@ -538,234 +569,115 @@ export function PostsPage() {
         onLogout={handleLogout}
       />
 
-      <main
-        id="posts-main"
-        className="pt-[calc(var(--nav)+var(--s-6))] pb-[var(--s-9)] max-sm:pt-[calc(var(--nav)+var(--s-4))]"
-      >
+      <main id="posts-main" className="pt-[var(--nav)]">
         <section
-          className="page-section border-b border-[var(--line)]"
+          className="page-section page-section--full"
           data-enter=""
-          aria-labelledby="posts-hero-title"
+          aria-labelledby="feed-count-heading"
         >
           <div className="wrap">
-            <div className="flex flex-row items-end justify-between gap-[var(--s-6)] pt-[var(--s-5)] pb-[var(--s-6)] max-sm:flex-col max-sm:items-start max-sm:gap-[var(--s-4)]">
-              <div className="max-w-[64ch]">
-                <p className="mb-[var(--s-2)] inline-block text-[length:var(--t-label)] font-medium text-muted">
-                  Chirpy reviews
-                </p>
-                <h1
-                  id="posts-hero-title"
-                  className="mb-[var(--s-3)] text-[clamp(30px,3vw,40px)] font-medium leading-[1.15] tracking-[-0.035em] text-ink"
-                >
-                  Student reviews, organized by university
-                </h1>
-                <p className="max-w-[56ch] text-[length:var(--t-lead)] leading-[1.55] text-muted">
-                  Browse anonymous experiences about academics, teaching, campus
-                  life, and more.
-                </p>
-              </div>
-              <button
-                className="btn btn--primary flex-none max-sm:w-full"
-                id="open-composer"
-                type="button"
-                aria-haspopup="dialog"
-                aria-controls="composer-dialog"
-                onClick={openComposerModal}
-              >
-                Write a review
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section className="page-section" aria-label="Browse reviews">
-          <div className="wrap">
-            <div className="pt-[var(--s-6)] pb-[var(--s-9)]">
-              <div className="w-full items-start gap-[var(--s-6)] [display:grid] grid-cols-[280px_minmax(0,1fr)_240px] max-lg:grid-cols-[minmax(180px,220px)_minmax(0,1fr)_minmax(100px,150px)] max-lg:gap-[var(--s-4)] max-sm:grid-cols-1 max-sm:gap-[var(--s-4)]">
-                {/* Left Sidebar Filters */}
-                <aside
-                  className="sticky top-[calc(var(--nav)+var(--s-4))] min-w-0 max-sm:static"
-                  aria-label="Filter reviews"
-                >
-                  <div className="flex flex-col gap-[var(--s-3)] rounded-[var(--r-md)] border border-[var(--line)] bg-bg p-[var(--s-5)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] max-lg:gap-[var(--s-2)] max-lg:px-[var(--s-4)] max-lg:py-[var(--s-3)] max-sm:gap-[var(--s-3)] max-sm:p-[var(--s-4)]">
-                    <div className="flex items-center justify-between border-b border-[var(--line)] pb-[var(--s-2)]">
-                      <h2 className="text-[length:var(--t-h3)] font-semibold tracking-[-0.02em] text-ink max-lg:text-[length:var(--t-body)]">
-                        Filters
-                      </h2>
-                      <button
-                        className="min-h-[36px] cursor-pointer border-0 bg-transparent px-[var(--s-2)] text-[13px] text-muted underline transition-colors hover:text-ink"
-                        id="filter-reset-btn"
-                        type="button"
-                        onClick={handleResetFilters}
-                      >
-                        Reset
-                      </button>
-                    </div>
-
-                    <div className="flex min-w-0 flex-col gap-[var(--s-2)]">
-                      <label
-                        htmlFor="filter-university"
-                        className="text-[length:var(--t-small)] font-semibold text-ink max-lg:text-[length:var(--t-label)]"
-                      >
-                        University
-                      </label>
-                      <select
-                        id="filter-university"
-                        className={FILTER_CONTROL_CLASS}
-                        value={universityId}
-                        onChange={(event) => {
-                          setUniversityId(event.target.value);
-                          setPage(1);
-                        }}
-                      >
-                        <option value="">All universities</option>
-                        {universities.map((uni) => (
-                          <option key={uni.id} value={uni.id}>
-                            {uni.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="flex min-w-0 flex-col gap-[var(--s-2)]">
-                      <label
-                        htmlFor="filter-sentiment"
-                        className="text-[length:var(--t-small)] font-semibold text-ink max-lg:text-[length:var(--t-label)]"
-                      >
-                        Sentiment
-                      </label>
-                      <select
-                        id="filter-sentiment"
-                        className={FILTER_CONTROL_CLASS}
-                        value={sentiment}
-                        onChange={(event) => {
-                          setSentiment(event.target.value);
-                          setPage(1);
-                        }}
-                      >
-                        <option value="">All sentiments</option>
-                        <option value="positive">Positive</option>
-                        <option value="neutral">Neutral</option>
-                        <option value="negative">Negative</option>
-                      </select>
-                    </div>
-
-                    <div className="flex min-w-0 flex-col gap-[var(--s-2)]">
-                      <label
-                        htmlFor="filter-tag"
-                        className="text-[length:var(--t-small)] font-semibold text-ink max-lg:text-[length:var(--t-label)]"
-                      >
-                        Topic
-                      </label>
-                      <select
-                        id="filter-tag"
-                        className={FILTER_CONTROL_CLASS}
-                        value={tagId}
-                        onChange={(event) => {
-                          setTagId(event.target.value);
-                          setPage(1);
-                        }}
-                      >
-                        <option value="">All topics</option>
-                        {activeTags.map((tag) => (
-                          <option key={tag.tagId} value={tag.tagId}>
-                            {tag.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="flex min-w-0 flex-col gap-[var(--s-2)]">
-                      <label
-                        htmlFor="filter-sort"
-                        className="text-[length:var(--t-small)] font-semibold text-ink max-lg:text-[length:var(--t-label)]"
-                      >
-                        Sort by
-                      </label>
-                      <select
-                        id="filter-sort"
-                        className={FILTER_CONTROL_CLASS}
-                        value={sort}
-                        onChange={(event) => {
-                          setSort(event.target.value);
-                          setPage(1);
-                        }}
-                      >
-                        <option value="newest">Newest first</option>
-                        <option value="top">Highest voted</option>
-                      </select>
-                    </div>
-                  </div>
-                </aside>
+            <h1 id="feed-count-heading" className="sr-only">
+              Student reviews
+            </h1>
+            <div className="pt-[var(--s-5)] pb-[var(--s-9)] max-sm:pt-[var(--s-4)] max-sm:pb-[calc(var(--s-9)+var(--s-6))]">
+              {/* Responsive 3-Column Desktop / 2-Column Tablet / 1-Column Mobile Workspace */}
+              <div className="w-full items-start [display:grid] grid-cols-1 gap-[var(--s-4)] sm:grid-cols-[256px_minmax(0,1fr)] sm:gap-[var(--s-5)] lg:grid-cols-[248px_minmax(0,1fr)_120px] xl:grid-cols-[280px_minmax(0,1fr)_224px] xl:gap-[var(--s-6)]">
+                <PostsFilterRail
+                  universities={universityOptions}
+                  departments={departmentOptions}
+                  activeTags={activeTags}
+                  universityId={universityId}
+                  departmentId={departmentId}
+                  sentiment={sentiment}
+                  tagId={tagId}
+                  sort={sort}
+                  onUniversityChange={handleUniversityChange}
+                  onDepartmentChange={(nextDepartmentId) => {
+                    setDepartmentId(nextDepartmentId);
+                    setPage(1);
+                  }}
+                  onSentimentChange={(nextSentiment) => {
+                    setSentiment(nextSentiment);
+                    setPage(1);
+                  }}
+                  onTagChange={(nextTagId) => {
+                    setTagId(nextTagId);
+                    setPage(1);
+                  }}
+                  onSortChange={(nextSort) => {
+                    setSort(nextSort);
+                    setPage(1);
+                  }}
+                  onReset={handleResetFilters}
+                />
 
                 {/* Center Timeline Feed */}
                 <div className="flex min-w-0 flex-col gap-[var(--s-4)]">
-                  {/* Quick Composer Bar */}
-                  <div
-                    className="flex items-center gap-[var(--s-3)] rounded-[var(--r-md)] border border-[var(--line)] bg-bg px-[var(--s-4)] py-[var(--s-3)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-[border-color,box-shadow] duration-150 hover:border-[var(--line-strong)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
-                    id="feed-composer-prompt"
-                  >
-                    <div
-                      className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-surface text-muted"
-                      aria-hidden="true"
-                    >
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M12 20h9" />
-                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                      </svg>
-                    </div>
-                    <button
-                      className="min-h-[44px] flex-1 cursor-pointer rounded-[var(--r-btn)] border border-transparent bg-surface px-[var(--s-4)] text-left text-[length:var(--t-small)] text-muted transition-[background-color,color,border-color] duration-150 hover:border-[var(--line)] hover:text-ink"
-                      id="prompt-open-composer"
-                      type="button"
-                      onClick={openComposerModal}
-                    >
-                      What’s your experience? Write an anonymous review…
-                    </button>
-                  </div>
-
-                  {/* Feed Header */}
+                  {/* Desktop/Tablet Feed Toolbar (hidden on mobile where Filters bar + bottom-right FAB take over) */}
                   <div
                     ref={feedHeaderRef}
                     id="feed-header"
-                    className="flex scroll-mt-[calc(var(--nav)+var(--s-4))] items-baseline justify-between border-b border-[var(--line)] pb-[var(--s-2)]"
+                    className="flex scroll-mt-[calc(var(--nav)+var(--s-4))] items-center justify-between gap-[var(--s-3)] border-b border-[var(--line)] pb-[var(--s-3)] max-sm:hidden"
                   >
-                    <h2
-                      id="feed-count-heading"
-                      className="text-[length:var(--t-h3)] font-semibold tracking-[-0.02em] text-ink"
-                    >
-                      {feedError || (loadingFeed && posts.length === 0)
-                        ? "Reviews"
-                        : `Reviews (${pagination.total})`}
-                    </h2>
                     <span
-                      className="text-[length:var(--t-small)] text-muted"
+                      className="min-w-0 truncate text-[length:var(--t-label)] text-support"
                       id="feed-active-filter-text"
                       aria-live="polite"
                     >
                       {activeFilterSummary}
                     </span>
+
+                    <button
+                      className="btn btn--primary btn--sm flex-none max-lg:h-[44px]"
+                      id="open-composer"
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-controls="composer-dialog"
+                      onClick={openComposerModal}
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.65"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M9.5 3.5 12.5 6.5 5 14H2v-3l7.5-7.5Z" />
+                        <path d="M8.5 4.5 11.5 7.5" />
+                      </svg>
+                      <span>Write a review</span>
+                    </button>
                   </div>
 
                   {/* Feed Status / Error Alert */}
                   {feedError ? (
                     <div
-                      className="rounded-[var(--r-sm)] border border-[#ffc9c9] bg-[#fff5f5] p-[var(--s-3)] text-[length:var(--t-small)] text-[#c92a2a]"
+                      className="flex items-center gap-[var(--s-2)] rounded-[var(--r-md)] border border-[color-mix(in_oklab,#a22d25_28%,transparent)] bg-bg px-[var(--s-4)] py-[var(--s-3)] text-[length:var(--t-small)] text-danger"
                       id="feed-status"
                       role="status"
                       aria-live="polite"
                       data-state="error"
                     >
-                      {feedError}
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="flex-none"
+                      >
+                        <circle cx="8" cy="8" r="6" />
+                        <path d="M8 5v3.5M8 11h.01" />
+                      </svg>
+                      <span>{feedError}</span>
                     </div>
                   ) : (
                     <div
@@ -775,41 +687,6 @@ export function PostsPage() {
                       className="min-h-0"
                     />
                   )}
-
-                  {/* University Score Banner */}
-                  {scoreBanner && universityId ? (
-                    <div
-                      className="mb-[var(--s-2)] flex flex-wrap items-center justify-between gap-[var(--s-3)] rounded-[var(--r-md)] border border-[var(--line)] bg-surface px-[var(--s-4)] py-[var(--s-3)]"
-                      id="feed-score-banner"
-                    >
-                      <div className="flex flex-wrap items-baseline gap-[var(--s-2)]">
-                        <span className="text-[length:var(--t-label)] font-semibold uppercase tracking-[0.05em] text-muted">
-                          University Rating
-                        </span>
-                        <span
-                          className="text-[length:var(--t-h3)] font-bold text-ink"
-                          id="feed-score-value"
-                        >
-                          {scoreBanner.overallRating.toFixed(1)} / 5
-                        </span>
-                        <span
-                          className="text-[length:var(--t-small)] text-muted"
-                          id="feed-score-desc"
-                        >
-                          Blended score for {selectedUniversityName} (
-                          {scoreBanner.totalReviewCount} verified reviews,{" "}
-                          {scoreBanner.totalPostCount} community posts)
-                        </span>
-                      </div>
-                      <Link
-                        className="btn btn--secondary h-[44px] px-[var(--s-3)] text-[13px]"
-                        id="feed-score-link"
-                        to={`/university-reviews?universityId=${encodeURIComponent(universityId)}`}
-                      >
-                        View ratings breakdown →
-                      </Link>
-                    </div>
-                  ) : null}
 
                   {/* Posts List */}
                   <div
@@ -826,11 +703,26 @@ export function PostsPage() {
                         <div className="shimmer-card min-h-[140px] rounded-[var(--r-md)] border border-[var(--line)]" />
                       </>
                     ) : !feedError && posts.length === 0 ? (
-                      <div className="rounded-[var(--r-md)] border border-dashed border-[var(--line)] px-[var(--s-4)] py-[var(--s-8)] text-center text-muted">
-                        <h3 className="mb-[var(--s-2)] text-[18px] text-ink">
+                      <div className="flex flex-col items-center gap-[var(--s-2)] rounded-[var(--r-md)] border border-dashed border-[var(--line)] px-[var(--s-4)] py-[var(--s-8)] text-center text-support">
+                        <svg
+                          width="22"
+                          height="22"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                          className="text-support"
+                        >
+                          <circle cx="11" cy="11" r="7" />
+                          <path d="m20 20-3.5-3.5" />
+                        </svg>
+                        <h2 className="font-display text-[18px] font-medium text-ink">
                           No reviews found
-                        </h3>
-                        <p>
+                        </h2>
+                        <p className="max-w-[38ch] text-[length:var(--t-small)] leading-[1.5]">
                           No reviews match these filters. Try changing or
                           clearing the filters.
                         </p>
@@ -1039,7 +931,7 @@ export function PostsPage() {
                       aria-label="Review pagination"
                     >
                       <button
-                        className="btn btn--secondary h-[44px] px-[var(--s-3)] text-[13px]"
+                        className="btn btn--secondary btn--sm px-[var(--s-3)] text-[length:var(--t-label)] max-lg:h-[44px]"
                         id="prev-page-btn"
                         type="button"
                         disabled={pagination.page <= 1}
@@ -1048,13 +940,13 @@ export function PostsPage() {
                         Previous
                       </button>
                       <span
-                        className="text-[length:var(--t-small)] text-muted"
+                        className="text-[length:var(--t-label)] text-support"
                         id="pagination-info"
                       >
                         Page {pagination.page} of {pagination.totalPages}
                       </span>
                       <button
-                        className="btn btn--secondary h-[44px] px-[var(--s-3)] text-[13px]"
+                        className="btn btn--secondary btn--sm px-[var(--s-3)] text-[length:var(--t-label)] max-lg:h-[44px]"
                         id="next-page-btn"
                         type="button"
                         disabled={pagination.page >= pagination.totalPages}
@@ -1066,9 +958,9 @@ export function PostsPage() {
                   ) : null}
                 </div>
 
-                {/* Right Spacer Column */}
+                {/* Right Reserved Spacer Column (desktop >= 1024px) */}
                 <aside
-                  className="sticky top-[calc(var(--nav)+var(--s-4))] min-w-0 max-sm:hidden"
+                  className="hidden min-w-0 lg:sticky lg:top-[calc(var(--nav)+var(--s-4))] lg:block"
                   aria-label="Future content"
                   aria-hidden="true"
                 >
@@ -1080,222 +972,49 @@ export function PostsPage() {
         </section>
       </main>
 
-      {/* Composer Dialog */}
-      <dialog
-        ref={composerDialogRef}
-        className="chirpy-dialog max-h-[min(90vh,760px)] w-[90vw] max-w-[640px] overflow-y-auto border-0 bg-transparent p-0"
-        id="composer-dialog"
-        aria-labelledby="composer-dialog-title"
-        aria-describedby="composer-dialog-description"
+      {/* Mobile Bottom-Right Floating Compose Pill (< 640px) */}
+      <button
+        id="mobile-open-composer"
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="composer-dialog"
+        onClick={openComposerModal}
+        className="fixed right-[var(--s-4)] bottom-[calc(var(--s-5)+env(safe-area-inset-bottom))] z-[9] hidden min-h-[48px] cursor-pointer items-center justify-center gap-[var(--s-2)] rounded-full border-0 bg-ink px-[var(--s-5)] text-[length:var(--t-small)] font-semibold tracking-[-0.01em] text-bg shadow-[0_6px_20px_rgba(0,0,0,0.22)] transition-[background-color,transform] duration-150 hover:bg-[#333333] active:scale-[0.985] motion-reduce:transition-none max-sm:inline-flex"
       >
-        <div className="flex flex-col gap-[var(--s-4)] rounded-[var(--r-lg)] border border-[var(--line)] bg-bg p-[var(--s-5)] shadow-[0_12px_32px_rgba(0,0,0,0.12)]">
-          <div className="flex items-center justify-between">
-            <h2
-              id="composer-dialog-title"
-              className="text-[length:var(--t-h3)] font-semibold text-ink"
-            >
-              Share your review
-            </h2>
-            <button
-              className="min-h-[44px] min-w-[44px] cursor-pointer border-0 bg-transparent p-[var(--s-2)] text-[18px] text-muted hover:text-ink"
-              id="composer-dialog-close"
-              type="button"
-              aria-label="Close review form"
-              onClick={closeComposerModal}
-            >
-              ✕
-            </button>
-          </div>
-          <p
-            className="text-[length:var(--t-small)] leading-[1.45] text-muted"
-            id="composer-dialog-description"
-          >
-            Your review is anonymous. Your username and email are never shown.
-          </p>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M8 3v10M3 8h10" />
+        </svg>
+        <span>Write review</span>
+      </button>
 
-          {!user ? (
-            <div
-              className="flex flex-col gap-[var(--s-4)] rounded-[var(--r-sm)] bg-surface p-[var(--s-4)] text-[length:var(--t-small)] text-muted"
-              id="composer-unauth"
-            >
-              <p>
-                Sign in to write a review from your university or vote on
-                reviews.
-              </p>
-              <Link
-                ref={composerSignInLinkRef}
-                className="btn btn--primary"
-                to="/"
-              >
-                Sign in to review
-              </Link>
-            </div>
-          ) : (
-            <form
-              className="flex flex-col gap-[var(--s-4)]"
-              id="composer-form"
-              noValidate
-              onSubmit={(event) => {
-                void handleComposerSubmit(event);
-              }}
-            >
-              <div
-                className="flex flex-col gap-0.5 rounded-[var(--r-sm)] border-l-[3px] border-l-accent bg-surface p-[var(--s-3)]"
-                id="composer-affiliation"
-              >
-                <span className="text-[length:var(--t-label)] font-semibold text-muted">
-                  Posting for
-                </span>
-                <strong
-                  className="text-[length:var(--t-small)] font-semibold text-ink"
-                  id="composer-affiliation-text"
-                >
-                  {affiliationText}
-                </strong>
-                {user.isVerified ? (
-                  <p
-                    className="mt-1 text-[13px] font-medium leading-[1.4] text-mint-ink"
-                    id="composer-verification-note"
-                    data-state="verified"
-                  >
-                    Verified student · 2× vote weight active
-                  </p>
-                ) : (
-                  <p
-                    className="mt-1 text-[13px] leading-[1.4] text-muted"
-                    id="composer-verification-note"
-                  >
-                    Unverified account ·{" "}
-                    <Link
-                      className="m-link text-ink underline"
-                      to="/verify-edu"
-                      onClick={closeComposerModal}
-                    >
-                      Verify university email
-                    </Link>{" "}
-                    for 2× vote weight and campus ratings.
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-[var(--s-2)]">
-                <label
-                  htmlFor="post-sentiment"
-                  className="text-[length:var(--t-small)] font-semibold text-ink"
-                >
-                  Sentiment
-                </label>
-                <select
-                  ref={composerFirstControlRef}
-                  id="post-sentiment"
-                  name="sentiment"
-                  required
-                  className={`${MODAL_CONTROL_CLASS} min-h-[44px]`}
-                  value={composerSentiment}
-                  onChange={(event) => setComposerSentiment(event.target.value)}
-                >
-                  <option value="positive">Positive experience</option>
-                  <option value="neutral">Neutral / Balanced</option>
-                  <option value="negative">Negative / Critical</option>
-                </select>
-              </div>
-
-              <fieldset className="m-0 flex flex-col gap-[var(--s-2)] border-0 p-0">
-                <legend className="mb-[var(--s-2)] text-[length:var(--t-small)] font-semibold text-ink">
-                  Topics (select up to 3)
-                </legend>
-                <div
-                  className="flex flex-wrap gap-[var(--s-2)]"
-                  id="composer-tags-container"
-                  role="group"
-                  aria-label="Topic tags"
-                >
-                  {activeTags.length === 0 ? (
-                    <span className="text-[length:var(--t-small)] text-muted">
-                      Loading topics...
-                    </span>
-                  ) : (
-                    activeTags.map((tag) => {
-                      const checked = composerTags.includes(tag.tagId);
-                      return (
-                        <label
-                          key={tag.tagId}
-                          className={`tag-pill-check relative inline-flex min-h-[44px] cursor-pointer select-none items-center gap-[var(--s-1)] rounded-[var(--r-btn)] border px-3 py-2 text-[13px] transition-all duration-150 ${
-                            checked
-                              ? "border-ink bg-ink text-white"
-                              : "border-[var(--line)] text-muted hover:border-ink hover:text-ink"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            name="tags"
-                            value={tag.tagId}
-                            checked={checked}
-                            onChange={() => handleToggleComposerTag(tag.tagId)}
-                            className="absolute h-0 w-0 opacity-0"
-                          />
-                          <span>#{tag.name}</span>
-                        </label>
-                      );
-                    })
-                  )}
-                </div>
-              </fieldset>
-
-              <div className="flex flex-col gap-[var(--s-2)]">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="post-content"
-                    className="text-[length:var(--t-small)] font-semibold text-ink"
-                  >
-                    Your review
-                  </label>
-                  <span
-                    className={`text-[length:var(--t-label)] ${
-                      composerContent.length > 2000
-                        ? "text-[#c92a2a]"
-                        : "text-muted"
-                    }`}
-                    id="char-counter"
-                  >
-                    {composerContent.length} / 2000
-                  </span>
-                </div>
-                <textarea
-                  id="post-content"
-                  name="content"
-                  rows={5}
-                  minLength={10}
-                  maxLength={2000}
-                  required
-                  placeholder="Describe coursework quality, teaching support, facilities, or campus life..."
-                  className={`${MODAL_CONTROL_CLASS} min-h-[100px] resize-y leading-[1.5]`}
-                  value={composerContent}
-                  onChange={(event) => setComposerContent(event.target.value)}
-                />
-              </div>
-
-              <button
-                className="btn btn--primary h-[44px] w-full"
-                id="composer-submit-btn"
-                type="submit"
-                disabled={composerSubmitting}
-              >
-                Publish review
-              </button>
-              <p
-                className="chirpy-status text-[length:var(--t-small)]"
-                id="composer-status"
-                role="status"
-                aria-live="polite"
-                data-state={composerStatus.state || undefined}
-              >
-                {composerStatus.text}
-              </p>
-            </form>
-          )}
-        </div>
-      </dialog>
+      <PostComposerDialog
+        dialogRef={composerDialogRef}
+        firstControlRef={composerFirstControlRef}
+        signInLinkRef={composerSignInLinkRef}
+        user={user}
+        affiliationText={affiliationText}
+        activeTags={activeTags}
+        maxTags={MAX_COMPOSER_TAGS}
+        sentiment={composerSentiment}
+        selectedTags={composerTags}
+        content={composerContent}
+        submitting={composerSubmitting}
+        status={composerStatus}
+        onSentimentChange={setComposerSentiment}
+        onToggleTag={handleToggleComposerTag}
+        onContentChange={setComposerContent}
+        onSubmit={handleComposerSubmit}
+        onClose={closeComposerModal}
+      />
 
       {/* Report Dialog */}
       <dialog

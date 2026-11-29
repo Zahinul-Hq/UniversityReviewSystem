@@ -367,8 +367,11 @@ describe("Chirpy migrated pages", () => {
       await screen.findByText("Great faculty support in the CS labs."),
     ).toBeVisible();
 
-    await user.selectOptions(screen.getByLabelText("University"), "u-bracu");
-    expect(await screen.findByText("4.3 / 5")).toBeVisible();
+    // Defaults to the signed-in user's university and department automatically
+    expect(screen.getByLabelText("University")).toHaveValue("BRAC University");
+    expect(screen.getByLabelText("Department")).toHaveValue("Computer Science");
+    expect(screen.queryByText("4.3 / 5")).toBeNull();
+    expect(screen.queryByText(/University rating/i)).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Upvote this review" }));
     await waitFor(() => {
@@ -384,6 +387,285 @@ describe("Chirpy migrated pages", () => {
     expect(
       await screen.findByText("Review published successfully!"),
     ).toHaveAttribute("data-state", "success");
+  });
+
+  it("removes hero, defaults to user campus/department, supports searchable campus & department comboboxes, collapsible topic filter, and composer sentiment", async () => {
+    const requestedUrls: string[] = [];
+    let submittedPayload: Record<string, unknown> | null = null;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        requestedUrls.push(url);
+        if (url === "/api/auth/me") {
+          return jsonResponse({
+            user: {
+              userId: "u-1",
+              username: "student1",
+              universityDepartmentId: "ud-1",
+              isVerified: true,
+              role: "user",
+              isProfileComplete: true,
+            },
+          });
+        }
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({
+            universityDepartments: [
+              {
+                universityDepartmentId: "ud-1",
+                universityId: "u-bracu",
+                universityName: "BRAC University",
+                universityShortName: "BRACU",
+                departmentId: "d-cs",
+                departmentName: "Computer Science",
+                departmentAbbreviation: "CS",
+                eduMailDomains: ["g.bracu.ac.bd"],
+              },
+              {
+                universityDepartmentId: "ud-2",
+                universityId: "u-nsu",
+                universityName: "North South University",
+                universityShortName: "NSU",
+                departmentId: "d-eee",
+                departmentName: "Electrical Engineering",
+                departmentAbbreviation: "EEE",
+                eduMailDomains: ["northsouth.edu"],
+              },
+            ],
+          });
+        }
+        if (url === "/api/posts/tags") {
+          return jsonResponse({
+            tags: [
+              { tagId: "t-1", name: "Academics & Co-curricular" },
+              { tagId: "t-2", name: "Campus Culture" },
+            ],
+          });
+        }
+        if (url.startsWith("/api/posts?")) {
+          return jsonResponse({
+            posts: [
+              {
+                postId: "p-1",
+                content: "Updated labs and steady mentorship.",
+                sentiment: "neutral",
+                createdAt: new Date().toISOString(),
+                score: 3,
+                userVote: 0,
+                isAuthor: false,
+                authorVerified: true,
+                university: { name: "BRAC University", shortName: "BRACU" },
+                department: { name: "Computer Science", abbreviation: "CS" },
+                tags: [{ tagId: "t-1", name: "Academics & Co-curricular" }],
+              },
+            ],
+            pagination: { page: 1, totalPages: 1, total: 1 },
+          });
+        }
+        if (url.startsWith("/api/scores/universities/")) {
+          return jsonResponse({
+            overallRating: 4.1,
+            totalReviewCount: 10,
+            totalPostCount: 3,
+          });
+        }
+        if (url === "/api/posts" && init?.method === "POST") {
+          submittedPayload = JSON.parse(String(init.body)) as Record<
+            string,
+            unknown
+          >;
+          return jsonResponse({ postId: "p-3" }, 201);
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/posts"]}>
+        <PostsPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText(
+        "Updated labs and steady mentorship.",
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeVisible();
+
+    // Hero, visible "Reviews (N)", score banner, and duplicate prompt bar are removed
+    expect(screen.queryByText("Reviews (1)")).toBeNull();
+    expect(screen.queryByText(/University rating/i)).toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Student reviews" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /What’s your experience/i }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Write review" }),
+    ).toHaveAttribute("aria-controls", "composer-dialog");
+
+    // Initial feed query defaults to signed-in user's university and department
+    expect(
+      requestedUrls.some(
+        (u) => u.includes("universityId=u-bracu") && u.includes("departmentId=d-cs"),
+      ),
+    ).toBe(true);
+
+    // Searchable University combobox filters by shortName and switches university (resetting department)
+    const universityInput = screen.getByLabelText("University");
+    await user.click(universityInput);
+    await user.type(universityInput, "NSU");
+    await user.click(
+      screen.getByRole("option", { name: /North South University/i }),
+    );
+    await waitFor(() => {
+      expect(
+        requestedUrls.some(
+          (u) => u.includes("universityId=u-nsu") && !u.includes("departmentId=d-cs"),
+        ),
+      ).toBe(true);
+    });
+
+    // Searchable Department combobox filters by abbreviation and emits departmentId
+    const departmentInput = screen.getByLabelText("Department");
+    await user.click(departmentInput);
+    await user.type(departmentInput, "EEE");
+    await user.click(
+      screen.getByRole("option", { name: /Electrical Engineering/i }),
+    );
+    await waitFor(() => {
+      expect(
+        requestedUrls.some(
+          (u) => u.includes("universityId=u-nsu") && u.includes("departmentId=d-eee"),
+        ),
+      ).toBe(true);
+    });
+
+    // Topic side flyout starts closed, closes on Escape restoring focus, and closes after selecting a topic
+    const topicToggle = screen.getByRole("button", { name: /Topic/i });
+    expect(topicToggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(topicToggle);
+    expect(topicToggle).toHaveAttribute("aria-expanded", "true");
+    await user.keyboard("{Escape}");
+    expect(topicToggle).toHaveAttribute("aria-expanded", "false");
+    expect(topicToggle).toHaveFocus();
+
+    await user.click(topicToggle);
+    expect(topicToggle).toHaveAttribute("aria-expanded", "true");
+    await user.click(
+      screen.getByRole("button", { name: "Academics & Co-curricular" }),
+    );
+    await waitFor(() => {
+      expect(requestedUrls.some((u) => u.includes("tagId=t-1"))).toBe(true);
+    });
+    expect(topicToggle).toHaveAttribute("aria-expanded", "false");
+
+    // Mobile filter toggle starts collapsed and toggles aria-expanded
+    const mobileToggle = screen.getByRole("button", { name: /Filters/i });
+    expect(mobileToggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(mobileToggle);
+    expect(mobileToggle).toHaveAttribute("aria-expanded", "true");
+
+    // 1-click Sort and Sentiment controls emit exact API queries
+    await user.click(screen.getByRole("button", { name: "Top voted" }));
+    await waitFor(() => {
+      expect(requestedUrls.some((u) => u.includes("sort=top"))).toBe(true);
+    });
+
+    await user.click(screen.getByRole("button", { name: "Negative" }));
+    await waitFor(() => {
+      expect(requestedUrls.some((u) => u.includes("sentiment=negative"))).toBe(
+        true,
+      );
+    });
+
+    // Reset button clears all filters (including university & department) back to all reviews
+    const resetBtn = screen.getByRole("button", { name: "Reset" });
+    expect(resetBtn).toBeEnabled();
+    await user.click(resetBtn);
+    await waitFor(() => {
+      expect(resetBtn).toBeDisabled();
+    });
+    expect(
+      requestedUrls[requestedUrls.length - 1],
+    ).toBe("/api/posts?page=1&limit=20&sort=newest");
+
+    // Composer 1-click sentiment radio submits chosen sentiment
+    await user.click(screen.getByRole("button", { name: "Write a review" }));
+    const composerDialog = screen.getByRole("dialog", {
+      name: "Share your review",
+    });
+    await user.click(within(composerDialog).getByLabelText("Neutral"));
+    await user.type(
+      within(composerDialog).getByLabelText("Your review"),
+      "Balanced workload across core courses and labs.",
+    );
+    await user.click(
+      within(composerDialog).getByRole("button", { name: "Publish review" }),
+    );
+
+    await waitFor(() => {
+      expect(submittedPayload).toMatchObject({
+        sentiment: "neutral",
+        content: "Balanced workload across core courses and labs.",
+      });
+    });
+  });
+
+  it("defaults PostsPage to all universities and departments for guests", async () => {
+    const requestedUrls: string[] = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        requestedUrls.push(url);
+        if (url === "/api/auth/me") return jsonResponse({}, 401);
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({
+            universityDepartments: [
+              {
+                universityDepartmentId: "ud-1",
+                universityId: "u-bracu",
+                universityName: "BRAC University",
+                universityShortName: "BRACU",
+                departmentId: "d-cs",
+                departmentName: "Computer Science",
+                departmentAbbreviation: "CS",
+                eduMailDomains: ["g.bracu.ac.bd"],
+              },
+            ],
+          });
+        }
+        if (url === "/api/posts/tags") {
+          return jsonResponse({ tags: [] });
+        }
+        if (url.startsWith("/api/posts?")) {
+          return jsonResponse({
+            posts: [],
+            pagination: { page: 1, totalPages: 1, total: 0 },
+          });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/posts"]}>
+        <PostsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("No reviews found")).toBeVisible();
+    expect(screen.getByLabelText("University")).toHaveValue("");
+    expect(screen.getByLabelText("Department")).toHaveValue("");
+    expect(
+      requestedUrls.find((u) => u.startsWith("/api/posts?")),
+    ).toBe("/api/posts?page=1&limit=20&sort=newest");
   });
 
   it("filters universities and displays category breakdown on UniversityReviewsPage", async () => {

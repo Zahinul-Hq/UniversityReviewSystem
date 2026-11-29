@@ -25,6 +25,7 @@ export type DepartmentSummary = {
 
 export type PostDetail = {
   postId: string;
+  title: string | null;
   content: string;
   sentiment: Sentiment;
   status: string;
@@ -32,6 +33,7 @@ export type PostDetail = {
   updatedAt: string;
   university: UniversitySummary;
   department: DepartmentSummary;
+  authorUsername: string;
   authorVerified: boolean;
   tags: { tagId: string; name: string }[];
   score: number;
@@ -42,9 +44,10 @@ export type PostDetail = {
 };
 
 export type CreatePostInput = {
+  title: string;
   content: string;
   sentiment: Sentiment;
-  tagIds?: string[];
+  tagIds: string[];
 };
 
 export type ReportInput = {

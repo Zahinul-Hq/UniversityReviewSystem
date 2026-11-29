@@ -115,7 +115,7 @@ individual page without a product-level design decision.
 - Use plain language that tells students what a control or page does.
 - Keep account authentication, primary-email verification, and university verification distinct in
   labels and help text.
-- Do not expose a review or post author's identity in public-facing UI.
+- Posts display the author's pseudonymous `@username` and campus affiliation; never expose email addresses or personal identity in public-facing UI.
 - Show real product functionality where a visual helps. Do not add a generic dashboard mockup,
   stock imagery presented as Chirpy's product, or invented social proof.
 - For account and review workflows, prioritize form clarity and the task flow over marketing
@@ -140,6 +140,7 @@ client/
       Navbar.tsx                 # Shared fixed header (app + step variants) and mobile drawer
       Footer.tsx                 # Shared dark closing footer
       FormField.tsx              # Accessible labeled inputs, selects, arrows, and status helpers
+      PostCard.tsx               # Minimal review post card with @username, campus, sentiment badge, See more, and half-cut endorse pill
       AccountShell.tsx           # Shared 5:7 split onboarding layout and steps rail
     pages/
       AuthPage.tsx               # / (Login + Signup tabs)

@@ -64,8 +64,7 @@ export function Footer({
                 <span>Chirpy</span>
               </a>
               <p className="footer__lede">
-                Anonymous university reviews and structured campus ratings by
-                students.
+                Student university reviews and structured campus ratings.
               </p>
             </div>
             <div className="span-3 start-7 footer__col">

@@ -21,11 +21,13 @@ type PostComposerDialogProps = {
   maxTags: number;
   sentiment: ComposerSentiment;
   selectedTags: string[];
+  title: string;
   content: string;
   submitting: boolean;
   status: ComposerStatusMessage;
   onSentimentChange: (nextSentiment: ComposerSentiment) => void;
   onToggleTag: (tagId: string) => void;
+  onTitleChange: (nextTitle: string) => void;
   onContentChange: (nextContent: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   onClose: () => void;
@@ -67,11 +69,13 @@ export function PostComposerDialog({
   maxTags,
   sentiment,
   selectedTags,
+  title,
   content,
   submitting,
   status,
   onSentimentChange,
   onToggleTag,
+  onTitleChange,
   onContentChange,
   onSubmit,
   onClose,
@@ -82,6 +86,7 @@ export function PostComposerDialog({
     }
   }
 
+  const isTitleOverLimit = title.length > 50;
   const isOverLimit = content.length > 2000;
 
   return (
@@ -106,7 +111,7 @@ export function PostComposerDialog({
               className="text-[length:var(--t-small)] leading-[1.45] text-support"
               id="composer-dialog-description"
             >
-              Your review is anonymous. Your username and email are never shown.
+              Published under your @username and campus. Your email is never shown.
             </p>
           </div>
           <button
@@ -242,7 +247,7 @@ export function PostComposerDialog({
             <fieldset className="m-0 flex flex-col gap-[var(--s-2)] border-0 p-0">
               <div className="mb-[var(--s-2)] flex items-baseline justify-between gap-[var(--s-2)]">
                 <legend className="p-0 text-[length:var(--t-small)] font-medium text-ink">
-                  Topics (select up to {maxTags})
+                  Topics (select 1–{maxTags})
                 </legend>
                 <span className="text-[length:var(--t-label)] tabular-nums text-support">
                   {selectedTags.length} / {maxTags}
@@ -289,6 +294,40 @@ export function PostComposerDialog({
                 )}
               </div>
             </fieldset>
+
+            {/* Review title */}
+            <div className="flex flex-col gap-[var(--s-2)]">
+              <div className="flex items-baseline justify-between gap-[var(--s-2)]">
+                <label
+                  htmlFor="post-title"
+                  className="text-[length:var(--t-small)] font-medium text-ink"
+                >
+                  Title
+                </label>
+                <span
+                  className={`text-[length:var(--t-label)] tabular-nums ${
+                    isTitleOverLimit ? "text-danger" : "text-support"
+                  }`}
+                  id="title-char-counter"
+                >
+                  {title.length} / 50
+                </span>
+              </div>
+              <input
+                id="post-title"
+                name="title"
+                type="text"
+                minLength={3}
+                maxLength={50}
+                required
+                aria-invalid={status.state === "error" ? "true" : undefined}
+                aria-describedby="composer-status"
+                placeholder="Short headline..."
+                className="h-[44px] w-full rounded-[var(--r-sm)] border border-[var(--line)] bg-bg px-[var(--s-3)] font-[inherit] text-[length:var(--t-body)] text-ink transition-colors duration-150 placeholder:text-support hover:border-[var(--line-strong)] focus:border-ink"
+                value={title}
+                onChange={(event) => onTitleChange(event.target.value)}
+              />
+            </div>
 
             {/* Review body */}
             <div className="flex flex-col gap-[var(--s-2)]">

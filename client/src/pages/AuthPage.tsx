@@ -148,8 +148,8 @@ export function AuthPage() {
                     University reviews for students
                   </h1>
                   <p className="hero__lead mt-6 max-w-[40ch] text-muted">
-                    Sign in with your username or email to publish anonymous campus
-                    posts, endorse reviews, and rate your university.
+                    Sign in with your username or email to publish campus posts,
+                    endorse reviews, and rate your university.
                   </p>
                   <ul
                     className="onboarding-steps onboarding-steps--hide-mobile onboarding-steps--login mt-8 flex flex-col max-lg:mt-6"
@@ -175,10 +175,10 @@ export function AuthPage() {
                       </span>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="text-[16px] font-medium leading-[1.35] text-ink">
-                          Publicly anonymous posts
+                          Pseudonymous campus posts
                         </span>
                         <span className="text-[14px] leading-[1.45] text-muted">
-                          Your username stays hidden on community feeds.
+                          Posts show your @username while your email stays private.
                         </span>
                       </div>
                     </li>

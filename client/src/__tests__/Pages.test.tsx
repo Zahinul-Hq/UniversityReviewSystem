@@ -268,12 +268,16 @@ describe("Chirpy migrated pages", () => {
     let postsState = [
       {
         postId: "p-1",
+        title: "Strong CS lab support",
         content: "Great faculty support in the CS labs.",
         sentiment: "positive",
         createdAt: new Date().toISOString(),
         score: 5,
+        upvotes: 6,
+        downvotes: 1,
         userVote: 0,
         isAuthor: false,
+        authorUsername: "campus_reviewer",
         authorVerified: true,
         university: { name: "BRAC University", shortName: "BRACU" },
         department: { name: "Computer Science", abbreviation: "CS" },
@@ -331,18 +335,27 @@ describe("Chirpy migrated pages", () => {
           });
         }
         if (url === "/api/posts/p-1/vote" && init?.method === "POST") {
-          return jsonResponse({ score: 7, userVote: 1 });
+          return jsonResponse({
+            score: 6,
+            upvotes: 7,
+            downvotes: 1,
+            userVote: 1,
+          });
         }
         if (url === "/api/posts" && init?.method === "POST") {
           postsState = [
             {
               postId: "p-2",
+              title: "Quiet library & solid labs",
               content: "Solid lab resources and quiet library floors.",
               sentiment: "positive",
               createdAt: new Date().toISOString(),
               score: 0,
+              upvotes: 0,
+              downvotes: 0,
               userVote: 0,
               isAuthor: true,
+              authorUsername: "student1",
               authorVerified: true,
               university: { name: "BRAC University", shortName: "BRACU" },
               department: { name: "Computer Science", abbreviation: "CS" },
@@ -363,33 +376,164 @@ describe("Chirpy migrated pages", () => {
       </MemoryRouter>,
     );
 
+    const firstCard = (
+      await screen.findByText("Great faculty support in the CS labs.")
+    ).closest("article");
+    expect(firstCard).not.toBeNull();
+    const withinFirstCard = within(firstCard as HTMLElement);
     expect(
-      await screen.findByText("Great faculty support in the CS labs."),
+      withinFirstCard.getByRole("heading", {
+        level: 2,
+        name: "Strong CS lab support",
+      }),
     ).toBeVisible();
+    expect(withinFirstCard.getByText("@campus_reviewer")).toBeVisible();
+    expect(withinFirstCard.getByText(/BRAC University/)).toBeVisible();
+    expect(withinFirstCard.getByText("CS")).toBeVisible();
+    expect(withinFirstCard.getByText("Verified student")).toBeInTheDocument();
+    expect(withinFirstCard.getByText("Positive")).toBeVisible();
+    expect(withinFirstCard.getByText("#Academics")).toBeVisible();
+    expect(
+      withinFirstCard.getByRole("button", { name: "Report review" }),
+    ).toBeVisible();
+    expect(
+      withinFirstCard.queryByRole("button", { name: "Delete review" }),
+    ).toBeNull();
 
-    // Defaults to the signed-in user's university and department automatically
-    expect(screen.getByLabelText("University")).toHaveValue("BRAC University");
-    expect(screen.getByLabelText("Department")).toHaveValue("Computer Science");
+    // Defaults to all universities and departments sorted by newest
+    expect(screen.getByLabelText("University")).toHaveValue("");
+    expect(screen.getByLabelText("Department")).toHaveValue("");
     expect(screen.queryByText("4.3 / 5")).toBeNull();
     expect(screen.queryByText(/University rating/i)).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Upvote this review" }));
+    await user.click(
+      withinFirstCard.getByRole("button", { name: "Agree with this review" }),
+    );
     await waitFor(() => {
-      expect(screen.getByText("7")).toBeVisible();
+      expect(withinFirstCard.getByText("7")).toBeVisible();
+      expect(withinFirstCard.getByText("1")).toBeVisible();
     });
 
     await user.click(screen.getByRole("button", { name: "Write a review" }));
+    const firstComposer = screen.getByRole("dialog", {
+      name: "Share your review",
+    });
+    await user.click(within(firstComposer).getByLabelText("#Academics"));
     await user.type(
-      screen.getByLabelText("Your review"),
+      within(firstComposer).getByLabelText("Title"),
+      "Quiet library & solid labs",
+    );
+    await user.type(
+      within(firstComposer).getByLabelText("Your review"),
       "Solid lab resources and quiet library floors.",
     );
-    await user.click(screen.getByRole("button", { name: "Publish review" }));
+    await user.click(
+      within(firstComposer).getByRole("button", { name: "Publish review" }),
+    );
     expect(
       await screen.findByText("Review published successfully!"),
     ).toHaveAttribute("data-state", "success");
+
+    const ownCard = (
+      await screen.findByText("Solid lab resources and quiet library floors.")
+    ).closest("article");
+    expect(ownCard).not.toBeNull();
+    const withinOwnCard = within(ownCard as HTMLElement);
+    expect(
+      withinOwnCard.getByRole("heading", {
+        level: 2,
+        name: "Quiet library & solid labs",
+      }),
+    ).toBeVisible();
+    expect(withinOwnCard.getByText("@student1")).toBeVisible();
+    expect(
+      withinOwnCard.getByRole("button", { name: "Agree with this review" }),
+    ).toBeDisabled();
+    expect(
+      withinOwnCard.getByRole("button", { name: "Disagree with this review" }),
+    ).toBeDisabled();
+    expect(
+      withinOwnCard.queryByRole("button", { name: "Report review" }),
+    ).toBeNull();
+    expect(
+      withinOwnCard.queryByRole("button", { name: "Delete review" }),
+    ).toBeNull();
   });
 
-  it("removes hero, defaults to user campus/department, supports searchable campus & department comboboxes, collapsible topic filter, and composer sentiment", async () => {
+  it("collapses long posts behind See more / See less and falls back cleanly when authorUsername is absent", async () => {
+    const longContent =
+      "Lab facilities are modern and faculty office hours are genuinely helpful if you prepare questions ahead of time. Project courses push you to build real systems instead of memorizing slides, and seniors in the CS club run great review sessions before midterms. Course advising does get stressful right before deadlines, so plan backup sections early every semester.";
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/auth/me") return jsonResponse({}, 401);
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({ universityDepartments: [] });
+        }
+        if (url === "/api/posts/tags") {
+          return jsonResponse({ tags: [] });
+        }
+        if (url.startsWith("/api/posts?")) {
+          return jsonResponse({
+            posts: [
+              {
+                postId: "p-long",
+                title: null,
+                content: longContent,
+                sentiment: "negative",
+                createdAt: new Date().toISOString(),
+                score: -1,
+                upvotes: 0,
+                downvotes: 1,
+                userVote: 0,
+                isAuthor: false,
+                authorVerified: false,
+                university: { name: "BRAC University", shortName: "BRACU" },
+                department: { name: "Computer Science", abbreviation: "CS" },
+                tags: [{ tagId: "t-1", name: "Advising" }],
+              },
+            ],
+            pagination: { page: 1, totalPages: 1, total: 1 },
+          });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/posts"]}>
+        <PostsPage />
+      </MemoryRouter>,
+    );
+
+    const seeMoreBtn = await screen.findByRole("button", { name: "See more" });
+    const card = seeMoreBtn.closest("article");
+    expect(card).not.toBeNull();
+    const withinCard = within(card as HTMLElement);
+
+    expect(withinCard.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(withinCard.getByText("Student")).toBeVisible();
+    expect(withinCard.queryByText("@")).toBeNull();
+    expect(withinCard.getByText("Negative")).toBeVisible();
+    expect(withinCard.getByText("#Advising")).toBeVisible();
+    expect(withinCard.queryByText(/plan backup sections early every semester/i)).toBeNull();
+
+    await user.click(seeMoreBtn);
+    expect(
+      withinCard.getByText(/plan backup sections early every semester/i),
+    ).toBeVisible();
+    const seeLessBtn = withinCard.getByRole("button", { name: "See less" });
+    expect(seeLessBtn).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(seeLessBtn);
+    expect(
+      withinCard.getByRole("button", { name: "See more" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("removes hero, defaults to newest across all campuses, supports searchable campus & department comboboxes, collapsible topic filter, and composer sentiment", async () => {
     const requestedUrls: string[] = [];
     let submittedPayload: Record<string, unknown> | null = null;
 
@@ -452,8 +596,11 @@ describe("Chirpy migrated pages", () => {
                 sentiment: "neutral",
                 createdAt: new Date().toISOString(),
                 score: 3,
+                upvotes: 4,
+                downvotes: 1,
                 userVote: 0,
                 isAuthor: false,
+                authorUsername: "lab_senior",
                 authorVerified: true,
                 university: { name: "BRAC University", shortName: "BRACU" },
                 department: { name: "Computer Science", abbreviation: "CS" },
@@ -509,12 +656,10 @@ describe("Chirpy migrated pages", () => {
       screen.getByRole("button", { name: "Write review" }),
     ).toHaveAttribute("aria-controls", "composer-dialog");
 
-    // Initial feed query defaults to signed-in user's university and department
+    // Initial feed query defaults to all campuses/departments sorted by newest
     expect(
-      requestedUrls.some(
-        (u) => u.includes("universityId=u-bracu") && u.includes("departmentId=d-cs"),
-      ),
-    ).toBe(true);
+      requestedUrls.find((u) => u.startsWith("/api/posts?")),
+    ).toBe("/api/posts?page=1&limit=20&sort=newest");
 
     // Searchable University combobox filters by shortName and switches university (resetting department)
     const universityInput = screen.getByLabelText("University");
@@ -601,6 +746,13 @@ describe("Chirpy migrated pages", () => {
       name: "Share your review",
     });
     await user.click(within(composerDialog).getByLabelText("Neutral"));
+    await user.click(
+      within(composerDialog).getByLabelText("#Academics & Co-curricular"),
+    );
+    await user.type(
+      within(composerDialog).getByLabelText("Title"),
+      "Balanced core workload",
+    );
     await user.type(
       within(composerDialog).getByLabelText("Your review"),
       "Balanced workload across core courses and labs.",
@@ -611,7 +763,9 @@ describe("Chirpy migrated pages", () => {
 
     await waitFor(() => {
       expect(submittedPayload).toMatchObject({
+        title: "Balanced core workload",
         sentiment: "neutral",
+        tagIds: ["t-1"],
         content: "Balanced workload across core courses and labs.",
       });
     });

@@ -263,6 +263,7 @@ export const posts = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.userId),
+    title: varchar("title", { length: 50 }),
     content: text("content").notNull(),
     sentiment: varchar("sentiment").notNull(),
     status: varchar("status").notNull(),

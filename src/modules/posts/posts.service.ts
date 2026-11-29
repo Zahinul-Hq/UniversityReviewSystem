@@ -33,6 +33,18 @@ export class PostsService {
     userId: string,
     input: CreatePostInput,
   ): Promise<PostDetail> {
+    const title = input.title?.trim();
+    if (!title || title.length < 3) {
+      throw new BadRequestError(
+        "Review title must be at least 3 characters long",
+      );
+    }
+    if (title.length > 50) {
+      throw new BadRequestError(
+        "Review title cannot exceed 50 characters",
+      );
+    }
+
     const content = input.content?.trim();
     if (!content || content.length < 10) {
       throw new BadRequestError(
@@ -62,30 +74,32 @@ export class PostsService {
       );
     }
 
-    let validTagIds: string[] = [];
-    if (input.tagIds && Array.isArray(input.tagIds)) {
-      if (input.tagIds.length > 5) {
-        throw new BadRequestError("You can attach at most 5 tags per review");
-      }
+    const rawTagIds = Array.isArray(input.tagIds) ? input.tagIds : [];
+    const uniqueTagIds = Array.from(new Set(rawTagIds));
+    if (uniqueTagIds.length < 1) {
+      throw new BadRequestError("Select at least 1 topic tag for your review");
+    }
+    if (uniqueTagIds.length > 2) {
+      throw new BadRequestError("You can attach at most 2 tags per review");
+    }
 
-      const uniqueTagIds = Array.from(new Set(input.tagIds));
-      for (const id of uniqueTagIds) {
-        if (typeof id !== "string" || !UUID_REGEX.test(id)) {
-          throw new BadRequestError("Invalid tag ID format");
-        }
+    for (const id of uniqueTagIds) {
+      if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+        throw new BadRequestError("Invalid tag ID format");
       }
+    }
 
-      validTagIds = await postsQueries.findActiveTagsByIds(uniqueTagIds);
-      if (validTagIds.length !== uniqueTagIds.length) {
-        throw new BadRequestError(
-          "One or more selected tags do not exist or are inactive",
-        );
-      }
+    const validTagIds = await postsQueries.findActiveTagsByIds(uniqueTagIds);
+    if (validTagIds.length !== uniqueTagIds.length) {
+      throw new BadRequestError(
+        "One or more selected tags do not exist or are inactive",
+      );
     }
 
     const postId = await postsQueries.createPost(
       userId,
       {
+        title,
         content,
         sentiment: input.sentiment,
         tagIds: validTagIds,

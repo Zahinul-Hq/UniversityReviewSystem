@@ -87,6 +87,7 @@ export const postsQueries = {
         .insert(posts)
         .values({
           userId,
+          title: input.title,
           content: input.content,
           sentiment: input.sentiment,
           status: "published",
@@ -128,12 +129,14 @@ export const postsQueries = {
     const postRows = await db
       .select({
         postId: posts.postId,
+        title: posts.title,
         content: posts.content,
         sentiment: posts.sentiment,
         status: posts.status,
         createdAt: posts.createdAt,
         updatedAt: posts.updatedAt,
         authorUserId: posts.userId,
+        authorUsername: users.username,
         authorVerified: users.isVerified,
         universityId: universities.universityId,
         universityName: universities.name,
@@ -178,6 +181,7 @@ export const postsQueries = {
 
     return {
       postId: post.postId,
+      title: post.title ?? null,
       content: post.content,
       sentiment: post.sentiment as PostDetail["sentiment"],
       status: post.status,
@@ -193,6 +197,7 @@ export const postsQueries = {
         name: post.departmentName,
         abbreviation: post.departmentAbbreviation,
       },
+      authorUsername: post.authorUsername?.trim() || "student",
       authorVerified: post.authorVerified,
       tags: attachedTags,
       score: voteStats.score,
@@ -261,12 +266,14 @@ export const postsQueries = {
     const baseQuery = db
       .select({
         postId: posts.postId,
+        title: posts.title,
         content: posts.content,
         sentiment: posts.sentiment,
         status: posts.status,
         createdAt: posts.createdAt,
         updatedAt: posts.updatedAt,
         authorUserId: posts.userId,
+        authorUsername: users.username,
         authorVerified: users.isVerified,
         universityId: universities.universityId,
         universityName: universities.name,
@@ -296,12 +303,14 @@ export const postsQueries = {
       .where(whereClause)
       .groupBy(
         posts.postId,
+        posts.title,
         posts.content,
         posts.sentiment,
         posts.status,
         posts.createdAt,
         posts.updatedAt,
         posts.userId,
+        users.username,
         users.isVerified,
         universities.universityId,
         universities.name,
@@ -368,6 +377,7 @@ export const postsQueries = {
 
     const resultPosts: PostDetail[] = postRows.map((row) => ({
       postId: row.postId,
+      title: row.title ?? null,
       content: row.content,
       sentiment: row.sentiment as PostDetail["sentiment"],
       status: row.status,
@@ -383,6 +393,7 @@ export const postsQueries = {
         name: row.departmentName,
         abbreviation: row.departmentAbbreviation,
       },
+      authorUsername: row.authorUsername?.trim() || "student",
       authorVerified: row.authorVerified,
       tags: tagsByPostId.get(row.postId) ?? [],
       score: Number(row.score ?? 0),

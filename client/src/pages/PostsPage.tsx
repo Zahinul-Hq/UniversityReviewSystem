@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
+import { PostCard, type PostItem } from "../components/PostCard";
 import {
   PostComposerDialog,
   type ComposerSentiment,
@@ -22,7 +23,6 @@ import {
 } from "../components/PostsFilterRail";
 import type { SearchableSelectOption } from "../components/SearchableFilterSelect";
 import {
-  deleteJson,
   getCurrentUser,
   getJson,
   getUniversityDepartments,
@@ -32,22 +32,7 @@ import {
   type SessionUser,
   type UniversityDepartmentItem,
 } from "../lib/api";
-import { formatRelativeDate, getMonogram } from "../lib/format";
 import { usePageSetup } from "../lib/tasteKit";
-
-type PostItem = {
-  postId: string;
-  content: string;
-  sentiment: "positive" | "neutral" | "negative" | string;
-  createdAt: string;
-  score: number;
-  userVote: -1 | 0 | 1 | null;
-  isAuthor: boolean;
-  authorVerified: boolean;
-  university: { name: string; shortName?: string };
-  department: { name: string; abbreviation?: string };
-  tags?: PostTagOption[];
-};
 
 type Pagination = {
   page: number;
@@ -56,7 +41,7 @@ type Pagination = {
 };
 
 const PAGE_SIZE = 20;
-const MAX_COMPOSER_TAGS = 3;
+const MAX_COMPOSER_TAGS = 2;
 
 const REPORT_REASONS = [
   { value: "Inappropriate content", label: "Inappropriate or abusive content" },
@@ -71,12 +56,6 @@ const REPORT_REASONS = [
   },
   { value: "Off-topic", label: "Off-topic review" },
 ];
-
-const SENTIMENT_BADGE_STYLES: Record<string, string> = {
-  positive: "bg-[#e6fcf5] text-[#0ca678]",
-  neutral: "bg-surface text-muted",
-  negative: "bg-[#fff5f5] text-[#fa5252]",
-};
 
 const MODAL_CONTROL_CLASS =
   "w-full rounded-[var(--r-sm)] border border-[var(--line)] bg-bg p-[var(--s-3)] font-[inherit] text-[length:var(--t-body)] text-ink transition-[border-color,box-shadow] duration-150 focus:border-ink focus:shadow-[0_0_0_2px_rgba(35,35,35,0.15)] focus:outline-none";
@@ -123,6 +102,7 @@ export function PostsPage(): ReactElement {
   const [composerSentiment, setComposerSentiment] =
     useState<ComposerSentiment>("positive");
   const [composerTags, setComposerTags] = useState<string[]>([]);
+  const [composerTitle, setComposerTitle] = useState("");
   const [composerContent, setComposerContent] = useState("");
   const [composerSubmitting, setComposerSubmitting] = useState(false);
   const [composerStatus, setComposerStatus] = useState<ComposerStatusMessage>({
@@ -195,17 +175,15 @@ export function PostsPage(): ReactElement {
     };
   }, []);
 
-  // Load session + filter options once on mount; default to signed-in user's university & department
+  // Load session + filter options once on mount; default to all reviews sorted by newest
   useEffect(() => {
     let cancelled = false;
 
     async function init() {
-      let currentUser: SessionUser | null = null;
       try {
         const current = await getCurrentUser();
         if (cancelled) return;
         if (redirectIfProfileIncomplete(current)) return;
-        currentUser = current;
         setUser(current);
       } catch {
         if (!cancelled) setUser(null);
@@ -243,15 +221,6 @@ export function PostsPage(): ReactElement {
           }
         } else if (hasUrlDept) {
           setDepartmentId(initialUrlDeptId.current);
-        } else if (currentUser?.universityDepartmentId) {
-          const userAffiliation = deptItems.find(
-            (item) =>
-              item.universityDepartmentId === currentUser.universityDepartmentId,
-          );
-          if (userAffiliation) {
-            setUniversityId(userAffiliation.universityId);
-            setDepartmentId(userAffiliation.departmentId);
-          }
         }
 
         if (
@@ -386,7 +355,32 @@ export function PostsPage(): ReactElement {
 
   async function handleComposerSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const trimmedTitle = composerTitle.trim();
     const trimmed = composerContent.trim();
+
+    if (trimmedTitle.length < 3) {
+      setComposerStatus({
+        text: "Title must be at least 3 characters long.",
+        state: "error",
+      });
+      return;
+    }
+
+    if (trimmedTitle.length > 50) {
+      setComposerStatus({
+        text: "Title cannot exceed 50 characters.",
+        state: "error",
+      });
+      return;
+    }
+
+    if (composerTags.length < 1) {
+      setComposerStatus({
+        text: "Select at least 1 topic tag.",
+        state: "error",
+      });
+      return;
+    }
 
     if (trimmed.length < 10) {
       setComposerStatus({
@@ -401,6 +395,7 @@ export function PostsPage(): ReactElement {
 
     try {
       await postJson("/api/posts", {
+        title: trimmedTitle,
         content: trimmed,
         sentiment: composerSentiment,
         tagIds: composerTags,
@@ -412,6 +407,7 @@ export function PostsPage(): ReactElement {
       });
       setComposerSentiment("positive");
       setComposerTags([]);
+      setComposerTitle("");
       setComposerContent("");
 
       if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
@@ -449,7 +445,9 @@ export function PostsPage(): ReactElement {
     try {
       const summary = await postJson<{
         score: number;
-        userVote: -1 | 0 | 1;
+        upvotes?: number;
+        downvotes?: number;
+        userVote: -1 | 0 | 1 | null;
       }>(`/api/posts/${encodeURIComponent(post.postId)}/vote`, {
         voteType: nextVote,
       });
@@ -457,7 +455,13 @@ export function PostsPage(): ReactElement {
       setPosts((prev) =>
         prev.map((item) =>
           item.postId === post.postId
-            ? { ...item, score: summary.score, userVote: summary.userVote }
+            ? {
+                ...item,
+                score: summary.score,
+                upvotes: summary.upvotes ?? item.upvotes,
+                downvotes: summary.downvotes ?? item.downvotes,
+                userVote: summary.userVote,
+              }
             : item,
         ),
       );
@@ -467,28 +471,6 @@ export function PostsPage(): ReactElement {
       );
     } finally {
       setBusyPostIds((prev) => ({ ...prev, [post.postId]: false }));
-    }
-  }
-
-  async function handleDeletePost(postId: string) {
-    if (
-      !window.confirm(
-        "Are you sure you want to permanently delete your review?",
-      )
-    ) {
-      return;
-    }
-
-    setBusyPostIds((prev) => ({ ...prev, [postId]: true }));
-    try {
-      await deleteJson(`/api/posts/${encodeURIComponent(postId)}`);
-      setPosts((prev) => prev.filter((item) => item.postId !== postId));
-      await loadFeed();
-    } catch (error) {
-      setFeedError(
-        error instanceof Error ? error.message : "Could not delete review.",
-      );
-      setBusyPostIds((prev) => ({ ...prev, [postId]: false }));
     }
   }
 
@@ -728,198 +710,15 @@ export function PostsPage(): ReactElement {
                         </p>
                       </div>
                     ) : (
-                      posts.map((post) => {
-                        const monogram = getMonogram(
-                          post.university.shortName || post.university.name,
-                        );
-                        const sentimentBadge =
-                          SENTIMENT_BADGE_STYLES[post.sentiment] ||
-                          SENTIMENT_BADGE_STYLES.neutral;
-                        const isBusy = Boolean(busyPostIds[post.postId]);
-
-                        return (
-                          <article
-                            key={post.postId}
-                            id={`post-${post.postId}`}
-                            className="flex items-start gap-[var(--s-4)] rounded-[var(--r-md)] border border-[var(--line)] bg-bg px-[var(--s-5)] py-[var(--s-4)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-[border-color,box-shadow] duration-150 hover:border-[var(--line-strong)] hover:shadow-[0_4px_14px_rgba(0,0,0,0.04)] max-sm:gap-[var(--s-3)] max-sm:px-[var(--s-4)] max-sm:py-[var(--s-3)]"
-                          >
-                            <div
-                              className="mt-0.5 flex h-[42px] w-[42px] flex-none select-none items-center justify-center rounded-full border border-[var(--line)] bg-surface text-[13px] font-bold tracking-[-0.02em] text-ink max-sm:h-9 max-sm:w-9 max-sm:text-[12px]"
-                              aria-hidden="true"
-                            >
-                              <span>{monogram}</span>
-                            </div>
-
-                            <div className="flex min-w-0 flex-1 flex-col gap-[var(--s-2)]">
-                              <header className="flex flex-wrap items-center justify-between gap-[var(--s-2)]">
-                                <div className="inline-flex flex-wrap items-center gap-1.5 text-[14px] leading-[1.3] max-sm:text-[13px]">
-                                  <span className="font-bold tracking-[-0.01em] text-ink">
-                                    {post.university.name}
-                                  </span>
-                                  <span className="text-[13px] text-muted">
-                                    @
-                                    {post.department.abbreviation ||
-                                      post.department.name}
-                                  </span>
-                                  <span
-                                    className="font-bold text-muted"
-                                    aria-hidden="true"
-                                  >
-                                    ·
-                                  </span>
-                                  <time
-                                    className="text-[13px] text-muted"
-                                    dateTime={post.createdAt}
-                                  >
-                                    {formatRelativeDate(post.createdAt)}
-                                  </time>
-                                </div>
-
-                                <div className="flex items-center gap-[var(--s-1)]">
-                                  {post.authorVerified ? (
-                                    <span
-                                      className="inline-flex items-center rounded-[var(--r-sm)] bg-accent px-[7px] py-[2px] text-[11px] font-semibold tracking-[0.02em] text-[#0b3d20]"
-                                      title="Author university affiliation verified"
-                                    >
-                                      ✓ Verified Student
-                                    </span>
-                                  ) : null}
-                                  <span
-                                    className={`inline-flex items-center rounded-[var(--r-sm)] px-[7px] py-[2px] text-[11px] font-semibold tracking-[0.02em] ${sentimentBadge}`}
-                                  >
-                                    {capitalize(post.sentiment)}
-                                  </span>
-                                </div>
-                              </header>
-
-                              <div className="whitespace-pre-line break-words text-[15px] leading-[1.58] text-ink max-sm:text-[14px]">
-                                {post.content}
-                              </div>
-
-                              {post.tags && post.tags.length > 0 ? (
-                                <div className="mt-0.5 flex flex-wrap gap-1.5">
-                                  {post.tags.map((tag) => (
-                                    <span
-                                      key={tag.tagId}
-                                      className="inline-flex items-center rounded-[var(--r-btn)] bg-surface px-2 py-[2px] text-[12px] font-medium text-muted transition-colors hover:bg-[#ebebeb] hover:text-ink"
-                                    >
-                                      #{tag.name}
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : null}
-
-                              <footer className="mt-[var(--s-1)] flex items-center justify-between border-t border-black/6 pt-[var(--s-2)]">
-                                <div
-                                  className="inline-flex items-center gap-0.5 rounded-[var(--r-btn)] bg-surface px-1 py-0.5"
-                                  title="Votes directly factor into this university's category score"
-                                >
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    aria-label="Upvote this review"
-                                    aria-pressed={post.userVote === 1}
-                                    onClick={() => {
-                                      void handleVote(post, 1);
-                                    }}
-                                    className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-0 transition-[transform,background-color,color] duration-150 hover:scale-[1.08] active:scale-[0.92] ${
-                                      post.userVote === 1
-                                        ? "bg-[rgba(43,138,62,0.16)] text-[#2b8a3e]"
-                                        : "bg-transparent text-muted hover:bg-[rgba(43,138,62,0.12)] hover:text-[#2b8a3e]"
-                                    }`}
-                                  >
-                                    <svg
-                                      width="16"
-                                      height="16"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2.5"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      aria-hidden="true"
-                                    >
-                                      <polyline points="18 15 12 9 6 15" />
-                                    </svg>
-                                  </button>
-                                  <span
-                                    className="min-w-[28px] text-center text-[13px] font-bold tabular-nums text-ink"
-                                    id={`score-${post.postId}`}
-                                  >
-                                    {post.score}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    aria-label="Downvote this review"
-                                    aria-pressed={post.userVote === -1}
-                                    onClick={() => {
-                                      void handleVote(post, -1);
-                                    }}
-                                    className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-0 transition-[transform,background-color,color] duration-150 hover:scale-[1.08] active:scale-[0.92] ${
-                                      post.userVote === -1
-                                        ? "bg-[rgba(201,42,42,0.16)] text-[#c92a2a]"
-                                        : "bg-transparent text-muted hover:bg-[rgba(201,42,42,0.12)] hover:text-[#c92a2a]"
-                                    }`}
-                                  >
-                                    <svg
-                                      width="16"
-                                      height="16"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2.5"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      aria-hidden="true"
-                                    >
-                                      <polyline points="6 9 12 15 18 9" />
-                                    </svg>
-                                  </button>
-                                </div>
-
-                                <div className="flex items-center gap-[var(--s-1)] max-sm:gap-0">
-                                  <button
-                                    type="button"
-                                    aria-label="Report review"
-                                    onClick={() => openReportModal(post.postId)}
-                                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-[5px] rounded-[var(--r-btn)] border-0 bg-transparent px-[var(--s-3)] text-[12px] font-medium text-muted transition-[background-color,color,transform] duration-150 hover:scale-[1.02] hover:bg-surface hover:text-ink active:scale-[0.96]"
-                                  >
-                                    <svg
-                                      width="14"
-                                      height="14"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      aria-hidden="true"
-                                    >
-                                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-                                      <line x1="4" y1="22" x2="4" y2="15" />
-                                    </svg>
-                                    <span>Report</span>
-                                  </button>
-
-                                  {post.isAuthor ? (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => {
-                                        void handleDeletePost(post.postId);
-                                      }}
-                                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-[5px] rounded-[var(--r-btn)] border-0 bg-transparent px-[var(--s-3)] text-[12px] font-medium text-muted transition-[background-color,color,transform] duration-150 hover:scale-[1.02] hover:bg-[rgba(201,42,42,0.08)] hover:text-[#c92a2a] active:scale-[0.96]"
-                                    >
-                                      Delete
-                                    </button>
-                                  ) : null}
-                                </div>
-                              </footer>
-                            </div>
-                          </article>
-                        );
-                      })
+                      posts.map((post) => (
+                        <PostCard
+                          key={post.postId}
+                          post={post}
+                          isBusy={Boolean(busyPostIds[post.postId])}
+                          onVote={handleVote}
+                          onReport={openReportModal}
+                        />
+                      ))
                     )}
                   </div>
 
@@ -1006,11 +805,13 @@ export function PostsPage(): ReactElement {
         maxTags={MAX_COMPOSER_TAGS}
         sentiment={composerSentiment}
         selectedTags={composerTags}
+        title={composerTitle}
         content={composerContent}
         submitting={composerSubmitting}
         status={composerStatus}
         onSentimentChange={setComposerSentiment}
         onToggleTag={handleToggleComposerTag}
+        onTitleChange={setComposerTitle}
         onContentChange={setComposerContent}
         onSubmit={handleComposerSubmit}
         onClose={closeComposerModal}

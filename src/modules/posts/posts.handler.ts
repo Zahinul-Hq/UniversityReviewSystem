@@ -85,21 +85,27 @@ export async function createPostHandler(
       return;
     }
 
-    const { content, sentiment, tagIds } = req.body as {
+    const { title, content, sentiment, tagIds } = req.body as {
+      title?: unknown;
       content?: unknown;
       sentiment?: unknown;
       tagIds?: unknown;
     };
 
-    if (typeof content !== "string" || typeof sentiment !== "string") {
-      res.status(400).json({ error: "Content and sentiment are required" });
+    if (
+      typeof title !== "string" ||
+      typeof content !== "string" ||
+      typeof sentiment !== "string"
+    ) {
+      res.status(400).json({ error: "Title, content, and sentiment are required" });
       return;
     }
 
     const post = await postsService.createPost(currentUserId, {
+      title,
       content,
       sentiment: sentiment as Sentiment,
-      tagIds: Array.isArray(tagIds) ? (tagIds as string[]) : undefined,
+      tagIds: Array.isArray(tagIds) ? (tagIds as string[]) : [],
     });
 
     res.status(201).json({ post, message: "Review published successfully" });

@@ -404,7 +404,7 @@ export function VerifyEduPage() {
       headingId="verify-edu-h"
       notice={notice}
       title="Verify your university email"
-      lead="Confirm your institutional inbox once to unlock official 1 to 5 campus ratings, 2× endorsement weight, and a verified student badge on anonymous reviews."
+      lead="Confirm your institutional inbox once to unlock official 1 to 5 campus ratings, 2× endorsement weight, and a verified student badge on student reviews."
       stepsLabel="Institutional verification steps"
       steps={steps}
     >
@@ -485,7 +485,7 @@ export function VerifyEduPage() {
             ]}
           />
           <p className="t-small muted">
-            You can still browse, publish anonymous reviews, and vote on posts.
+            You can still browse, publish student reviews, and vote on posts.
             Please contact an administrator if your campus uses an official
             student email domain.
           </p>

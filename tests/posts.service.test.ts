@@ -25,6 +25,8 @@ const VALID_USER_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_USER_ID = "22222222-2222-4222-8222-222222222222";
 const VALID_POST_ID = "33333333-3333-4333-8333-333333333333";
 const VALID_TAG_ID = "44444444-4444-4444-8444-444444444444";
+const SECOND_TAG_ID = "55555555-5555-4555-8555-555555555555";
+const THIRD_TAG_ID = "66666666-6666-4666-8666-666666666666";
 
 describe("PostsService", () => {
   const service = new PostsService();
@@ -34,11 +36,33 @@ describe("PostsService", () => {
   });
 
   describe("createPost", () => {
+    it("rejects title that is too short or exceeds 50 characters", async () => {
+      await expect(
+        service.createPost(VALID_USER_ID, {
+          title: "Hi",
+          content: "Great courses and helpful faculty members.",
+          sentiment: "positive",
+          tagIds: [VALID_TAG_ID],
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        service.createPost(VALID_USER_ID, {
+          title: "This title is definitely longer than fifty characters",
+          content: "Great courses and helpful faculty members.",
+          sentiment: "positive",
+          tagIds: [VALID_TAG_ID],
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
     it("rejects content that is too short", async () => {
       await expect(
         service.createPost(VALID_USER_ID, {
+          title: "Short post",
           content: "Too short",
           sentiment: "positive",
+          tagIds: [VALID_TAG_ID],
         }),
       ).rejects.toMatchObject({ statusCode: 400 });
     });
@@ -46,9 +70,11 @@ describe("PostsService", () => {
     it("rejects invalid sentiment value", async () => {
       await expect(
         service.createPost(VALID_USER_ID, {
+          title: "Solid CS department",
           content: "This is a comprehensive review of my department.",
           // @ts-expect-error invalid sentiment
           sentiment: "ecstatic",
+          tagIds: [VALID_TAG_ID],
         }),
       ).rejects.toMatchObject({ statusCode: 400 });
     });
@@ -62,10 +88,38 @@ describe("PostsService", () => {
 
       await expect(
         service.createPost(VALID_USER_ID, {
+          title: "Helpful faculty",
           content: "Great courses and helpful faculty members.",
           sentiment: "positive",
+          tagIds: [VALID_TAG_ID],
         }),
       ).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it("requires between 1 and 2 topic tags", async () => {
+      mocks.postsQueries.findUserAffiliation.mockResolvedValue({
+        userId: VALID_USER_ID,
+        emailVerifiedAt: new Date(),
+        isVerified: false,
+      });
+
+      await expect(
+        service.createPost(VALID_USER_ID, {
+          title: "Helpful faculty",
+          content: "Great courses and helpful faculty members.",
+          sentiment: "positive",
+          tagIds: [],
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        service.createPost(VALID_USER_ID, {
+          title: "Helpful faculty",
+          content: "Great courses and helpful faculty members.",
+          sentiment: "positive",
+          tagIds: [VALID_TAG_ID, SECOND_TAG_ID, THIRD_TAG_ID],
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
     });
 
     it("rejects non-existent tag IDs", async () => {
@@ -78,6 +132,7 @@ describe("PostsService", () => {
 
       await expect(
         service.createPost(VALID_USER_ID, {
+          title: "Helpful faculty",
           content: "Great courses and helpful faculty members.",
           sentiment: "positive",
           tagIds: [VALID_TAG_ID],
@@ -95,6 +150,7 @@ describe("PostsService", () => {
       mocks.postsQueries.createPost.mockResolvedValue(VALID_POST_ID);
       mocks.postsQueries.getPostById.mockResolvedValue({
         postId: VALID_POST_ID,
+        title: "Helpful faculty and labs",
         content: "Great courses and helpful faculty members.",
         sentiment: "positive",
         status: "published",
@@ -110,6 +166,7 @@ describe("PostsService", () => {
           name: "Computer Science",
           abbreviation: "CSE",
         },
+        authorUsername: "campus_student",
         authorVerified: false,
         tags: [{ tagId: VALID_TAG_ID, name: "Academics" }],
         score: 0,
@@ -120,12 +177,15 @@ describe("PostsService", () => {
       });
 
       const result = await service.createPost(VALID_USER_ID, {
+        title: "Helpful faculty and labs",
         content: "Great courses and helpful faculty members.",
         sentiment: "positive",
         tagIds: [VALID_TAG_ID],
       });
 
       expect(result.postId).toBe(VALID_POST_ID);
+      expect(result.title).toBe("Helpful faculty and labs");
+      expect(result.authorUsername).toBe("campus_student");
       expect(result.score).toBe(0);
       expect(result.isAuthor).toBe(true);
     });

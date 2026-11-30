@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  ConfirmDialog,
+  useDialogSync,
+  type ConfirmModalState,
+} from "../components/ConfirmDialog";
 import { patchJson, postJson } from "../lib/api";
+
+export type { ConfirmModalState };
 
 export type AdminUniversity = {
   universityId: string;
@@ -29,12 +36,6 @@ export type AdminTag = {
   isActive: boolean;
 };
 
-export type ConfirmModalState = {
-  title: string;
-  message: string;
-  onConfirm: () => Promise<void> | void;
-};
-
 const INPUT_CLASS =
   "h-[40px] w-full rounded-[var(--r-sm)] border border-[var(--line)] bg-white px-[var(--s-3)] font-sans text-[length:var(--t-small)] text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-ink focus:shadow-[0_0_0_2px_rgba(35,35,35,0.1)]";
 
@@ -43,30 +44,6 @@ const TEXTAREA_CLASS =
 
 const LABEL_CLASS =
   "text-[12px] font-semibold uppercase tracking-[0.04em] text-muted";
-
-function useDialogSync(open: boolean, onClose: () => void) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    const handleClose = () => onClose();
-    dialog.addEventListener("close", handleClose);
-    return () => dialog.removeEventListener("close", handleClose);
-  }, [onClose]);
-
-  return ref;
-}
 
 type AdminConfirmDialogProps = {
   modal: ConfirmModalState | null;
@@ -77,56 +54,12 @@ export function AdminConfirmDialog({
   modal,
   onClose,
 }: AdminConfirmDialogProps) {
-  const dialogRef = useDialogSync(Boolean(modal), onClose);
-
-  async function handleConfirm() {
-    if (!modal) return;
-    const action = modal.onConfirm;
-    onClose();
-    await action();
-  }
-
   return (
-    <dialog
-      ref={dialogRef}
-      id="admin-confirm-dialog"
-      className="chirpy-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
-    >
-      <div className="flex flex-col gap-[var(--s-4)] rounded-[var(--r-lg)] border border-[var(--line)] bg-white p-[var(--s-6)]">
-        <h3
-          id="confirm-title"
-          className="font-display text-[length:var(--t-h2)] font-bold tracking-[-0.03em]"
-        >
-          {modal?.title || "Confirm Action"}
-        </h3>
-        <p
-          id="confirm-message"
-          className="text-[length:var(--t-body)] leading-[1.5] text-muted"
-        >
-          {modal?.message || "Are you sure you want to proceed?"}
-        </p>
-        <div className="mt-[var(--s-2)] flex items-center justify-end gap-[var(--s-3)]">
-          <button
-            type="button"
-            className="btn btn--secondary"
-            id="confirm-cancel-btn"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            id="confirm-ok-btn"
-            onClick={() => {
-              void handleConfirm();
-            }}
-          >
-            Confirm
-          </button>
-        </div>
-      </div>
-    </dialog>
+    <ConfirmDialog
+      modal={modal}
+      onClose={onClose}
+      dialogId="admin-confirm-dialog"
+    />
   );
 }
 
@@ -785,6 +718,138 @@ export function AdminTagDialog({
             disabled={saving}
           >
             Save Tag
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+const MAX_REJECTION_REASON_LENGTH = 500;
+
+type AdminRejectPostDialogProps = {
+  open: boolean;
+  post: { postId: string; title: string | null } | null;
+  onClose: () => void;
+  onRejected: (message: string) => void;
+};
+
+export function AdminRejectPostDialog({
+  open,
+  post,
+  onClose,
+  onRejected,
+}: AdminRejectPostDialogProps) {
+  const dialogRef = useDialogSync(open, onClose);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setReason("");
+    setError("");
+    setSaving(false);
+  }, [open, post?.postId]);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!post) return;
+    setError("");
+    setSaving(true);
+    try {
+      const trimmed = reason.trim();
+      await postJson(
+        `/api/admin/posts/${encodeURIComponent(post.postId)}/reject`,
+        { reason: trimmed || undefined },
+      );
+      onClose();
+      onRejected("Review rejected");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not reject review.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      id="admin-reject-dialog"
+      aria-labelledby="reject-dialog-title"
+      className="chirpy-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+    >
+      <form
+        className="flex flex-col gap-[var(--s-4)] rounded-[var(--r-lg)] border border-[var(--line)] bg-white p-[var(--s-6)]"
+        onSubmit={(event) => {
+          void handleSubmit(event);
+        }}
+      >
+        <div className="flex flex-col gap-1">
+          <h3
+            id="reject-dialog-title"
+            className="font-display text-[length:var(--t-h2)] font-bold tracking-[-0.03em]"
+          >
+            Reject Review
+          </h3>
+          {post?.title ? (
+            <p className="text-[length:var(--t-small)] font-medium text-ink">
+              {post.title}
+            </p>
+          ) : null}
+          <p className="text-[length:var(--t-small)] text-muted">
+            Optionally explain what needs to change so the author can edit and
+            resubmit.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-[var(--s-1)]">
+          <div className="flex items-center justify-between">
+            <label htmlFor="reject-reason-input" className={LABEL_CLASS}>
+              Rejection Reason (optional)
+            </label>
+            <span className="mono text-[12px] tabular-nums text-muted">
+              {reason.length} / {MAX_REJECTION_REASON_LENGTH}
+            </span>
+          </div>
+          <textarea
+            id="reject-reason-input"
+            rows={3}
+            maxLength={MAX_REJECTION_REASON_LENGTH}
+            className={TEXTAREA_CLASS}
+            placeholder="e.g. Please avoid naming individual staff members or add specific course context."
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </div>
+
+        {error ? (
+          <p
+            className="rounded-[var(--r-sm)] bg-[#fee2e2] px-[var(--s-3)] py-[var(--s-2)] text-[length:var(--t-small)] text-[#b91c1c]"
+            id="reject-dialog-error"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        <div className="mt-[var(--s-2)] flex items-center justify-end gap-[var(--s-3)]">
+          <button
+            type="button"
+            className="btn btn--secondary"
+            id="reject-cancel-btn"
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="btn btn--primary border-[#b91c1c] bg-[#b91c1c] text-white hover:border-[#991b1b] hover:bg-[#991b1b]"
+            id="reject-confirm-btn"
+            disabled={saving}
+          >
+            {saving ? "Rejecting..." : "Reject review"}
           </button>
         </div>
       </form>

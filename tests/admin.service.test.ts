@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
     updateReportStatus: vi.fn(),
     listAdminPosts: vi.fn(),
     updatePostStatus: vi.fn(),
+    findPostStatus: vi.fn(),
+    approvePendingPost: vi.fn(),
+    rejectPendingPost: vi.fn(),
     deletePostPermanent: vi.fn(),
     listUsersAdmin: vi.fn(),
     getUserById: vi.fn(),
@@ -53,6 +56,7 @@ describe("AdminService", () => {
         totalReviews: 20,
         publishedReviews: 18,
         hiddenReviews: 2,
+        pendingReviews: 4,
         pendingReports: 3,
         totalUniversities: 4,
         totalDepartments: 8,
@@ -133,9 +137,116 @@ describe("AdminService", () => {
 
     it("throws 404 if post not found during updatePostStatus", async () => {
       mocks.adminQueries.updatePostStatus.mockResolvedValue(null);
+      mocks.adminQueries.findPostStatus.mockResolvedValue(null);
       await expect(
         service.updatePostStatus(VALID_ID, { status: "hidden" }),
       ).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it("throws 409 if post is pending or rejected during updatePostStatus", async () => {
+      mocks.adminQueries.updatePostStatus.mockResolvedValue(null);
+      mocks.adminQueries.findPostStatus.mockResolvedValueOnce({
+        status: "pending",
+      });
+      await expect(
+        service.updatePostStatus(VALID_ID, { status: "published" }),
+      ).rejects.toMatchObject({ statusCode: 409 });
+
+      mocks.adminQueries.findPostStatus.mockResolvedValueOnce({
+        status: "rejected",
+      });
+      await expect(
+        service.updatePostStatus(VALID_ID, { status: "published" }),
+      ).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it("accepts pending and rejected status filters on listPosts and rejects invalid status", async () => {
+      mocks.adminQueries.listAdminPosts.mockResolvedValue({
+        posts: [],
+        total: 0,
+      });
+
+      await service.listPosts({ status: "pending" });
+      await service.listPosts({ status: "rejected" });
+      expect(mocks.adminQueries.listAdminPosts).toHaveBeenCalledTimes(2);
+
+      await expect(
+        service.listPosts({ status: "archived" }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("approves pending post and throws 404 or 409 otherwise", async () => {
+      mocks.adminQueries.approvePendingPost.mockResolvedValueOnce({
+        postId: VALID_ID,
+        status: "published",
+      });
+      const approved = await service.approvePost(VALID_ID);
+      expect(approved.message).toBe("Review approved and published");
+
+      mocks.adminQueries.approvePendingPost.mockResolvedValueOnce(null);
+      mocks.adminQueries.findPostStatus.mockResolvedValueOnce(null);
+      await expect(service.approvePost(VALID_ID)).rejects.toMatchObject({
+        statusCode: 404,
+      });
+
+      mocks.adminQueries.approvePendingPost.mockResolvedValueOnce(null);
+      mocks.adminQueries.findPostStatus.mockResolvedValueOnce({
+        status: "rejected",
+      });
+      await expect(service.approvePost(VALID_ID)).rejects.toMatchObject({
+        statusCode: 409,
+      });
+
+      mocks.adminQueries.approvePendingPost.mockResolvedValueOnce(null);
+      mocks.adminQueries.findPostStatus.mockResolvedValueOnce({
+        status: "published",
+      });
+      await expect(service.approvePost(VALID_ID)).rejects.toMatchObject({
+        statusCode: 409,
+      });
+    });
+
+    it("rejects pending post with optional trimmed reason and enforces limits and state", async () => {
+      mocks.adminQueries.rejectPendingPost.mockResolvedValueOnce({
+        postId: VALID_ID,
+        status: "rejected",
+      });
+      const rejectedWithReason = await service.rejectPost(VALID_ID, {
+        reason: "  Missing course context.  ",
+      });
+      expect(rejectedWithReason.message).toBe("Review rejected");
+      expect(mocks.adminQueries.rejectPendingPost).toHaveBeenCalledWith(
+        VALID_ID,
+        "Missing course context.",
+      );
+
+      mocks.adminQueries.rejectPendingPost.mockResolvedValueOnce({
+        postId: VALID_ID,
+        status: "rejected",
+      });
+      await service.rejectPost(VALID_ID, { reason: "   " });
+      expect(mocks.adminQueries.rejectPendingPost).toHaveBeenLastCalledWith(
+        VALID_ID,
+        null,
+      );
+
+      await expect(
+        service.rejectPost(VALID_ID, { reason: "a".repeat(501) }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      mocks.adminQueries.rejectPendingPost.mockResolvedValueOnce(null);
+      mocks.adminQueries.findPostStatus.mockResolvedValueOnce(null);
+      await expect(service.rejectPost(VALID_ID, {})).rejects.toMatchObject({
+        statusCode: 404,
+      });
+
+      mocks.adminQueries.rejectPendingPost.mockResolvedValueOnce(null);
+      mocks.adminQueries.findPostStatus.mockResolvedValueOnce({
+        status: "published",
+      });
+      await expect(service.rejectPost(VALID_ID, {})).rejects.toMatchObject({
+        statusCode: 409,
+      });
     });
 
     it("updates post status to hidden or published", async () => {

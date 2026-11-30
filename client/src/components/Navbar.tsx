@@ -4,7 +4,7 @@ import { logoutUser, type SessionUser } from "../lib/api";
 
 type NavbarProps = {
   skipHref?: string;
-  active?: "posts" | "ratings" | "admin";
+  active?: "posts" | "my-posts" | "ratings" | "admin";
   user?: SessionUser | null;
   showSessionActions?: boolean;
   onLogout?: () => Promise<void> | void;
@@ -89,6 +89,7 @@ export function Navbar({
     );
   }
 
+  const showMyPosts = Boolean(user) || active === "my-posts";
   const showAdmin = Boolean(user && user.role === "admin") || active === "admin";
 
   return (
@@ -118,6 +119,18 @@ export function Navbar({
               Reviews
             </Link>
           </div>
+          {showMyPosts ? (
+            <div className="nav__item">
+              <Link
+                className="nav__link"
+                to="/my-posts"
+                aria-current={active === "my-posts" ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+              >
+                My posts
+              </Link>
+            </div>
+          ) : null}
           <div className="nav__item">
             <Link
               className="nav__link"

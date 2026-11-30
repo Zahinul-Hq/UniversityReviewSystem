@@ -16,9 +16,43 @@ import {
 import type {
   CreatePostInput,
   ListPostsQuery,
+  MyPostItem,
   PostDetail,
+  PostStatus,
   PostTagItem,
+  UpdatePostInput,
 } from "../../modules/posts/posts.types.js";
+
+type AttachedTag = { tagId: string; name: string };
+
+async function findTagsByPostIds(
+  postIds: string[],
+): Promise<Map<string, AttachedTag[]>> {
+  const tagsByPostId = new Map<string, AttachedTag[]>();
+  if (postIds.length === 0) return tagsByPostId;
+
+  const tagsForPosts = await db
+    .select({
+      postId: postTags.postId,
+      tagId: tags.tagId,
+      name: tags.name,
+    })
+    .from(postTags)
+    .innerJoin(tags, eq(postTags.tagId, tags.tagId))
+    .where(inArray(postTags.postId, postIds))
+    .orderBy(asc(tags.displayOrder), asc(tags.name));
+
+  for (const tag of tagsForPosts) {
+    const list = tagsByPostId.get(tag.postId) ?? [];
+    list.push({ tagId: tag.tagId, name: tag.name });
+    tagsByPostId.set(tag.postId, list);
+  }
+
+  return tagsByPostId;
+}
+
+/** Authors may only change posts that have not been approved yet. */
+const AUTHOR_EDITABLE_STATUSES: PostStatus[] = ["pending", "rejected"];
 
 export const postsQueries = {
   async listActiveTags(): Promise<PostTagItem[]> {
@@ -90,7 +124,7 @@ export const postsQueries = {
           title: input.title,
           content: input.content,
           sentiment: input.sentiment,
-          status: "published",
+          status: "pending",
         })
         .returning({ postId: posts.postId });
 
@@ -307,6 +341,7 @@ export const postsQueries = {
         posts.content,
         posts.sentiment,
         posts.status,
+        posts.publishedAt,
         posts.createdAt,
         posts.updatedAt,
         posts.userId,
@@ -321,9 +356,9 @@ export const postsQueries = {
       );
 
     if (query.sort === "top") {
-      baseQuery.orderBy(desc(scoreSql), desc(posts.createdAt));
+      baseQuery.orderBy(desc(scoreSql), desc(posts.publishedAt), desc(posts.createdAt));
     } else {
-      baseQuery.orderBy(desc(posts.createdAt));
+      baseQuery.orderBy(desc(posts.publishedAt), desc(posts.createdAt));
     }
 
     const postRows = await baseQuery.limit(limit).offset(offset);
@@ -333,26 +368,7 @@ export const postsQueries = {
     }
 
     const postIds = postRows.map((p) => p.postId);
-
-    // Batch fetch tags for all fetched posts
-    const tagsForPosts = await db
-      .select({
-        postId: postTags.postId,
-        tagId: tags.tagId,
-        name: tags.name,
-        displayOrder: tags.displayOrder,
-      })
-      .from(postTags)
-      .innerJoin(tags, eq(postTags.tagId, tags.tagId))
-      .where(inArray(postTags.postId, postIds))
-      .orderBy(asc(tags.displayOrder), asc(tags.name));
-
-    const tagsByPostId = new Map<string, { tagId: string; name: string }[]>();
-    for (const t of tagsForPosts) {
-      const list = tagsByPostId.get(t.postId) ?? [];
-      list.push({ tagId: t.tagId, name: t.name });
-      tagsByPostId.set(t.postId, list);
-    }
+    const tagsByPostId = await findTagsByPostIds(postIds);
 
     // Batch fetch user votes if currentUserId is provided
     const userVotesByPostId = new Map<string, 1 | -1>();
@@ -413,6 +429,113 @@ export const postsQueries = {
       await tx.delete(reports).where(eq(reports.postId, postId));
       await tx.delete(posts).where(eq(posts.postId, postId));
     });
+  },
+
+  async listPostsByAuthor(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<{ posts: MyPostItem[]; total: number }> {
+    const [totalResult] = await db
+      .select({ total: count() })
+      .from(posts)
+      .where(eq(posts.userId, userId));
+    const total = Number(totalResult?.total ?? 0);
+
+    const postRows = await db
+      .select({
+        postId: posts.postId,
+        title: posts.title,
+        content: posts.content,
+        sentiment: posts.sentiment,
+        status: posts.status,
+        rejectionReason: posts.rejectionReason,
+        createdAt: posts.createdAt,
+        updatedAt: posts.updatedAt,
+        publishedAt: posts.publishedAt,
+        universityId: universities.universityId,
+        universityName: universities.name,
+        universityShortName: universities.shortName,
+        departmentId: departments.departmentId,
+        departmentName: departments.name,
+        departmentAbbreviation: departments.abbreviation,
+      })
+      .from(posts)
+      .innerJoin(users, eq(posts.userId, users.userId))
+      .innerJoin(
+        universityDepartments,
+        eq(users.universityDepartmentId, universityDepartments.universityDepartmentId),
+      )
+      .innerJoin(
+        universities,
+        eq(universityDepartments.universityId, universities.universityId),
+      )
+      .innerJoin(
+        departments,
+        eq(universityDepartments.departmentId, departments.departmentId),
+      )
+      .where(eq(posts.userId, userId))
+      .orderBy(desc(posts.createdAt))
+      .limit(limit)
+      .offset((page - 1) * limit);
+
+    const tagsByPostId = await findTagsByPostIds(postRows.map((row) => row.postId));
+
+    return {
+      total,
+      posts: postRows.map((row) => ({
+        postId: row.postId,
+        title: row.title ?? null,
+        content: row.content,
+        sentiment: row.sentiment as MyPostItem["sentiment"],
+        status: row.status as PostStatus,
+        rejectionReason: row.rejectionReason,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+        university: {
+          universityId: row.universityId,
+          name: row.universityName,
+          shortName: row.universityShortName,
+        },
+        department: {
+          departmentId: row.departmentId,
+          name: row.departmentName,
+          abbreviation: row.departmentAbbreviation,
+        },
+        tags: tagsByPostId.get(row.postId) ?? [],
+      })),
+    };
+  },
+
+  /**
+   * Updates the text of an author's own unapproved post and (re)queues it for
+   * approval. The status condition is part of the UPDATE so a post approved
+   * between the author's read and write is never silently changed.
+   */
+  async updateEditablePostText(
+    postId: string,
+    userId: string,
+    input: UpdatePostInput,
+  ): Promise<{ postId: string } | null> {
+    const [updated] = await db
+      .update(posts)
+      .set({
+        title: input.title,
+        content: input.content,
+        status: "pending",
+        rejectionReason: null,
+      })
+      .where(
+        and(
+          eq(posts.postId, postId),
+          eq(posts.userId, userId),
+          inArray(posts.status, AUTHOR_EDITABLE_STATUSES),
+        ),
+      )
+      .returning({ postId: posts.postId });
+
+    return updated ?? null;
   },
 
   async findPendingReport(postId: string, reporterUserId: string) {

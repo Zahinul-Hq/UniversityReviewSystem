@@ -92,6 +92,39 @@ export async function updatePostStatusHandler(
   }
 }
 
+export async function approvePostHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const postId = getParam(req.params.postId);
+    const result = await adminService.approvePost(postId);
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function rejectPostHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const postId = getParam(req.params.postId);
+    const { reason } = (req.body ?? {}) as { reason?: unknown };
+    if (reason !== undefined && typeof reason !== "string") {
+      res.status(400).json({ error: "Rejection reason must be text" });
+      return;
+    }
+    const result = await adminService.rejectPost(postId, { reason });
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function deletePostAdminHandler(
   req: Request,
   res: Response,

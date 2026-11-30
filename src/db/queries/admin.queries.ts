@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "../index.js";
@@ -51,6 +51,7 @@ export const adminQueries = {
         totalReviews: count(posts.postId),
         publishedReviews: sql<number>`count(case when ${posts.status} = 'published' then 1 end)`,
         hiddenReviews: sql<number>`count(case when ${posts.status} = 'hidden' then 1 end)`,
+        pendingReviews: sql<number>`count(case when ${posts.status} = 'pending' then 1 end)`,
       })
       .from(posts);
 
@@ -79,6 +80,7 @@ export const adminQueries = {
       totalReviews: Number(postStats?.totalReviews ?? 0),
       publishedReviews: Number(postStats?.publishedReviews ?? 0),
       hiddenReviews: Number(postStats?.hiddenReviews ?? 0),
+      pendingReviews: Number(postStats?.pendingReviews ?? 0),
       pendingReports: Number(reportStats?.pendingReports ?? 0),
       totalUniversities: Number(uniStats?.totalUniversities ?? 0),
       totalDepartments: Number(deptStats?.totalDepartments ?? 0),
@@ -210,9 +212,11 @@ export const adminQueries = {
     const rows = await db
       .select({
         postId: posts.postId,
+        title: posts.title,
         content: posts.content,
         sentiment: posts.sentiment,
         status: posts.status,
+        rejectionReason: posts.rejectionReason,
         authorUserId: users.userId,
         authorUsername: users.username,
         authorUniversityName: universities.name,
@@ -242,9 +246,11 @@ export const adminQueries = {
       .where(whereClause)
       .groupBy(
         posts.postId,
+        posts.title,
         posts.content,
         posts.sentiment,
         posts.status,
+        posts.rejectionReason,
         users.userId,
         users.username,
         universities.name,
@@ -252,7 +258,8 @@ export const adminQueries = {
         users.isVerified,
         posts.createdAt,
       )
-      .orderBy(desc(posts.createdAt))
+      // The approval queue is first-in, first-out; other views show newest first.
+      .orderBy(query.status === "pending" ? asc(posts.createdAt) : desc(posts.createdAt))
       .limit(limit)
       .offset(offset);
 
@@ -262,14 +269,52 @@ export const adminQueries = {
     };
   },
 
-  async updatePostStatus(postId: string, status: string) {
+  async updatePostStatus(postId: string, status: "published" | "hidden") {
+    // Publish/hide only toggles already-approved posts; pending posts must go
+    // through approval and rejected posts through author resubmission.
     const [updated] = await db
       .update(posts)
       .set({ status })
-      .where(eq(posts.postId, postId))
+      .where(
+        and(
+          eq(posts.postId, postId),
+          inArray(posts.status, ["published", "hidden"]),
+        ),
+      )
       .returning();
 
     return updated ?? null;
+  },
+
+  async findPostStatus(postId: string) {
+    const rows = await db
+      .select({ status: posts.status })
+      .from(posts)
+      .where(eq(posts.postId, postId))
+      .limit(1);
+
+    return rows[0] ?? null;
+  },
+
+  /** Conditional on `pending` so concurrent admins cannot both decide a post. */
+  async approvePendingPost(postId: string) {
+    const [approved] = await db
+      .update(posts)
+      .set({ status: "published", publishedAt: new Date(), rejectionReason: null })
+      .where(and(eq(posts.postId, postId), eq(posts.status, "pending")))
+      .returning({ postId: posts.postId, status: posts.status });
+
+    return approved ?? null;
+  },
+
+  async rejectPendingPost(postId: string, rejectionReason: string | null) {
+    const [rejected] = await db
+      .update(posts)
+      .set({ status: "rejected", rejectionReason })
+      .where(and(eq(posts.postId, postId), eq(posts.status, "pending")))
+      .returning({ postId: posts.postId, status: posts.status });
+
+    return rejected ?? null;
   },
 
   async deletePostPermanent(postId: string) {

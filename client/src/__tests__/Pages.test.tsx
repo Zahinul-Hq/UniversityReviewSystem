@@ -6,11 +6,13 @@ import { AdminPage } from "../pages/AdminPage";
 import { CheckInboxPage } from "../pages/CheckInboxPage";
 import { CompleteProfilePage } from "../pages/CompleteProfilePage";
 import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
+import { MyPostsPage } from "../pages/MyPostsPage";
 import { PostsPage } from "../pages/PostsPage";
 import { RateUniversityPage } from "../pages/RateUniversityPage";
 import { ResetPasswordPage } from "../pages/ResetPasswordPage";
 import { UniversityReviewsPage } from "../pages/UniversityReviewsPage";
 import { VerifyEduPage } from "../pages/VerifyEduPage";
+import { WriteReviewPage } from "../pages/WriteReviewPage";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -343,27 +345,36 @@ describe("Chirpy migrated pages", () => {
           });
         }
         if (url === "/api/posts" && init?.method === "POST") {
-          postsState = [
-            {
-              postId: "p-2",
-              title: "Quiet library & solid labs",
-              content: "Solid lab resources and quiet library floors.",
-              sentiment: "positive",
-              createdAt: new Date().toISOString(),
-              score: 0,
-              upvotes: 0,
-              downvotes: 0,
-              userVote: 0,
-              isAuthor: true,
-              authorUsername: "student1",
-              authorVerified: true,
-              university: { name: "BRAC University", shortName: "BRACU" },
-              department: { name: "Computer Science", abbreviation: "CS" },
-              tags: [{ tagId: "t-1", name: "Academics" }],
-            },
-            ...postsState,
-          ];
           return jsonResponse({ postId: "p-2" }, 201);
+        }
+        if (url.startsWith("/api/posts/mine")) {
+          return jsonResponse({
+            posts: [
+              {
+                postId: "p-2",
+                title: "Quiet library & solid labs",
+                content: "Solid lab resources and quiet library floors.",
+                sentiment: "positive",
+                status: "pending",
+                rejectionReason: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                publishedAt: null,
+                university: {
+                  universityId: "u-bracu",
+                  name: "BRAC University",
+                  shortName: "BRACU",
+                },
+                department: {
+                  departmentId: "d-cs",
+                  name: "Computer Science",
+                  abbreviation: "CS",
+                },
+                tags: [{ tagId: "t-1", name: "Academics" }],
+              },
+            ],
+            pagination: { page: 1, totalPages: 1, total: 1 },
+          });
         }
         return jsonResponse({}, 404);
       }),
@@ -372,7 +383,11 @@ describe("Chirpy migrated pages", () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/posts"]}>
-        <PostsPage />
+        <Routes>
+          <Route path="/posts" element={<PostsPage />} />
+          <Route path="/my-posts" element={<MyPostsPage />} />
+          <Route path="/write-review" element={<WriteReviewPage />} />
+        </Routes>
       </MemoryRouter>,
     );
 
@@ -414,25 +429,34 @@ describe("Chirpy migrated pages", () => {
       expect(withinFirstCard.getByText("1")).toBeVisible();
     });
 
-    await user.click(screen.getByRole("button", { name: "Write a review" }));
-    const firstComposer = screen.getByRole("dialog", {
-      name: "Share your review",
-    });
-    await user.click(within(firstComposer).getByLabelText("#Academics"));
+    await user.click(screen.getByRole("link", { name: "Write a review" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Write a review" }),
+    ).toBeVisible();
+
+    // Sentiment starts unselected; user chooses Positive before publishing
+    expect(screen.getByLabelText("Positive")).not.toBeChecked();
+    expect(screen.getByLabelText("Neutral")).not.toBeChecked();
+    expect(screen.getByLabelText("Negative")).not.toBeChecked();
+
     await user.type(
-      within(firstComposer).getByLabelText("Title"),
+      screen.getByLabelText("Headline"),
       "Quiet library & solid labs",
     );
     await user.type(
-      within(firstComposer).getByLabelText("Your review"),
+      screen.getByLabelText("Your review"),
       "Solid lab resources and quiet library floors.",
     );
-    await user.click(
-      within(firstComposer).getByRole("button", { name: "Publish review" }),
+    await user.click(screen.getByLabelText("Positive"));
+    await user.click(screen.getByLabelText("#Academics"));
+    await user.click(screen.getByRole("button", { name: "Submit review" }));
+    const submittedNotice = await screen.findByText(
+      "Submitted — your post will appear in the feed once an admin approves it.",
     );
-    expect(
-      await screen.findByText("Review published successfully!"),
-    ).toHaveAttribute("data-state", "success");
+    expect(submittedNotice.closest('[role="status"]')).toHaveAttribute(
+      "data-state",
+      "success",
+    );
 
     const ownCard = (
       await screen.findByText("Solid lab resources and quiet library floors.")
@@ -445,19 +469,13 @@ describe("Chirpy migrated pages", () => {
         name: "Quiet library & solid labs",
       }),
     ).toBeVisible();
-    expect(withinOwnCard.getByText("@student1")).toBeVisible();
+    expect(withinOwnCard.getByText("Pending approval")).toBeVisible();
     expect(
-      withinOwnCard.getByRole("button", { name: "Agree with this review" }),
-    ).toBeDisabled();
+      withinOwnCard.getByRole("button", { name: "Edit" }),
+    ).toBeVisible();
     expect(
-      withinOwnCard.getByRole("button", { name: "Disagree with this review" }),
-    ).toBeDisabled();
-    expect(
-      withinOwnCard.queryByRole("button", { name: "Report review" }),
-    ).toBeNull();
-    expect(
-      withinOwnCard.queryByRole("button", { name: "Delete review" }),
-    ).toBeNull();
+      withinOwnCard.getByRole("button", { name: "Delete" }),
+    ).toBeVisible();
   });
 
   it("collapses long posts behind See more / See less and falls back cleanly when authorUsername is absent", async () => {
@@ -504,7 +522,11 @@ describe("Chirpy migrated pages", () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/posts"]}>
-        <PostsPage />
+        <Routes>
+          <Route path="/posts" element={<PostsPage />} />
+          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+          <Route path="/write-review" element={<WriteReviewPage />} />
+        </Routes>
       </MemoryRouter>,
     );
 
@@ -631,7 +653,11 @@ describe("Chirpy migrated pages", () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/posts"]}>
-        <PostsPage />
+        <Routes>
+          <Route path="/posts" element={<PostsPage />} />
+          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+          <Route path="/write-review" element={<WriteReviewPage />} />
+        </Routes>
       </MemoryRouter>,
     );
 
@@ -653,8 +679,8 @@ describe("Chirpy migrated pages", () => {
       screen.queryByRole("button", { name: /What’s your experience/i }),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Write review" }),
-    ).toHaveAttribute("aria-controls", "composer-dialog");
+      screen.getByRole("link", { name: "Write review" }),
+    ).toHaveAttribute("href", "/write-review");
 
     // Initial feed query defaults to all campuses/departments sorted by newest
     expect(
@@ -740,26 +766,22 @@ describe("Chirpy migrated pages", () => {
       requestedUrls[requestedUrls.length - 1],
     ).toBe("/api/posts?page=1&limit=20&sort=newest");
 
-    // Composer 1-click sentiment radio submits chosen sentiment
-    await user.click(screen.getByRole("button", { name: "Write a review" }));
-    const composerDialog = screen.getByRole("dialog", {
-      name: "Share your review",
-    });
-    await user.click(within(composerDialog).getByLabelText("Neutral"));
-    await user.click(
-      within(composerDialog).getByLabelText("#Academics & Co-curricular"),
-    );
+    // Dedicated /write-review page submits chosen Neutral sentiment
+    await user.click(screen.getByRole("link", { name: "Write a review" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Write a review" }),
+    ).toBeVisible();
+    await user.click(screen.getByLabelText("Neutral"));
+    await user.click(screen.getByLabelText("#Academics & Co-curricular"));
     await user.type(
-      within(composerDialog).getByLabelText("Title"),
+      screen.getByLabelText("Headline"),
       "Balanced core workload",
     );
     await user.type(
-      within(composerDialog).getByLabelText("Your review"),
+      screen.getByLabelText("Your review"),
       "Balanced workload across core courses and labs.",
     );
-    await user.click(
-      within(composerDialog).getByRole("button", { name: "Publish review" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Submit review" }));
 
     await waitFor(() => {
       expect(submittedPayload).toMatchObject({
@@ -1025,6 +1047,7 @@ describe("Chirpy migrated pages", () => {
             totalReviews: 18,
             publishedReviews: 16,
             hiddenReviews: 2,
+            pendingReviews: 3,
             pendingReports: 1,
             totalUniversities: 5,
             totalDepartments: 12,
@@ -1075,5 +1098,591 @@ describe("Chirpy migrated pages", () => {
 
     await user.click(within(table).getByRole("button", { name: "Dismiss" }));
     expect(await screen.findByText("Report dismissed")).toBeVisible();
+  });
+
+  it("renders WriteReviewPage guest view with posting rules and sign-in prompt", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/auth/me") return jsonResponse({}, 401);
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({ universityDepartments: [] });
+        }
+        if (url === "/api/posts/tags") {
+          return jsonResponse({ tags: [] });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/write-review"]}>
+        <WriteReviewPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Sign in to write a review" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Sign in to review" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(screen.getAllByText(/Firsthand campus experience/i).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Submit review" })).toBeNull();
+  });
+
+  it("validates unselected sentiment and fields, toggles compact rules, persists draft, and preserves text on error", async () => {
+    let postCallCount = 0;
+    let shouldFailPost = true;
+
+    window.sessionStorage.setItem(
+      "chirpy:reviewDraft:u-draft",
+      JSON.stringify({
+        title: "Saved draft title",
+        content: "Previously typed campus review body.",
+        sentiment: "",
+        tagIds: ["t-1", "t-inactive"],
+      }),
+    );
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/me") {
+          return jsonResponse({
+            user: {
+              userId: "u-draft",
+              username: "unverified_student",
+              universityDepartmentId: "ud-1",
+              isVerified: false,
+              role: "user",
+              isProfileComplete: true,
+            },
+          });
+        }
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({
+            universityDepartments: [
+              {
+                universityDepartmentId: "ud-1",
+                universityId: "u-bracu",
+                universityName: "BRAC University",
+                universityShortName: "BRACU",
+                departmentId: "d-cs",
+                departmentName: "Computer Science",
+                departmentAbbreviation: "CS",
+                eduMailDomains: ["g.bracu.ac.bd"],
+              },
+            ],
+          });
+        }
+        if (url === "/api/posts/tags") {
+          return jsonResponse({
+            tags: [
+              { tagId: "t-1", name: "Academics" },
+              { tagId: "t-2", name: "Labs" },
+              { tagId: "t-3", name: "Advising" },
+            ],
+          });
+        }
+        if (url === "/api/posts" && init?.method === "POST") {
+          postCallCount += 1;
+          if (shouldFailPost) {
+            return jsonResponse({ error: "Too many attempts. Try again later." }, 429);
+          }
+          return jsonResponse({ postId: "p-new" }, 201);
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/write-review"]}>
+        <Routes>
+          <Route path="/write-review" element={<WriteReviewPage />} />
+          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+          <Route path="/posts" element={<div>Feed Route</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // Restores valid draft fields and filters out inactive tag IDs
+    const titleInput = await screen.findByLabelText("Headline");
+    expect(titleInput).toHaveValue("Saved draft title");
+    expect(screen.getByLabelText("Your review")).toHaveValue(
+      "Previously typed campus review body.",
+    );
+    expect(screen.getByLabelText("#Academics")).toBeChecked();
+    expect(screen.getByLabelText("Positive")).not.toBeChecked();
+    expect(screen.getByRole("link", { name: "Verify university email" })).toHaveAttribute(
+      "href",
+      "/verify-edu",
+    );
+
+    // Compact posting rules starts open and toggles Hide / Show
+    const toggleBtn = screen.getByRole("button", { name: "Hide" });
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
+    await user.click(toggleBtn);
+    expect(screen.getByRole("button", { name: "Show" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    // Submitting without sentiment blocks POST and displays sentiment field error
+    await user.click(screen.getByRole("button", { name: "Submit review" }));
+    expect(
+      await screen.findByText(
+        "Select whether this review is positive, neutral, or negative.",
+      ),
+    ).toBeVisible();
+    expect(postCallCount).toBe(0);
+
+    // Max 2 topic tags disables the 3rd tag
+    await user.click(screen.getByLabelText("#Labs"));
+    expect(screen.getByLabelText("#Advising")).toBeDisabled();
+
+    // Selecting sentiment and hitting a server error preserves typed content
+    await user.click(screen.getByLabelText("Negative"));
+    await user.click(screen.getByRole("button", { name: "Submit review" }));
+    expect(
+      await screen.findByText("Too many attempts. Try again later."),
+    ).toHaveAttribute("data-state", "error");
+    expect(titleInput).toHaveValue("Saved draft title");
+
+    // Clear draft resets fields and sessionStorage
+    await user.click(screen.getByRole("button", { name: "Clear draft" }));
+    expect(titleInput).toHaveValue("");
+    expect(screen.getByLabelText("Your review")).toHaveValue("");
+    expect(screen.getByLabelText("Negative")).not.toBeChecked();
+    expect(window.sessionStorage.getItem("chirpy:reviewDraft:u-draft")).toBeNull();
+
+    // Fresh submission succeeds and clears draft
+    shouldFailPost = false;
+    await user.type(titleInput, "Solid advising sessions");
+    await user.type(
+      screen.getByLabelText("Your review"),
+      "Advisors answered course sequencing questions quickly.",
+    );
+    await user.click(screen.getByLabelText("Positive"));
+    await user.click(screen.getByLabelText("#Academics"));
+    await user.click(screen.getByRole("button", { name: "Submit review" }));
+
+    expect(await screen.findByText("My Posts Route")).toBeVisible();
+    expect(window.sessionStorage.getItem("chirpy:reviewDraft:u-draft")).toBeNull();
+  });
+
+  it("renders MyPostsPage statuses, edit gates, and delete confirmation", async () => {
+    let myPosts = [
+      {
+        postId: "p-pending",
+        title: "Pending post headline",
+        content: "Waiting for admin review in queue.",
+        sentiment: "positive",
+        status: "pending",
+        rejectionReason: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        publishedAt: null,
+        university: { universityId: "u-1", name: "BRAC University", shortName: "BRACU" },
+        department: { departmentId: "d-1", name: "Computer Science", abbreviation: "CS" },
+        tags: [{ tagId: "t-1", name: "Academics" }],
+      },
+      {
+        postId: "p-approved",
+        title: "Approved post headline",
+        content: "Already live in the public feed.",
+        sentiment: "positive",
+        status: "published",
+        rejectionReason: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        publishedAt: new Date().toISOString(),
+        university: { universityId: "u-1", name: "BRAC University", shortName: "BRACU" },
+        department: { departmentId: "d-1", name: "Computer Science", abbreviation: "CS" },
+        tags: [{ tagId: "t-1", name: "Academics" }],
+      },
+      {
+        postId: "p-rejected",
+        title: "Rejected post headline",
+        content: "Original text needing clarification.",
+        sentiment: "negative",
+        status: "rejected",
+        rejectionReason: "Please include specific course details.",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        publishedAt: null,
+        university: { universityId: "u-1", name: "BRAC University", shortName: "BRACU" },
+        department: { departmentId: "d-1", name: "Computer Science", abbreviation: "CS" },
+        tags: [{ tagId: "t-1", name: "Academics" }],
+      },
+      {
+        postId: "p-hidden",
+        title: "Hidden post headline",
+        content: "Hidden by moderator later.",
+        sentiment: "neutral",
+        status: "hidden",
+        rejectionReason: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        publishedAt: new Date().toISOString(),
+        university: { universityId: "u-1", name: "BRAC University", shortName: "BRACU" },
+        department: { departmentId: "d-1", name: "Computer Science", abbreviation: "CS" },
+        tags: [{ tagId: "t-1", name: "Academics" }],
+      },
+    ];
+    let deletedPostId = "";
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/me") {
+          return jsonResponse({
+            user: {
+              userId: "u-1",
+              username: "student1",
+              universityDepartmentId: "ud-1",
+              isVerified: true,
+              role: "user",
+              isProfileComplete: true,
+            },
+          });
+        }
+        if (url.startsWith("/api/posts/mine")) {
+          return jsonResponse({
+            posts: myPosts,
+            pagination: { page: 1, totalPages: 1, limit: 20, total: myPosts.length },
+          });
+        }
+        if (url === "/api/posts/p-approved" && init?.method === "DELETE") {
+          deletedPostId = "p-approved";
+          myPosts = myPosts.filter((p) => p.postId !== "p-approved");
+          return jsonResponse({ message: "Review deleted successfully" });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/my-posts"]}>
+        <Routes>
+          <Route path="/my-posts" element={<MyPostsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Pending approval")).toBeVisible();
+    expect(screen.getByText("Approved")).toBeVisible();
+    expect(screen.getByText("Rejected")).toBeVisible();
+    expect(screen.getByText("Hidden")).toBeVisible();
+    expect(
+      screen.getByText("Please include specific course details."),
+    ).toBeVisible();
+
+    const pendingCard = screen
+      .getByText("Pending post headline")
+      .closest("article") as HTMLElement;
+    expect(
+      within(pendingCard).getByRole("button", { name: "Edit" }),
+    ).toBeVisible();
+    expect(
+      within(pendingCard).getByRole("button", { name: "Delete" }),
+    ).toBeVisible();
+
+    const rejectedCard = screen
+      .getByText("Rejected post headline")
+      .closest("article") as HTMLElement;
+    expect(
+      within(rejectedCard).getByRole("button", { name: "Edit & resubmit" }),
+    ).toBeVisible();
+
+    const approvedCard = screen
+      .getByText("Approved post headline")
+      .closest("article") as HTMLElement;
+    expect(within(approvedCard).queryByRole("button", { name: /Edit/i })).toBeNull();
+    expect(
+      within(approvedCard).getByRole("button", { name: "Delete" }),
+    ).toBeVisible();
+
+    const hiddenCard = screen
+      .getByText("Hidden post headline")
+      .closest("article") as HTMLElement;
+    expect(within(hiddenCard).queryByRole("button", { name: /Edit/i })).toBeNull();
+    expect(
+      within(hiddenCard).getByRole("button", { name: "Delete" }),
+    ).toBeVisible();
+
+    await user.click(within(approvedCard).getByRole("button", { name: "Delete" }));
+    const deleteDialog = document.getElementById(
+      "my-post-delete-dialog",
+    ) as HTMLElement;
+    expect(
+      await within(deleteDialog).findByText(
+        "Are you sure you want to delete this review? This action cannot be undone.",
+      ),
+    ).toBeVisible();
+    await user.click(
+      within(deleteDialog).getByRole("button", { name: "Delete" }),
+    );
+
+    await waitFor(() => {
+      expect(deletedPostId).toBe("p-approved");
+    });
+    expect(await screen.findByText("Review deleted successfully.")).toBeVisible();
+  });
+
+  it("edits a rejected review in WriteReviewPage with locked sentiment and tags", async () => {
+    let patchPayload: Record<string, unknown> | null = null;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/me") {
+          return jsonResponse({
+            user: {
+              userId: "u-1",
+              username: "student1",
+              universityDepartmentId: "ud-1",
+              isVerified: true,
+              role: "user",
+              isProfileComplete: true,
+            },
+          });
+        }
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({ universityDepartments: [] });
+        }
+        if (url === "/api/posts/tags") {
+          return jsonResponse({
+            tags: [
+              { tagId: "t-1", name: "Academics" },
+              { tagId: "t-2", name: "Labs" },
+            ],
+          });
+        }
+        if (url.startsWith("/api/posts/mine")) {
+          return jsonResponse({
+            posts: [
+              {
+                postId: "p-rej",
+                title: "Initial rejected title",
+                content: "Initial rejected content with enough length.",
+                sentiment: "negative",
+                status: "rejected",
+                rejectionReason: "Explain the grading policy clearly.",
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                publishedAt: null,
+                university: { universityId: "u-1", name: "BRAC University", shortName: "BRACU" },
+                department: { departmentId: "d-1", name: "Computer Science", abbreviation: "CS" },
+                tags: [{ tagId: "t-1", name: "Academics" }],
+              },
+            ],
+            pagination: { page: 1, totalPages: 1, limit: 50, total: 1 },
+          });
+        }
+        if (url === "/api/posts/p-rej" && init?.method === "PATCH") {
+          patchPayload = JSON.parse(String(init.body)) as Record<string, unknown>;
+          return jsonResponse({
+            message: "Review updated and sent for admin approval",
+          });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/write-review?edit=p-rej"]}>
+        <Routes>
+          <Route path="/write-review" element={<WriteReviewPage />} />
+          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Edit review" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Explain the grading policy clearly."),
+    ).toBeVisible();
+
+    expect(screen.getByLabelText("Negative")).toBeChecked();
+    expect(screen.getByLabelText("Negative")).toBeDisabled();
+    expect(screen.getByLabelText("Positive")).toBeDisabled();
+    expect(screen.getByLabelText("#Academics")).toBeChecked();
+    expect(screen.getByLabelText("#Academics")).toBeDisabled();
+    expect(screen.getByLabelText("#Labs")).toBeDisabled();
+
+    const titleInput = screen.getByLabelText("Headline");
+    const contentInput = screen.getByLabelText("Your review");
+    await user.clear(titleInput);
+    await user.type(titleInput, "Clarified grading policy review");
+    await user.clear(contentInput);
+    await user.type(
+      contentInput,
+      "Updated explanation covering midterm grading rubrics.",
+    );
+    await user.click(screen.getByRole("button", { name: "Save & resubmit" }));
+
+    await waitFor(() => {
+      expect(patchPayload).toEqual({
+        title: "Clarified grading policy review",
+        content: "Updated explanation covering midterm grading rubrics.",
+      });
+    });
+    expect(await screen.findByText("My Posts Route")).toBeVisible();
+  });
+
+  it("handles AdminPage Approvals tab approve and reject with optional reason", async () => {
+    let pendingPosts = [
+      {
+        postId: "p-pend-1",
+        title: "First pending review",
+        content: "Full pending review body number one.",
+        sentiment: "positive",
+        status: "pending",
+        rejectionReason: null,
+        authorUserId: "u-1",
+        authorUsername: "student1",
+        authorUniversityName: "BRAC University",
+        authorDepartmentName: "Computer Science",
+        authorVerified: true,
+        score: 0,
+        upvotes: 0,
+        downvotes: 0,
+        reportsCount: 0,
+        createdAt: new Date().toISOString(),
+      },
+      {
+        postId: "p-pend-2",
+        title: "Second pending review",
+        content: "Full pending review body number two.",
+        sentiment: "negative",
+        status: "pending",
+        rejectionReason: null,
+        authorUserId: "u-2",
+        authorUsername: "student2",
+        authorUniversityName: "BRAC University",
+        authorDepartmentName: "Computer Science",
+        authorVerified: false,
+        score: 0,
+        upvotes: 0,
+        downvotes: 0,
+        reportsCount: 0,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    let approvedId = "";
+    let rejectedBody: Record<string, unknown> | null = null;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/me") {
+          return jsonResponse({
+            user: {
+              userId: "u-admin",
+              username: "admin1",
+              universityDepartmentId: "ud-1",
+              isVerified: true,
+              role: "admin",
+              isProfileComplete: true,
+            },
+          });
+        }
+        if (url === "/api/admin/metrics") {
+          return jsonResponse({
+            totalUsers: 42,
+            verifiedStudents: 30,
+            totalReviews: 18,
+            publishedReviews: 14,
+            hiddenReviews: 2,
+            pendingReviews: pendingPosts.length,
+            pendingReports: 0,
+            totalUniversities: 5,
+            totalDepartments: 12,
+            totalTags: 8,
+          });
+        }
+        if (url.startsWith("/api/admin/reports?")) {
+          return jsonResponse({ reports: [], page: 1, totalPages: 1, total: 0 });
+        }
+        if (url.startsWith("/api/admin/posts?status=pending")) {
+          return jsonResponse({
+            posts: pendingPosts,
+            page: 1,
+            totalPages: 1,
+            total: pendingPosts.length,
+          });
+        }
+        if (
+          url === "/api/admin/posts/p-pend-1/approve" &&
+          init?.method === "POST"
+        ) {
+          approvedId = "p-pend-1";
+          pendingPosts = pendingPosts.filter((p) => p.postId !== "p-pend-1");
+          return jsonResponse({ message: "Review approved and published" });
+        }
+        if (
+          url === "/api/admin/posts/p-pend-2/reject" &&
+          init?.method === "POST"
+        ) {
+          rejectedBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+          pendingPosts = pendingPosts.filter((p) => p.postId !== "p-pend-2");
+          return jsonResponse({ message: "Review rejected" });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <AdminPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Admin Control Panel" }),
+    ).toBeVisible();
+    expect(document.getElementById("kpi-pending-approvals")?.textContent).toBe("2");
+    expect(document.getElementById("approvals-tab-badge")?.textContent).toBe("2");
+
+    await user.click(screen.getByRole("tab", { name: /Approvals/i }));
+    expect(
+      await screen.findByText("Full pending review body number one."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Full pending review body number two."),
+    ).toBeVisible();
+
+    const firstArticle = screen
+      .getByText("Full pending review body number one.")
+      .closest("article") as HTMLElement;
+    await user.click(within(firstArticle).getByRole("button", { name: "Approve" }));
+    await waitFor(() => {
+      expect(approvedId).toBe("p-pend-1");
+    });
+
+    const secondArticle = screen
+      .getByText("Full pending review body number two.")
+      .closest("article") as HTMLElement;
+    await user.click(within(secondArticle).getByRole("button", { name: "Reject" }));
+    await user.type(
+      await screen.findByLabelText(/Rejection Reason/i),
+      "Needs more constructive detail.",
+    );
+    await user.click(screen.getByRole("button", { name: "Reject review" }));
+
+    await waitFor(() => {
+      expect(rejectedBody).toEqual({
+        reason: "Needs more constructive detail.",
+      });
+    });
+    expect(await screen.findByText("Review rejected")).toBeVisible();
   });
 });

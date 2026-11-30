@@ -1,6 +1,7 @@
+import type { PostStatus } from "../../db/schema.js";
 import type { VoteInput, VoteSummary, VoteType } from "../votes/votes.types.js";
 
-export type { VoteInput, VoteSummary, VoteType };
+export type { PostStatus, VoteInput, VoteSummary, VoteType };
 
 export type Sentiment = "positive" | "neutral" | "negative";
 
@@ -48,6 +49,41 @@ export type CreatePostInput = {
   content: string;
   sentiment: Sentiment;
   tagIds: string[];
+};
+
+export type UpdatePostInput = {
+  title: string;
+  content: string;
+};
+
+export type MyPostItem = {
+  postId: string;
+  title: string | null;
+  content: string;
+  sentiment: Sentiment;
+  status: PostStatus;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  university: UniversitySummary;
+  department: DepartmentSummary;
+  tags: { tagId: string; name: string }[];
+};
+
+export type ListMyPostsQuery = {
+  page?: number;
+  limit?: number;
+};
+
+export type PaginatedMyPostsResult = {
+  posts: MyPostItem[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
 };
 
 export type ReportInput = {

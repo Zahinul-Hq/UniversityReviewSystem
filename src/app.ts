@@ -55,6 +55,8 @@ export function createApp() {
   const spaRoutes = [
     "/",
     "/posts",
+    "/my-posts",
+    "/write-review",
     "/university-reviews",
     "/rate-university",
     "/admin",

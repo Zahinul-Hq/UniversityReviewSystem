@@ -8,6 +8,7 @@ export type AdminDashboardMetrics = {
   totalReviews: number;
   publishedReviews: number;
   hiddenReviews: number;
+  pendingReviews: number;
   pendingReports: number;
   totalUniversities: number;
   totalDepartments: number;
@@ -32,9 +33,11 @@ export type AdminReportItem = {
 
 export type AdminPostItem = {
   postId: string;
+  title: string | null;
   content: string;
   sentiment: string;
   status: string;
+  rejectionReason: string | null;
   authorUserId: string;
   authorUsername: string | null;
   authorUniversityName: string;
@@ -118,6 +121,10 @@ export type UpdateReportStatusInput = {
 
 export type UpdatePostStatusInput = {
   status: "published" | "hidden";
+};
+
+export type RejectPostInput = {
+  reason?: string;
 };
 
 export type UpdateUserVerificationInput = {

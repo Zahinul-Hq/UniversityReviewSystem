@@ -7,14 +7,10 @@ import {
   type FormEvent,
   type ReactElement,
 } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type { StatusState } from "../components/FormField";
 import { Navbar } from "../components/Navbar";
 import { PostCard, type PostItem } from "../components/PostCard";
-import {
-  PostComposerDialog,
-  type ComposerSentiment,
-  type ComposerStatusMessage,
-} from "../components/PostComposerDialog";
 import {
   PostsFilterRail,
   type PostTagOption,
@@ -26,6 +22,7 @@ import {
   getCurrentUser,
   getJson,
   getUniversityDepartments,
+  isRecord,
   logoutUser,
   postJson,
   redirectIfProfileIncomplete,
@@ -40,8 +37,12 @@ type Pagination = {
   total: number;
 };
 
+type StatusMessage = {
+  text: string;
+  state: StatusState;
+};
+
 const PAGE_SIZE = 20;
-const MAX_COMPOSER_TAGS = 2;
 
 const REPORT_REASONS = [
   { value: "Inappropriate content", label: "Inappropriate or abusive content" },
@@ -68,6 +69,7 @@ export function PostsPage(): ReactElement {
   usePageSetup("Chirpy: Student University Reviews");
 
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialUrlUniId = useRef(searchParams.get("universityId") || "");
   const initialUrlDeptId = useRef(searchParams.get("departmentId") || "");
@@ -93,22 +95,8 @@ export function PostsPage(): ReactElement {
   });
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [feedError, setFeedError] = useState("");
+  const [publishedNotice, setPublishedNotice] = useState("");
   const [busyPostIds, setBusyPostIds] = useState<Record<string, boolean>>({});
-
-  // Composer dialog state
-  const composerDialogRef = useRef<HTMLDialogElement>(null);
-  const composerFirstControlRef = useRef<HTMLInputElement>(null);
-  const composerSignInLinkRef = useRef<HTMLAnchorElement>(null);
-  const [composerSentiment, setComposerSentiment] =
-    useState<ComposerSentiment>("positive");
-  const [composerTags, setComposerTags] = useState<string[]>([]);
-  const [composerTitle, setComposerTitle] = useState("");
-  const [composerContent, setComposerContent] = useState("");
-  const [composerSubmitting, setComposerSubmitting] = useState(false);
-  const [composerStatus, setComposerStatus] = useState<ComposerStatusMessage>({
-    text: "",
-    state: "",
-  });
 
   // Report dialog state
   const reportDialogRef = useRef<HTMLDialogElement>(null);
@@ -116,13 +104,12 @@ export function PostsPage(): ReactElement {
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0].value);
   const [reportDescription, setReportDescription] = useState("");
   const [reportSubmitting, setReportSubmitting] = useState(false);
-  const [reportStatus, setReportStatus] = useState<ComposerStatusMessage>({
+  const [reportStatus, setReportStatus] = useState<StatusMessage>({
     text: "",
     state: "",
   });
 
   const feedHeaderRef = useRef<HTMLDivElement>(null);
-  const statusTimerRef = useRef<number | null>(null);
   const reportCloseTimerRef = useRef<number | null>(null);
 
   const universityOptions = useMemo<SearchableSelectOption[]>(() => {
@@ -156,19 +143,32 @@ export function PostsPage(): ReactElement {
     return [...map.values()].sort((a, b) => a.label.localeCompare(b.label));
   }, [departments, universityId]);
 
-  const affiliationText = useMemo(() => {
-    if (!user?.universityDepartmentId) return "Loading profile...";
-    const match = departments.find(
-      (item) => item.universityDepartmentId === user.universityDepartmentId,
-    );
-    return match
-      ? `${match.universityName} • ${match.departmentName}`
-      : "Loading profile...";
-  }, [departments, user]);
+  useEffect(() => {
+    if (
+      isRecord(location.state) &&
+      typeof location.state.publishedNotice === "string" &&
+      location.state.publishedNotice.trim()
+    ) {
+      setPublishedNotice(location.state.publishedNotice.trim());
+      navigate(`${location.pathname}${location.search}`, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [location.pathname, location.search, location.state, navigate]);
+
+  useEffect(() => {
+    if (!publishedNotice) return;
+    const timer = window.setTimeout(() => {
+      setPublishedNotice("");
+    }, 5000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [publishedNotice]);
 
   useEffect(() => {
     return () => {
-      if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
       if (reportCloseTimerRef.current) {
         window.clearTimeout(reportCloseTimerRef.current);
       }
@@ -311,19 +311,6 @@ export function PostsPage(): ReactElement {
     universityOptions,
   ]);
 
-  function openComposerModal(): void {
-    composerDialogRef.current?.showModal();
-    if (user) {
-      composerFirstControlRef.current?.focus();
-    } else {
-      composerSignInLinkRef.current?.focus();
-    }
-  }
-
-  function closeComposerModal(): void {
-    composerDialogRef.current?.close();
-  }
-
   function handleUniversityChange(nextUniversityId: string): void {
     setUniversityId(nextUniversityId);
     if (nextUniversityId && nextUniversityId !== universityId) {
@@ -339,98 +326,6 @@ export function PostsPage(): ReactElement {
     setTagId("");
     setSort("newest");
     setPage(1);
-  }
-
-  function handleToggleComposerTag(tId: string): void {
-    setComposerTags((prev) => {
-      if (prev.includes(tId)) {
-        return prev.filter((item) => item !== tId);
-      }
-      if (prev.length >= MAX_COMPOSER_TAGS) {
-        return prev;
-      }
-      return [...prev, tId];
-    });
-  }
-
-  async function handleComposerSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmedTitle = composerTitle.trim();
-    const trimmed = composerContent.trim();
-
-    if (trimmedTitle.length < 3) {
-      setComposerStatus({
-        text: "Title must be at least 3 characters long.",
-        state: "error",
-      });
-      return;
-    }
-
-    if (trimmedTitle.length > 50) {
-      setComposerStatus({
-        text: "Title cannot exceed 50 characters.",
-        state: "error",
-      });
-      return;
-    }
-
-    if (composerTags.length < 1) {
-      setComposerStatus({
-        text: "Select at least 1 topic tag.",
-        state: "error",
-      });
-      return;
-    }
-
-    if (trimmed.length < 10) {
-      setComposerStatus({
-        text: "Review must be at least 10 characters long.",
-        state: "error",
-      });
-      return;
-    }
-
-    setComposerSubmitting(true);
-    setComposerStatus({ text: "Publishing your review.", state: "" });
-
-    try {
-      await postJson("/api/posts", {
-        title: trimmedTitle,
-        content: trimmed,
-        sentiment: composerSentiment,
-        tagIds: composerTags,
-      });
-
-      setComposerStatus({
-        text: "Review published successfully!",
-        state: "success",
-      });
-      setComposerSentiment("positive");
-      setComposerTags([]);
-      setComposerTitle("");
-      setComposerContent("");
-
-      if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
-      statusTimerRef.current = window.setTimeout(() => {
-        setComposerStatus({ text: "", state: "" });
-      }, 4000);
-
-      if (page === 1) {
-        await loadFeed();
-      } else {
-        setPage(1);
-      }
-    } catch (error) {
-      setComposerStatus({
-        text:
-          error instanceof Error
-            ? error.message
-            : "Could not publish your review.",
-        state: "error",
-      });
-    } finally {
-      setComposerSubmitting(false);
-    }
   }
 
   async function handleVote(post: PostItem, direction: 1 | -1) {
@@ -609,13 +504,10 @@ export function PostsPage(): ReactElement {
                       {activeFilterSummary}
                     </span>
 
-                    <button
+                    <Link
                       className="btn btn--primary btn--sm flex-none max-lg:h-[44px]"
                       id="open-composer"
-                      type="button"
-                      aria-haspopup="dialog"
-                      aria-controls="composer-dialog"
-                      onClick={openComposerModal}
+                      to="/write-review"
                     >
                       <svg
                         width="14"
@@ -632,8 +524,40 @@ export function PostsPage(): ReactElement {
                         <path d="M8.5 4.5 11.5 7.5" />
                       </svg>
                       <span>Write a review</span>
-                    </button>
+                    </Link>
                   </div>
+
+                  {/* Post-publish confirmation notice */}
+                  {publishedNotice ? (
+                    <div
+                      id="feed-published-notice"
+                      role="status"
+                      aria-live="polite"
+                      data-state="success"
+                      className="flex items-center justify-between gap-[var(--s-3)] rounded-[var(--r-md)] border border-[color-mix(in_oklab,#1c6b43_30%,var(--line))] bg-[color-mix(in_oklab,var(--p-accent)_28%,var(--p-bg))] px-[var(--s-4)] py-[var(--s-3)] text-[length:var(--t-small)] font-medium text-mint-ink"
+                    >
+                      <span>{publishedNotice}</span>
+                      <button
+                        type="button"
+                        aria-label="Dismiss notice"
+                        onClick={() => setPublishedNotice("")}
+                        className="inline-flex min-h-[32px] min-w-[32px] cursor-pointer items-center justify-center rounded-[var(--r-sm)] border-0 bg-transparent text-mint-ink transition-colors hover:bg-black/5 max-lg:min-h-[44px] max-lg:min-w-[44px]"
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : null}
 
                   {/* Feed Status / Error Alert */}
                   {feedError ? (
@@ -772,13 +696,10 @@ export function PostsPage(): ReactElement {
       </main>
 
       {/* Mobile Bottom-Right Floating Compose Pill (< 640px) */}
-      <button
+      <Link
         id="mobile-open-composer"
-        type="button"
-        aria-haspopup="dialog"
-        aria-controls="composer-dialog"
-        onClick={openComposerModal}
-        className="fixed right-[var(--s-4)] bottom-[calc(var(--s-5)+env(safe-area-inset-bottom))] z-[9] hidden min-h-[48px] cursor-pointer items-center justify-center gap-[var(--s-2)] rounded-full border-0 bg-ink px-[var(--s-5)] text-[length:var(--t-small)] font-semibold tracking-[-0.01em] text-bg shadow-[0_6px_20px_rgba(0,0,0,0.22)] transition-[background-color,transform] duration-150 hover:bg-[#333333] active:scale-[0.985] motion-reduce:transition-none max-sm:inline-flex"
+        to="/write-review"
+        className="fixed right-[var(--s-4)] bottom-[calc(var(--s-5)+env(safe-area-inset-bottom))] z-[9] hidden min-h-[48px] cursor-pointer items-center justify-center gap-[var(--s-2)] rounded-full border-0 bg-ink px-[var(--s-5)] text-[length:var(--t-small)] font-semibold tracking-[-0.01em] text-bg no-underline shadow-[0_6px_20px_rgba(0,0,0,0.22)] transition-[background-color,transform] duration-150 hover:bg-[#333333] active:scale-[0.985] motion-reduce:transition-none max-sm:inline-flex"
       >
         <svg
           width="16"
@@ -793,29 +714,7 @@ export function PostsPage(): ReactElement {
           <path d="M8 3v10M3 8h10" />
         </svg>
         <span>Write review</span>
-      </button>
-
-      <PostComposerDialog
-        dialogRef={composerDialogRef}
-        firstControlRef={composerFirstControlRef}
-        signInLinkRef={composerSignInLinkRef}
-        user={user}
-        affiliationText={affiliationText}
-        activeTags={activeTags}
-        maxTags={MAX_COMPOSER_TAGS}
-        sentiment={composerSentiment}
-        selectedTags={composerTags}
-        title={composerTitle}
-        content={composerContent}
-        submitting={composerSubmitting}
-        status={composerStatus}
-        onSentimentChange={setComposerSentiment}
-        onToggleTag={handleToggleComposerTag}
-        onTitleChange={setComposerTitle}
-        onContentChange={setComposerContent}
-        onSubmit={handleComposerSubmit}
-        onClose={closeComposerModal}
-      />
+      </Link>
 
       {/* Report Dialog */}
       <dialog

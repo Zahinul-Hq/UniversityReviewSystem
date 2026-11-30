@@ -3,7 +3,11 @@ import {
   ConflictError,
   NotFoundError,
 } from "../../api/errors.js";
-import { UNIVERSITY_TYPES, type UniversityType } from "../../db/schema.js";
+import {
+  POST_STATUSES,
+  UNIVERSITY_TYPES,
+  type UniversityType,
+} from "../../db/schema.js";
 import type {
   AdminDashboardMetrics,
   AdminDepartmentItem,
@@ -18,6 +22,7 @@ import type {
   ListPostsAdminQuery,
   ListReportsQuery,
   ListUsersAdminQuery,
+  RejectPostInput,
   TagRatingRubric,
   UpdateDepartmentInput,
   UpdatePostStatusInput,
@@ -39,7 +44,9 @@ const VALID_REPORT_STATUSES = new Set([
   "actioned",
 ]);
 
-const VALID_POST_STATUSES = new Set(["published", "hidden"]);
+const POST_STATUS_FILTERS = new Set<string>(POST_STATUSES);
+const TOGGLEABLE_POST_STATUSES = new Set(["published", "hidden"]);
+const MAX_REJECTION_REASON_LENGTH = 500;
 const VALID_ROLES = new Set(["user", "admin"]);
 const VALID_UNIVERSITY_TYPES = new Set<string>(UNIVERSITY_TYPES);
 const DOMAIN_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
@@ -255,7 +262,7 @@ export class AdminService {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
 
-    if (query.status && !VALID_POST_STATUSES.has(query.status)) {
+    if (query.status && !POST_STATUS_FILTERS.has(query.status)) {
       throw new BadRequestError("Invalid post status filter");
     }
     if (query.universityId && !UUID_REGEX.test(query.universityId)) {
@@ -282,19 +289,73 @@ export class AdminService {
       throw new BadRequestError("Invalid post ID format");
     }
 
-    if (!VALID_POST_STATUSES.has(input.status)) {
+    if (!TOGGLEABLE_POST_STATUSES.has(input.status)) {
       throw new BadRequestError("Post status must be 'published' or 'hidden'");
     }
 
     const updated = await adminQueries.updatePostStatus(postId, input.status);
     if (!updated) {
-      throw new NotFoundError("Review post not found");
+      await this.throwPostNotInExpectedState(
+        postId,
+        "Only approved reviews can be published or hidden",
+      );
     }
 
     return {
       message: `Post status updated to ${input.status}`,
       post: updated,
     };
+  }
+
+  async approvePost(postId: string) {
+    if (!UUID_REGEX.test(postId)) {
+      throw new BadRequestError("Invalid post ID format");
+    }
+
+    const approved = await adminQueries.approvePendingPost(postId);
+    if (!approved) {
+      await this.throwPostNotInExpectedState(
+        postId,
+        "Only pending reviews can be approved",
+      );
+    }
+
+    return { message: "Review approved and published", post: approved };
+  }
+
+  async rejectPost(postId: string, input: RejectPostInput) {
+    if (!UUID_REGEX.test(postId)) {
+      throw new BadRequestError("Invalid post ID format");
+    }
+
+    const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+    if (reason.length > MAX_REJECTION_REASON_LENGTH) {
+      throw new BadRequestError(
+        `Rejection reason cannot exceed ${MAX_REJECTION_REASON_LENGTH} characters`,
+      );
+    }
+
+    const rejected = await adminQueries.rejectPendingPost(postId, reason || null);
+    if (!rejected) {
+      await this.throwPostNotInExpectedState(
+        postId,
+        "Only pending reviews can be rejected",
+      );
+    }
+
+    return { message: "Review rejected", post: rejected };
+  }
+
+  /** Distinguishes a missing post (404) from one in the wrong state (409). */
+  private async throwPostNotInExpectedState(
+    postId: string,
+    conflictMessage: string,
+  ): Promise<never> {
+    const existing = await adminQueries.findPostStatus(postId);
+    if (!existing) {
+      throw new NotFoundError("Review post not found");
+    }
+    throw new ConflictError(conflictMessage);
   }
 
   async deletePost(postId: string) {

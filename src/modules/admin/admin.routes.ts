@@ -2,6 +2,7 @@ import express from "express";
 
 import { requireAdmin } from "../auth/auth.session.js";
 import {
+  approvePostHandler,
   createDepartmentHandler,
   createTagHandler,
   createUniversityHandler,
@@ -13,6 +14,7 @@ import {
   listTagsAdminHandler,
   listUniversitiesHandler,
   listUsersAdminHandler,
+  rejectPostHandler,
   updateDepartmentHandler,
   updatePostStatusHandler,
   updateReportStatusHandler,
@@ -33,6 +35,8 @@ adminRouter.patch("/reports/:reportId", updateReportStatusHandler);
 
 adminRouter.get("/posts", listPostsAdminHandler);
 adminRouter.patch("/posts/:postId/status", updatePostStatusHandler);
+adminRouter.post("/posts/:postId/approve", approvePostHandler);
+adminRouter.post("/posts/:postId/reject", rejectPostHandler);
 adminRouter.delete("/posts/:postId", deletePostAdminHandler);
 
 adminRouter.get("/users", listUsersAdminHandler);

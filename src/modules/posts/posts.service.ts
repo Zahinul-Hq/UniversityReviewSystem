@@ -6,12 +6,15 @@ import {
 } from "../../api/errors.js";
 import type {
   CreatePostInput,
+  ListMyPostsQuery,
   ListPostsQuery,
+  PaginatedMyPostsResult,
   PaginatedPostsResult,
   PostDetail,
   PostTagItem,
   ReportInput,
   Sentiment,
+  UpdatePostInput,
 } from "./posts.types.js";
 import { postsQueries } from "../../db/queries/posts.queries.js";
 
@@ -24,6 +27,35 @@ const VALID_SENTIMENTS = new Set<Sentiment>([
   "negative",
 ]);
 
+/** Shared by create and edit so both enforce identical text rules. */
+function normalizePostText(input: UpdatePostInput): UpdatePostInput {
+  const title = input.title?.trim();
+  if (!title || title.length < 3) {
+    throw new BadRequestError(
+      "Review title must be at least 3 characters long",
+    );
+  }
+  if (title.length > 50) {
+    throw new BadRequestError(
+      "Review title cannot exceed 50 characters",
+    );
+  }
+
+  const content = input.content?.trim();
+  if (!content || content.length < 10) {
+    throw new BadRequestError(
+      "Review content must be at least 10 characters long",
+    );
+  }
+  if (content.length > 2000) {
+    throw new BadRequestError(
+      "Review content cannot exceed 2000 characters",
+    );
+  }
+
+  return { title, content };
+}
+
 export class PostsService {
   async listTags(): Promise<PostTagItem[]> {
     return postsQueries.listActiveTags();
@@ -33,29 +65,7 @@ export class PostsService {
     userId: string,
     input: CreatePostInput,
   ): Promise<PostDetail> {
-    const title = input.title?.trim();
-    if (!title || title.length < 3) {
-      throw new BadRequestError(
-        "Review title must be at least 3 characters long",
-      );
-    }
-    if (title.length > 50) {
-      throw new BadRequestError(
-        "Review title cannot exceed 50 characters",
-      );
-    }
-
-    const content = input.content?.trim();
-    if (!content || content.length < 10) {
-      throw new BadRequestError(
-        "Review content must be at least 10 characters long",
-      );
-    }
-    if (content.length > 2000) {
-      throw new BadRequestError(
-        "Review content cannot exceed 2000 characters",
-      );
-    }
+    const { title, content } = normalizePostText(input);
 
     if (!VALID_SENTIMENTS.has(input.sentiment)) {
       throw new BadRequestError(
@@ -195,6 +205,67 @@ export class PostsService {
 
     await postsQueries.deletePost(postId);
     return { message: "Review deleted successfully" };
+  }
+
+  async listMyPosts(
+    currentUserId: string,
+    query: ListMyPostsQuery,
+  ): Promise<PaginatedMyPostsResult> {
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+
+    const { posts, total } = await postsQueries.listPostsByAuthor(
+      currentUserId,
+      page,
+      limit,
+    );
+
+    return {
+      posts,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit) || 1,
+      },
+    };
+  }
+
+  async updatePost(
+    postId: string,
+    currentUserId: string,
+    input: UpdatePostInput,
+  ): Promise<{ message: string }> {
+    if (!UUID_REGEX.test(postId)) {
+      throw new BadRequestError("Invalid post ID format");
+    }
+
+    const text = normalizePostText(input);
+
+    const author = await postsQueries.findPostAuthor(postId);
+    if (!author) {
+      throw new NotFoundError("Review not found");
+    }
+    if (author.userId !== currentUserId) {
+      throw new ForbiddenError("You are not authorized to edit this review");
+    }
+    if (author.status !== "pending" && author.status !== "rejected") {
+      throw new ConflictError("Only pending or rejected reviews can be edited");
+    }
+
+    const updated = await postsQueries.updateEditablePostText(
+      postId,
+      currentUserId,
+      text,
+    );
+    if (!updated) {
+      // The status changed (e.g. approved) between the check and the update.
+      throw new ConflictError("Only pending or rejected reviews can be edited");
+    }
+
+    return {
+      message: "Review updated and sent for admin approval",
+    };
   }
 
   async reportPost(

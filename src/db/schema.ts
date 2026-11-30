@@ -256,6 +256,14 @@ export const universityReviewRatings = pgTable(
   ],
 );
 
+export const POST_STATUSES = [
+  "pending",
+  "published",
+  "hidden",
+  "rejected",
+] as const;
+export type PostStatus = (typeof POST_STATUSES)[number];
+
 export const posts = pgTable(
   "posts",
   {
@@ -266,7 +274,9 @@ export const posts = pgTable(
     title: varchar("title", { length: 50 }),
     content: text("content").notNull(),
     sentiment: varchar("sentiment").notNull(),
-    status: varchar("status").notNull(),
+    status: varchar("status").notNull().default("pending"),
+    rejectionReason: text("rejection_reason"),
+    publishedAt: timestamp("published_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
       .notNull()
@@ -277,6 +287,11 @@ export const posts = pgTable(
     index("posts_user_id_idx").on(table.userId),
     index("posts_created_at_idx").on(table.createdAt),
     index("posts_status_idx").on(table.status),
+    index("posts_published_at_idx").on(table.publishedAt),
+    check(
+      "posts_status_check",
+      sql`${table.status} in ('pending', 'published', 'hidden', 'rejected')`,
+    ),
   ],
 );
 

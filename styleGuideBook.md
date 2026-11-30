@@ -129,7 +129,7 @@ Chirpy's frontend is a minimal React 19 + TypeScript + Vite + Tailwind CSS v4 + 
 client/
   index.html                     # React shell loading untouched /assets/ kit styles + fonts
   src/
-    main.tsx                     # React Router entry point for all 11 routes
+    main.tsx                     # React Router entry point for all 12 routes
     styles/index.css             # Tailwind v4 (theme + utilities, no preflight) + Chirpy tokens
     lib/
       api.ts                     # Typed same-origin fetch helpers
@@ -141,6 +141,7 @@ client/
       Footer.tsx                 # Shared dark closing footer
       FormField.tsx              # Accessible labeled inputs, selects, arrows, and status helpers
       PostCard.tsx               # Minimal review post card with @username, campus, sentiment badge, See more, and half-cut endorse pill
+      PostingRulesPanel.tsx      # Icon-led posting guidelines (right column >= 768px, open compact panel with Hide/Show < 768px)
       AccountShell.tsx           # Shared 5:7 split onboarding layout and steps rail
     pages/
       AuthPage.tsx               # / (Login + Signup tabs)
@@ -152,6 +153,7 @@ client/
       CompleteProfilePage.tsx    # /complete-profile
       VerifyEduPage.tsx          # /verify-edu
       PostsPage.tsx              # /posts
+      WriteReviewPage.tsx        # /write-review
       UniversityReviewsPage.tsx  # /university-reviews
       RateUniversityPage.tsx     # /rate-university
       AdminPage.tsx              # /admin

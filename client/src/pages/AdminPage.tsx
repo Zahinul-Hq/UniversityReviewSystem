@@ -7,6 +7,7 @@ import {
   getJson,
   logoutUser,
   patchJson,
+  postJson,
   redirectIfProfileIncomplete,
   type SessionUser,
 } from "../lib/api";
@@ -15,6 +16,7 @@ import { usePageSetup } from "../lib/tasteKit";
 import {
   AdminConfirmDialog,
   AdminDepartmentDialog,
+  AdminRejectPostDialog,
   AdminTagDialog,
   AdminUniversityDialog,
   type AdminDepartment,
@@ -23,7 +25,13 @@ import {
   type ConfirmModalState,
 } from "./AdminModals";
 
-type AdminTab = "reports" | "posts" | "users" | "catalog" | "tags";
+type AdminTab =
+  | "approvals"
+  | "reports"
+  | "posts"
+  | "users"
+  | "catalog"
+  | "tags";
 
 type AdminMetrics = {
   totalUsers: number;
@@ -31,6 +39,7 @@ type AdminMetrics = {
   totalReviews: number;
   publishedReviews: number;
   hiddenReviews: number;
+  pendingReviews: number;
   pendingReports: number;
   totalUniversities: number;
   totalDepartments: number;
@@ -52,6 +61,7 @@ type AdminReport = {
 
 type AdminPost = {
   postId: string;
+  title: string | null;
   content: string;
   createdAt: string;
   authorUsername: string;
@@ -64,6 +74,7 @@ type AdminPost = {
   downvotes: number;
   reportsCount: number;
   status: string;
+  rejectionReason?: string | null;
 };
 
 type AdminUser = {
@@ -113,9 +124,12 @@ function pillVariant(kind: string): string {
   ) {
     return `${STATUS_PILL_BASE} bg-[#dcfce7] text-[#15803d]`;
   }
+  if (kind === "pending") {
+    return `${STATUS_PILL_BASE} bg-[#fef3c7] text-[#b45309]`;
+  }
   if (
     kind === "hidden" ||
-    kind === "pending" ||
+    kind === "rejected" ||
     kind === "negative" ||
     kind === "actioned"
   ) {
@@ -144,6 +158,20 @@ export function AdminPage() {
 
   const [activeTab, setActiveTab] = useState<AdminTab>("reports");
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
+
+  // Approvals state
+  const [approvalsPage, setApprovalsPage] = useState(1);
+  const [approvalsData, setApprovalsData] = useState<PagedResult<AdminPost>>({
+    items: [],
+    page: 1,
+    totalPages: 1,
+    total: 0,
+    loading: true,
+  });
+  const [rejectModalPost, setRejectModalPost] = useState<{
+    postId: string;
+    title: string | null;
+  } | null>(null);
 
   // Reports state
   const [reportStatusFilter, setReportStatusFilter] = useState("pending");
@@ -248,6 +276,34 @@ export function AdminPage() {
       // Keep previous metrics on background refresh failure
     }
   }, []);
+
+  const loadApprovals = useCallback(
+    async (page = approvalsPage) => {
+      setApprovalsData((prev) => ({ ...prev, loading: true }));
+      try {
+        const data = await getJson<{
+          posts?: AdminPost[];
+          page: number;
+          totalPages: number;
+          total: number;
+        }>(`/api/admin/posts?status=pending&page=${page}&limit=${LIMIT}`);
+        setApprovalsData({
+          items: Array.isArray(data.posts) ? data.posts : [],
+          page: data.page ?? 1,
+          totalPages: data.totalPages ?? 1,
+          total: data.total ?? 0,
+          loading: false,
+        });
+      } catch (err) {
+        setApprovalsData((prev) => ({ ...prev, loading: false }));
+        showToast(
+          err instanceof Error ? err.message : "Could not load pending reviews.",
+          true,
+        );
+      }
+    },
+    [approvalsPage, showToast],
+  );
 
   const loadReports = useCallback(
     async (page = reportsPage, status = reportStatusFilter) => {
@@ -447,6 +503,13 @@ export function AdminPage() {
   // Load active tab data whenever tab or pagination/filter query changes
   useEffect(() => {
     if (authState !== "authorized") return;
+    if (activeTab === "approvals") {
+      void loadApprovals(approvalsPage);
+    }
+  }, [activeTab, approvalsPage, authState, loadApprovals]);
+
+  useEffect(() => {
+    if (authState !== "authorized") return;
     if (activeTab === "reports") {
       void loadReports(reportsPage, reportStatusFilter);
     }
@@ -489,6 +552,7 @@ export function AdminPage() {
 
   function handleRefreshAll(): void {
     void loadMetrics();
+    if (activeTab === "approvals") void loadApprovals(approvalsPage);
     void loadReports(reportsPage, reportStatusFilter);
     if (activeTab === "posts") void loadPosts(postQuery);
     if (activeTab === "users") void loadUsers(userQuery);
@@ -578,6 +642,41 @@ export function AdminPage() {
     });
   }
 
+  const refreshAfterApprovalAction = useCallback(() => {
+    if (activeTab === "approvals") {
+      if (approvalsData.items.length <= 1 && approvalsPage > 1) {
+        setApprovalsPage((prev) => Math.max(1, prev - 1));
+      } else {
+        void loadApprovals(approvalsPage);
+      }
+    }
+    if (activeTab === "posts") {
+      void loadPosts(postQuery);
+    }
+    void loadMetrics();
+  }, [
+    activeTab,
+    approvalsData.items.length,
+    approvalsPage,
+    loadApprovals,
+    loadMetrics,
+    loadPosts,
+    postQuery,
+  ]);
+
+  async function handleApprovePost(postId: string) {
+    try {
+      await postJson(`/api/admin/posts/${encodeURIComponent(postId)}/approve`, {});
+      showToast("Review approved and published");
+      refreshAfterApprovalAction();
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Could not approve review.",
+        true,
+      );
+    }
+  }
+
   async function handleTogglePostStatus(
     postId: string,
     targetStatus: "published" | "hidden",
@@ -656,6 +755,7 @@ export function AdminPage() {
     }
   }
 
+  const pendingReviewsCount = metrics?.pendingReviews ?? 0;
   const pendingReportsCount = metrics?.pendingReports ?? 0;
 
   return (
@@ -807,6 +907,32 @@ export function AdminPage() {
                     </span>
                   </div>
 
+                  <div
+                    className={`flex flex-col gap-[var(--s-1)] rounded-[var(--r-md)] border p-[var(--s-5)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] ${
+                      pendingReviewsCount > 0
+                        ? "border-[#fcd34d] bg-[#fffbeb]"
+                        : "border-[var(--line)] bg-white"
+                    }`}
+                    id="kpi-approvals-card"
+                  >
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">
+                      Pending Approvals
+                    </span>
+                    <span
+                      className={`font-display text-[clamp(24px,3vw,32px)] font-bold leading-[1.2] tracking-[-0.03em] ${
+                        pendingReviewsCount > 0
+                          ? "text-[#b45309]"
+                          : "text-ink"
+                      }`}
+                      id="kpi-pending-approvals"
+                    >
+                      {metrics ? metrics.pendingReviews.toLocaleString() : "-"}
+                    </span>
+                    <span className="text-[length:var(--t-small)] text-muted">
+                      Awaiting moderation
+                    </span>
+                  </div>
+
                   <div className="flex flex-col gap-[var(--s-1)] rounded-[var(--r-md)] border border-[var(--line)] bg-white p-[var(--s-5)] shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
                     <span className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">
                       Academic Catalog
@@ -857,6 +983,7 @@ export function AdminPage() {
                 >
                   {(
                     [
+                      ["approvals", "Approvals"],
                       ["reports", "Reports Queue"],
                       ["posts", "Reviews & Posts"],
                       ["users", "Students & Users"],
@@ -881,6 +1008,19 @@ export function AdminPage() {
                         }`}
                       >
                         {label}
+                        {tabKey === "approvals" ? (
+                          <span
+                            id="approvals-tab-badge"
+                            data-count={pendingReviewsCount}
+                            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                              pendingReviewsCount > 0
+                                ? "bg-[#d97706] text-white"
+                                : "bg-[var(--line)] text-muted"
+                            }`}
+                          >
+                            {pendingReviewsCount}
+                          </span>
+                        ) : null}
                         {tabKey === "reports" ? (
                           <span
                             id="reports-tab-badge"
@@ -903,6 +1043,130 @@ export function AdminPage() {
 
             {/* Tab Panels */}
             <div className="wrap">
+              {/* 0. Pending Approvals Queue */}
+              {activeTab === "approvals" ? (
+                <section
+                  id="panel-approvals"
+                  role="tabpanel"
+                  aria-labelledby="tab-btn-approvals"
+                >
+                  <div className="mb-[var(--s-5)] flex flex-wrap items-start justify-between gap-[var(--s-4)] max-md:flex-col max-md:items-stretch">
+                    <div>
+                      <h2 className="mb-[var(--s-1)] font-display text-[length:var(--t-h2)] font-bold tracking-[-0.03em]">
+                        Pending Post Approvals
+                      </h2>
+                      <p className="text-[length:var(--t-body)] text-muted">
+                        Review newly submitted posts oldest first before they
+                        appear in the public feed.
+                      </p>
+                    </div>
+                  </div>
+
+                  {approvalsData.loading ? (
+                    <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-white p-[var(--s-8)] text-center text-[length:var(--t-body)] text-muted">
+                      Loading pending reviews...
+                    </div>
+                  ) : approvalsData.items.length === 0 ? (
+                    <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-white p-[var(--s-8)] text-center text-[length:var(--t-body)] text-muted">
+                      No reviews are waiting for approval.
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-[var(--s-4)]">
+                      {approvalsData.items.map((post) => (
+                        <article
+                          key={post.postId}
+                          id={`approval-post-${post.postId}`}
+                          className="flex min-w-0 flex-col gap-[var(--s-3)] overflow-hidden rounded-[var(--r-md)] border border-[var(--line)] bg-white p-[var(--s-5)] shadow-[0_1px_3px_rgba(0,0,0,0.02)]"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-[var(--s-2)]">
+                            <div className="flex flex-wrap items-center gap-[var(--s-2)]">
+                              <strong className="font-semibold text-ink">
+                                @{post.authorUsername || "student"}{" "}
+                                {post.authorVerified ? "✓" : ""}
+                              </strong>
+                              <span className="text-[12px] text-muted">
+                                {post.authorUniversityName} ·{" "}
+                                {post.authorDepartmentName}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-[var(--s-2)]">
+                              <span className={pillVariant(post.sentiment)}>
+                                {post.sentiment}
+                              </span>
+                              <span className="text-[12px] text-muted">
+                                Submitted {formatShortDate(post.createdAt)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex min-w-0 flex-col gap-1.5">
+                            {post.title ? (
+                              <h3 className="break-words [overflow-wrap:anywhere] font-display text-[18px] font-semibold tracking-[-0.02em] text-ink">
+                                {post.title}
+                              </h3>
+                            ) : null}
+                            <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[length:var(--t-body)] leading-[1.6] text-ink">
+                              {post.content}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-end gap-[var(--s-2)] border-t border-[var(--line)] pt-[var(--s-3)]">
+                            <button
+                              type="button"
+                              className={TABLE_ACTION_SUCCESS}
+                              onClick={() => {
+                                void handleApprovePost(post.postId);
+                              }}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className={TABLE_ACTION_DANGER}
+                              onClick={() =>
+                                setRejectModalPost({
+                                  postId: post.postId,
+                                  title: post.title,
+                                })
+                              }
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+
+                      <div className="flex items-center justify-between rounded-[var(--r-md)] border border-[var(--line)] bg-white px-[var(--s-4)] py-[var(--s-3)]">
+                        <button
+                          type="button"
+                          className="btn btn--secondary h-[44px] px-[var(--s-3)] text-[13px]"
+                          disabled={approvalsData.page <= 1}
+                          onClick={() =>
+                            setApprovalsPage((p) => Math.max(1, p - 1))
+                          }
+                        >
+                          Previous
+                        </button>
+                        <span className="text-[length:var(--t-small)] text-muted">
+                          Page {approvalsData.page} of {approvalsData.totalPages}{" "}
+                          ({approvalsData.total} pending)
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn--secondary h-[44px] px-[var(--s-3)] text-[13px]"
+                          disabled={
+                            approvalsData.page >= approvalsData.totalPages
+                          }
+                          onClick={() => setApprovalsPage((p) => p + 1)}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              ) : null}
+
               {/* 1. Reports Queue */}
               {activeTab === "reports" ? (
                 <section
@@ -1138,7 +1402,9 @@ export function AdminPage() {
                         }
                       >
                         <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
                         <option value="published">Published</option>
+                        <option value="rejected">Rejected</option>
                         <option value="hidden">Hidden</option>
                       </select>
                       <select
@@ -1276,7 +1542,7 @@ export function AdminPage() {
                                     >
                                       Hide
                                     </button>
-                                  ) : (
+                                  ) : post.status === "hidden" ? (
                                     <button
                                       type="button"
                                       className={TABLE_ACTION_SUCCESS}
@@ -1289,7 +1555,31 @@ export function AdminPage() {
                                     >
                                       Publish
                                     </button>
-                                  )}
+                                  ) : post.status === "pending" ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className={TABLE_ACTION_SUCCESS}
+                                        onClick={() => {
+                                          void handleApprovePost(post.postId);
+                                        }}
+                                      >
+                                        Approve
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={TABLE_ACTION_DANGER}
+                                        onClick={() =>
+                                          setRejectModalPost({
+                                            postId: post.postId,
+                                            title: post.title,
+                                          })
+                                        }
+                                      >
+                                        Reject
+                                      </button>
+                                    </>
+                                  ) : null}
                                   <button
                                     type="button"
                                     className={TABLE_ACTION_DANGER}
@@ -1931,6 +2221,16 @@ export function AdminPage() {
       <AdminConfirmDialog
         modal={confirmModal}
         onClose={() => setConfirmModal(null)}
+      />
+
+      <AdminRejectPostDialog
+        open={Boolean(rejectModalPost)}
+        post={rejectModalPost}
+        onClose={() => setRejectModalPost(null)}
+        onRejected={(message) => {
+          showToast(message);
+          refreshAfterApprovalAction();
+        }}
       />
 
       <AdminUniversityDialog

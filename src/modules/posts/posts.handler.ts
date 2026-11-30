@@ -108,7 +108,65 @@ export async function createPostHandler(
       tagIds: Array.isArray(tagIds) ? (tagIds as string[]) : [],
     });
 
-    res.status(201).json({ post, message: "Review published successfully" });
+    res.status(201).json({
+      post,
+      message: "Review submitted. It will appear in the feed once an admin approves it.",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listMyPostsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const currentUserId = req.session?.user?.userId;
+    if (!currentUserId) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const page = req.query.page ? parseInt(String(req.query.page), 10) : undefined;
+    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : undefined;
+    const result = await postsService.listMyPosts(currentUserId, { page, limit });
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updatePostHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const currentUserId = req.session?.user?.userId;
+    if (!currentUserId) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const { title, content } = (req.body ?? {}) as {
+      title?: unknown;
+      content?: unknown;
+    };
+    if (typeof title !== "string" || typeof content !== "string") {
+      res.status(400).json({ error: "Title and content are required" });
+      return;
+    }
+
+    const postId = Array.isArray(req.params.postId)
+      ? req.params.postId[0]
+      : req.params.postId;
+    const result = await postsService.updatePost(postId, currentUserId, {
+      title,
+      content,
+    });
+    res.status(200).json(result);
   } catch (error) {
     next(error);
   }

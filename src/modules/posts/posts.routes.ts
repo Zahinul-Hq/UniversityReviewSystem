@@ -6,9 +6,11 @@ import {
   createPostHandler,
   deletePostHandler,
   getPostHandler,
+  listMyPostsHandler,
   listPostsHandler,
   listTagsHandler,
   reportPostHandler,
+  updatePostHandler,
 } from "./posts.handler.js";
 import { createPostRateLimit } from "./posts.rate-limit.js";
 
@@ -20,6 +22,12 @@ const limitCreatePost = createPostRateLimit({
   windowMs: 60 * 60 * 1000,
 });
 
+const limitEditPost = createPostRateLimit({
+  bucket: "edit-post",
+  limit: 10,
+  windowMs: 60 * 60 * 1000,
+});
+
 const limitReport = createPostRateLimit({
   bucket: "report-post",
   limit: 10,
@@ -27,9 +35,11 @@ const limitReport = createPostRateLimit({
 });
 
 postsRouter.get("/tags", listTagsHandler);
+postsRouter.get("/mine", requireAuth, listMyPostsHandler);
 postsRouter.get("/", listPostsHandler);
 postsRouter.get("/:postId", getPostHandler);
 postsRouter.post("/", requireAuth, limitCreatePost, createPostHandler);
+postsRouter.patch("/:postId", requireAuth, limitEditPost, updatePostHandler);
 postsRouter.delete("/:postId", requireAuth, deletePostHandler);
 postsRouter.use("/:postId/vote", votesRouter);
 postsRouter.post("/:postId/report", requireAuth, limitReport, reportPostHandler);

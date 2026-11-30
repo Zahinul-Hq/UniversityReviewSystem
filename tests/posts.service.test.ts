@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
     getPostById: vi.fn(),
     listPosts: vi.fn(),
     deletePost: vi.fn(),
+    listPostsByAuthor: vi.fn(),
+    updateEditablePostText: vi.fn(),
     findPendingReport: vi.fn(),
     createReport: vi.fn(),
   },
@@ -153,7 +155,7 @@ describe("PostsService", () => {
         title: "Helpful faculty and labs",
         content: "Great courses and helpful faculty members.",
         sentiment: "positive",
-        status: "published",
+        status: "pending",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         university: {
@@ -185,6 +187,7 @@ describe("PostsService", () => {
 
       expect(result.postId).toBe(VALID_POST_ID);
       expect(result.title).toBe("Helpful faculty and labs");
+      expect(result.status).toBe("pending");
       expect(result.authorUsername).toBe("campus_student");
       expect(result.score).toBe(0);
       expect(result.isAuthor).toBe(true);
@@ -293,6 +296,192 @@ describe("PostsService", () => {
       });
 
       expect(result.message.toLowerCase()).toContain("report");
+    });
+  });
+
+  describe("getPostById", () => {
+    it("hides pending and rejected posts from the public detail endpoint", async () => {
+      mocks.postsQueries.getPostById.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+        status: "pending",
+      });
+      await expect(
+        service.getPostById(VALID_POST_ID, VALID_USER_ID),
+      ).rejects.toMatchObject({ statusCode: 404 });
+
+      mocks.postsQueries.getPostById.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+        status: "rejected",
+      });
+      await expect(
+        service.getPostById(VALID_POST_ID, VALID_USER_ID),
+      ).rejects.toMatchObject({ statusCode: 404 });
+    });
+  });
+
+  describe("listMyPosts", () => {
+    it("returns paginated author posts across all statuses including rejection reason", async () => {
+      mocks.postsQueries.listPostsByAuthor.mockResolvedValue({
+        posts: [
+          {
+            postId: VALID_POST_ID,
+            title: "Needs more context",
+            content: "Please add details about the specific course.",
+            sentiment: "negative",
+            status: "rejected",
+            rejectionReason: "Too vague; include course context.",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            publishedAt: null,
+            university: { universityId: "u1", name: "Uni", shortName: "U" },
+            department: { departmentId: "d1", name: "CS", abbreviation: "CS" },
+            tags: [],
+          },
+        ],
+        total: 1,
+      });
+
+      const result = await service.listMyPosts(VALID_USER_ID, {
+        page: 1,
+        limit: 20,
+      });
+
+      expect(mocks.postsQueries.listPostsByAuthor).toHaveBeenCalledWith(
+        VALID_USER_ID,
+        1,
+        20,
+      );
+      expect(result.posts[0].status).toBe("rejected");
+      expect(result.posts[0].rejectionReason).toBe(
+        "Too vague; include course context.",
+      );
+      expect(result.pagination.totalPages).toBe(1);
+    });
+  });
+
+  describe("updatePost", () => {
+    it("validates title and content lengths", async () => {
+      await expect(
+        service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+          title: "Hi",
+          content: "Long enough content for validation.",
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+          title: "Valid title",
+          content: "Short",
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("throws 404 when post does not exist", async () => {
+      mocks.postsQueries.findPostAuthor.mockResolvedValue(null);
+
+      await expect(
+        service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+          title: "Valid title",
+          content: "Long enough content for validation.",
+        }),
+      ).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it("throws 403 when user is not the author", async () => {
+      mocks.postsQueries.findPostAuthor.mockResolvedValue({
+        postId: VALID_POST_ID,
+        userId: OTHER_USER_ID,
+        status: "pending",
+      });
+
+      await expect(
+        service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+          title: "Valid title",
+          content: "Long enough content for validation.",
+        }),
+      ).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it("throws 409 when post is published or hidden", async () => {
+      mocks.postsQueries.findPostAuthor.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+        userId: VALID_USER_ID,
+        status: "published",
+      });
+      await expect(
+        service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+          title: "Valid title",
+          content: "Long enough content for validation.",
+        }),
+      ).rejects.toMatchObject({ statusCode: 409 });
+
+      mocks.postsQueries.findPostAuthor.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+        userId: VALID_USER_ID,
+        status: "hidden",
+      });
+      await expect(
+        service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+          title: "Valid title",
+          content: "Long enough content for validation.",
+        }),
+      ).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it("throws 409 on race condition when status changes before conditional update", async () => {
+      mocks.postsQueries.findPostAuthor.mockResolvedValue({
+        postId: VALID_POST_ID,
+        userId: VALID_USER_ID,
+        status: "pending",
+      });
+      mocks.postsQueries.updateEditablePostText.mockResolvedValue(null);
+
+      await expect(
+        service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+          title: "Valid title",
+          content: "Long enough content for validation.",
+        }),
+      ).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it("updates pending and rejected posts with trimmed text", async () => {
+      mocks.postsQueries.findPostAuthor.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+        userId: VALID_USER_ID,
+        status: "pending",
+      });
+      mocks.postsQueries.updateEditablePostText.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+      });
+
+      const pendingRes = await service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+        title: "  Updated headline  ",
+        content: "  Updated review body that meets the minimum length.  ",
+      });
+      expect(pendingRes.message).toContain("approval");
+      expect(mocks.postsQueries.updateEditablePostText).toHaveBeenCalledWith(
+        VALID_POST_ID,
+        VALID_USER_ID,
+        {
+          title: "Updated headline",
+          content: "Updated review body that meets the minimum length.",
+        },
+      );
+
+      mocks.postsQueries.findPostAuthor.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+        userId: VALID_USER_ID,
+        status: "rejected",
+      });
+      mocks.postsQueries.updateEditablePostText.mockResolvedValueOnce({
+        postId: VALID_POST_ID,
+      });
+
+      const rejectedRes = await service.updatePost(VALID_POST_ID, VALID_USER_ID, {
+        title: "Revised headline",
+        content: "Revised review body addressing the admin feedback.",
+      });
+      expect(rejectedRes.message).toContain("approval");
     });
   });
 });

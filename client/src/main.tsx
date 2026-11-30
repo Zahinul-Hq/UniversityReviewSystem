@@ -6,11 +6,13 @@ import { AuthPage } from "./pages/AuthPage";
 import { CheckInboxPage } from "./pages/CheckInboxPage";
 import { CompleteProfilePage } from "./pages/CompleteProfilePage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { MyPostsPage } from "./pages/MyPostsPage";
 import { PostsPage } from "./pages/PostsPage";
 import { RateUniversityPage } from "./pages/RateUniversityPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { UniversityReviewsPage } from "./pages/UniversityReviewsPage";
 import { VerifyEduPage } from "./pages/VerifyEduPage";
+import { WriteReviewPage } from "./pages/WriteReviewPage";
 import "./styles/index.css";
 
 const rootElement = document.getElementById("root");
@@ -24,6 +26,8 @@ createRoot(rootElement).render(
       <Routes>
         <Route path="/" element={<AuthPage />} />
         <Route path="/posts" element={<PostsPage />} />
+        <Route path="/my-posts" element={<MyPostsPage />} />
+        <Route path="/write-review" element={<WriteReviewPage />} />
         <Route path="/university-reviews" element={<UniversityReviewsPage />} />
         <Route path="/rate-university" element={<RateUniversityPage />} />
         <Route path="/admin" element={<AdminPage />} />

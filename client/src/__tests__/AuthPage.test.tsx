@@ -259,4 +259,60 @@ describe("AuthPage", () => {
     await user.keyboard("{Escape}");
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("omits the old verification statement section, toggles mobile registration steps, and renders compact footer links", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/auth/me") return jsonResponse({ error: "Unauthorized" }, 401);
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({ universityDepartments: [] });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderAuthPage();
+
+    expect(
+      screen.queryByRole("heading", {
+        name: "One step with university email, or verify later",
+      }),
+    ).not.toBeInTheDocument();
+
+    const footer = screen.getByRole("contentinfo", { name: "Site footer" });
+    expect(within(footer).getByRole("link", { name: "About Chirpy" })).toHaveAttribute(
+      "href",
+      "/about",
+    );
+    expect(within(footer).getByRole("link", { name: "Community rules" })).toHaveAttribute(
+      "href",
+      "/rules",
+    );
+    expect(within(footer).getByRole("link", { name: "Verification rules" })).toHaveAttribute(
+      "href",
+      "/rules#verification",
+    );
+    expect(within(footer).getByRole("link", { name: "Privacy policy" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
+    expect(within(footer).getByRole("link", { name: "Terms of service" })).toHaveAttribute(
+      "href",
+      "/terms",
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Create account" }));
+
+    const stepsToggle = screen.getByRole("button", { name: "Show" });
+    expect(stepsToggle).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(stepsToggle);
+    expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText(/Register your email\./)).toBeVisible();
+  });
 });

@@ -1452,12 +1452,7 @@ export function RateUniversityPage() {
         </section>
       </main>
 
-      <Footer
-        heading="Compare university ratings"
-        lead="See how students score academics, faculty, facilities, and campus culture across universities."
-        ctaLabel="See university ratings"
-        ctaTo="/university-reviews"
-      />
+      <Footer />
     </>
   );
 }

@@ -827,12 +827,7 @@ export function UniversityReviewsPage() {
         </section>
       </main>
 
-      <Footer
-        heading="Add your university rating"
-        lead="Verified students submit one structured 1 to 5 evaluation across every campus category."
-        ctaLabel="Rate your university"
-        ctaTo="/rate-university"
-      />
+      <Footer />
     </>
   );
 }

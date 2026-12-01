@@ -68,6 +68,10 @@ export function createApp() {
     "/reset-password",
     "/complete-profile",
     "/verify-edu",
+    "/about",
+    "/rules",
+    "/privacy",
+    "/terms",
   ];
 
   const legacyHtmlRedirects: Record<string, string> = {

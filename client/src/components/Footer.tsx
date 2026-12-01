@@ -1,113 +1,96 @@
-import type { MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowIcon } from "./FormField";
 
 type FooterProps = {
-  heading: string;
-  lead: string;
-  ctaLabel: string;
-  ctaTo: string;
-  ctaId?: string;
-  onCtaClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   isAuthPage?: boolean;
 };
 
-export function Footer({
-  heading,
-  lead,
-  ctaLabel,
-  ctaTo,
-  ctaId,
-  onCtaClick,
-  isAuthPage = false,
-}: FooterProps) {
+export function Footer({ isAuthPage = false }: FooterProps) {
   return (
     <footer
-      className="footer closing footer--dark ground-inverse account-footer"
-      id="contact"
-      aria-labelledby="close-h"
+      className="footer footer--dark ground-inverse chirpy-footer"
+      id="site-footer"
+      aria-label="Site footer"
     >
       <div className="wrap">
-        <div className="closing__cta close--type">
-          <div className="section-head">
-            <h2 id="close-h">{heading}</h2>
-            <p className="t-lead">{lead}</p>
-          </div>
-          {onCtaClick ? (
-            <a
-              className="btn btn--primary btn--xl"
-              href={ctaTo}
-              id={ctaId}
-              onClick={onCtaClick}
-            >
-              {ctaLabel}
-              <ArrowIcon />
-            </a>
-          ) : (
-            <Link className="btn btn--primary btn--xl" to={ctaTo} id={ctaId}>
-              {ctaLabel}
-              <ArrowIcon />
+        <div className="chirpy-footer__grid [display:grid] grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-8">
+          <div className="col-span-2 flex flex-col gap-3 lg:col-span-4">
+            <Link className="nav__logo w-fit" to="/posts" aria-label="Chirpy home">
+              <img
+                className="brand-logo"
+                src="/assets/logo.png"
+                alt=""
+                width={32}
+                height={32}
+              />
+              <span>Chirpy</span>
             </Link>
-          )}
+            <p className="max-w-[30ch] text-[length:var(--t-small)] leading-[1.55] text-[var(--muted)]">
+              Pseudonymous student reviews and structured 1–5 campus ratings.
+            </p>
+          </div>
+
+          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Platform">
+            <h3>Platform</h3>
+            <ul>
+              <li>
+                <Link to="/posts">Community reviews</Link>
+              </li>
+              <li>
+                <Link to="/university-reviews">University ratings</Link>
+              </li>
+              <li>
+                <Link to="/rate-university">Rate university</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Resources">
+            <h3>Resources</h3>
+            <ul>
+              <li>
+                <Link to="/about">About Chirpy</Link>
+              </li>
+              <li>
+                <Link to="/rules">Community rules</Link>
+              </li>
+              <li>
+                <Link to="/rules#verification">Verification rules</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Legal">
+            <h3>Legal</h3>
+            <ul>
+              <li>
+                <Link to="/privacy">Privacy policy</Link>
+              </li>
+              <li>
+                <Link to="/terms">Terms of service</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Account">
+            <h3>Account</h3>
+            <ul>
+              <li>
+                {isAuthPage ? (
+                  <a href="#account-panel">Sign in</a>
+                ) : (
+                  <Link to="/">Sign in</Link>
+                )}
+              </li>
+              <li>
+                <Link to="/forgot-password">Reset password</Link>
+              </li>
+            </ul>
+          </nav>
         </div>
-        <div className="closing__links">
-          <div className="grid">
-            <div className="span-6 stack-4">
-              <a className="nav__logo" href="#top">
-                <img
-                  className="brand-logo"
-                  src="/assets/logo.png"
-                  alt=""
-                  width={32}
-                  height={32}
-                />
-                <span>Chirpy</span>
-              </a>
-              <p className="footer__lede">
-                Student university reviews and structured campus ratings.
-              </p>
-            </div>
-            <div className="span-3 start-7 footer__col">
-              <h3>Platform</h3>
-              <ul>
-                <li>
-                  <Link to="/posts">Community reviews</Link>
-                </li>
-                <li>
-                  <Link to="/university-reviews">University ratings</Link>
-                </li>
-                <li>
-                  <Link to="/rate-university">Rate your university</Link>
-                </li>
-              </ul>
-            </div>
-            <div className="span-3 start-10 footer__col">
-              <h3>Account</h3>
-              <ul>
-                <li>
-                  {isAuthPage ? (
-                    <a href="#account-panel">Sign in</a>
-                  ) : (
-                    <Link to="/">Sign in</Link>
-                  )}
-                </li>
-                <li>
-                  <Link to="/forgot-password">Reset password</Link>
-                </li>
-                <li>
-                  {isAuthPage ? (
-                    <a href="#verification">Verification rules</a>
-                  ) : (
-                    <Link to="/#verification">Verification rules</Link>
-                  )}
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div className="footer__legal">
-            <span>&copy; 2026 Chirpy</span>
-            <div className="socials" />
-          </div>
+
+        <div className="footer__legal chirpy-footer__legal">
+          <span>&copy; 2026 Chirpy</span>
+          <span>support@chirpy.example</span>
         </div>
       </div>
     </footer>

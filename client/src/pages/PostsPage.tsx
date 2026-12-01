@@ -8,6 +8,7 @@ import {
   type ReactElement,
 } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Footer } from "../components/Footer";
 import type { StatusState } from "../components/FormField";
 import { Navbar } from "../components/Navbar";
 import { PostCard, type PostItem } from "../components/PostCard";
@@ -694,6 +695,8 @@ export function PostsPage(): ReactElement {
           </div>
         </section>
       </main>
+
+      <Footer />
 
       {/* Mobile Bottom-Right Floating Compose Pill (< 640px) */}
       <Link

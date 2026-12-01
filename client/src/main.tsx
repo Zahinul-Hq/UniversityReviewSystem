@@ -1,15 +1,19 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AboutPage } from "./pages/AboutPage";
 import { AdminPage } from "./pages/AdminPage";
 import { AuthPage } from "./pages/AuthPage";
 import { CheckInboxPage } from "./pages/CheckInboxPage";
 import { CompleteProfilePage } from "./pages/CompleteProfilePage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { PostsPage } from "./pages/PostsPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RateUniversityPage } from "./pages/RateUniversityPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { RulesPage } from "./pages/RulesPage";
+import { TermsPage } from "./pages/TermsPage";
 import { UniversityReviewsPage } from "./pages/UniversityReviewsPage";
 import { VerifyEduPage } from "./pages/VerifyEduPage";
 import { WriteReviewPage } from "./pages/WriteReviewPage";
@@ -40,6 +44,10 @@ createRoot(rootElement).render(
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/complete-profile" element={<CompleteProfilePage />} />
         <Route path="/verify-edu" element={<VerifyEduPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/rules" element={<RulesPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

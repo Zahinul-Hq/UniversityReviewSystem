@@ -419,7 +419,7 @@ describe("Chirpy migrated pages", () => {
     expect(screen.getByLabelText("University")).toHaveValue("");
     expect(screen.getByLabelText("Department")).toHaveValue("");
     expect(screen.queryByText("4.3 / 5")).toBeNull();
-    expect(screen.queryByText(/University rating/i)).toBeNull();
+    expect(within(screen.getByRole("main")).queryByText(/University rating/i)).toBeNull();
 
     await user.click(
       withinFirstCard.getByRole("button", { name: "Agree with this review" }),
@@ -671,7 +671,7 @@ describe("Chirpy migrated pages", () => {
 
     // Hero, visible "Reviews (N)", score banner, and duplicate prompt bar are removed
     expect(screen.queryByText("Reviews (1)")).toBeNull();
-    expect(screen.queryByText(/University rating/i)).toBeNull();
+    expect(within(screen.getByRole("main")).queryByText(/University rating/i)).toBeNull();
     expect(
       screen.getByRole("heading", { level: 1, name: "Student reviews" }),
     ).toBeInTheDocument();

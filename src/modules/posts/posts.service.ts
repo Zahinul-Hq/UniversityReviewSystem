@@ -16,7 +16,10 @@ import type {
   Sentiment,
   UpdatePostInput,
 } from "./posts.types.js";
+import { POST_STATUSES, type PostStatus } from "../../db/schema.js";
 import { postsQueries } from "../../db/queries/posts.queries.js";
+
+const VALID_POST_STATUSES = new Set<PostStatus>(POST_STATUSES);
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -214,10 +217,15 @@ export class PostsService {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
 
+    if (query.status && !VALID_POST_STATUSES.has(query.status)) {
+      throw new BadRequestError("Invalid status filter");
+    }
+
     const { posts, total } = await postsQueries.listPostsByAuthor(
       currentUserId,
       page,
       limit,
+      query.status,
     );
 
     return {

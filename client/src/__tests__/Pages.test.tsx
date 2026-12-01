@@ -6,8 +6,8 @@ import { AdminPage } from "../pages/AdminPage";
 import { CheckInboxPage } from "../pages/CheckInboxPage";
 import { CompleteProfilePage } from "../pages/CompleteProfilePage";
 import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
-import { MyPostsPage } from "../pages/MyPostsPage";
 import { PostsPage } from "../pages/PostsPage";
+import { ProfilePage } from "../pages/ProfilePage";
 import { RateUniversityPage } from "../pages/RateUniversityPage";
 import { ResetPasswordPage } from "../pages/ResetPasswordPage";
 import { UniversityReviewsPage } from "../pages/UniversityReviewsPage";
@@ -385,7 +385,7 @@ describe("Chirpy migrated pages", () => {
       <MemoryRouter initialEntries={["/posts"]}>
         <Routes>
           <Route path="/posts" element={<PostsPage />} />
-          <Route path="/my-posts" element={<MyPostsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/write-review" element={<WriteReviewPage />} />
         </Routes>
       </MemoryRouter>,
@@ -465,7 +465,7 @@ describe("Chirpy migrated pages", () => {
     const withinOwnCard = within(ownCard as HTMLElement);
     expect(
       withinOwnCard.getByRole("heading", {
-        level: 2,
+        level: 3,
         name: "Quiet library & solid labs",
       }),
     ).toBeVisible();
@@ -524,7 +524,7 @@ describe("Chirpy migrated pages", () => {
       <MemoryRouter initialEntries={["/posts"]}>
         <Routes>
           <Route path="/posts" element={<PostsPage />} />
-          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+          <Route path="/profile" element={<div>Profile Route</div>} />
           <Route path="/write-review" element={<WriteReviewPage />} />
         </Routes>
       </MemoryRouter>,
@@ -655,7 +655,7 @@ describe("Chirpy migrated pages", () => {
       <MemoryRouter initialEntries={["/posts"]}>
         <Routes>
           <Route path="/posts" element={<PostsPage />} />
-          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+          <Route path="/profile" element={<div>Profile Route</div>} />
           <Route path="/write-review" element={<WriteReviewPage />} />
         </Routes>
       </MemoryRouter>,
@@ -1202,7 +1202,7 @@ describe("Chirpy migrated pages", () => {
       <MemoryRouter initialEntries={["/write-review"]}>
         <Routes>
           <Route path="/write-review" element={<WriteReviewPage />} />
-          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+          <Route path="/profile" element={<div>Profile Route</div>} />
           <Route path="/posts" element={<div>Feed Route</div>} />
         </Routes>
       </MemoryRouter>,
@@ -1269,11 +1269,11 @@ describe("Chirpy migrated pages", () => {
     await user.click(screen.getByLabelText("#Academics"));
     await user.click(screen.getByRole("button", { name: "Submit review" }));
 
-    expect(await screen.findByText("My Posts Route")).toBeVisible();
+    expect(await screen.findByText("Profile Route")).toBeVisible();
     expect(window.sessionStorage.getItem("chirpy:reviewDraft:u-draft")).toBeNull();
   });
 
-  it("renders MyPostsPage statuses, edit gates, and delete confirmation", async () => {
+  it("renders ProfilePage intro, stats, status filters, edit gates, and delete confirmation", async () => {
     let myPosts = [
       {
         postId: "p-pending",
@@ -1349,10 +1349,50 @@ describe("Chirpy migrated pages", () => {
             },
           });
         }
-        if (url.startsWith("/api/posts/mine")) {
+        if (url === "/api/profile/me") {
           return jsonResponse({
-            posts: myPosts,
-            pagination: { page: 1, totalPages: 1, limit: 20, total: myPosts.length },
+            profile: {
+              userId: "u-1",
+              username: "student1",
+              isVerified: true,
+              role: "user",
+              createdAt: "2025-09-10T00:00:00.000Z",
+              university: {
+                universityId: "u-1",
+                name: "BRAC University",
+                shortName: "BRACU",
+              },
+              department: {
+                departmentId: "d-1",
+                name: "Computer Science",
+                abbreviation: "CS",
+              },
+              stats: {
+                totalPosts: myPosts.length,
+                approvedPosts: myPosts.filter((p) => p.status === "published").length,
+                pendingPosts: myPosts.filter((p) => p.status === "pending").length,
+                rejectedPosts: myPosts.filter((p) => p.status === "rejected").length,
+                hiddenPosts: myPosts.filter((p) => p.status === "hidden").length,
+                endorsementsReceived: 9,
+              },
+              hasRatedUniversity: false,
+            },
+          });
+        }
+        if (url.startsWith("/api/posts/mine")) {
+          const parsedUrl = new URL(url, "http://localhost");
+          const statusParam = parsedUrl.searchParams.get("status");
+          const filtered = statusParam
+            ? myPosts.filter((p) => p.status === statusParam)
+            : myPosts;
+          return jsonResponse({
+            posts: filtered,
+            pagination: {
+              page: 1,
+              totalPages: 1,
+              limit: 20,
+              total: filtered.length,
+            },
           });
         }
         if (url === "/api/posts/p-approved" && init?.method === "DELETE") {
@@ -1366,17 +1406,35 @@ describe("Chirpy migrated pages", () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={["/my-posts"]}>
+      <MemoryRouter initialEntries={["/profile"]}>
         <Routes>
-          <Route path="/my-posts" element={<MyPostsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Routes>
       </MemoryRouter>,
     );
 
+    // Navbar has no "My posts" link and @student1 links to /profile
+    expect(screen.queryByRole("link", { name: "My posts" })).toBeNull();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "@student1" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /@student1/i }),
+    ).toHaveAttribute("href", "/profile");
+
+    // Hidden filter tab is not shown
+    expect(screen.queryByRole("tab", { name: /Hidden/i })).toBeNull();
+
+    // Intro card and stats render
+    expect(screen.getByRole("heading", { level: 2, name: "Intro" })).toBeVisible();
+    expect(await screen.findByText("BRAC University (BRACU)")).toBeVisible();
+    expect(screen.getByText("Computer Science · CS")).toBeVisible();
+    expect(screen.getByText("Rate your university")).toHaveAttribute(
+      "href",
+      "/rate-university",
+    );
+
     expect(await screen.findByText("Pending approval")).toBeVisible();
-    expect(screen.getByText("Approved")).toBeVisible();
-    expect(screen.getByText("Rejected")).toBeVisible();
-    expect(screen.getByText("Hidden")).toBeVisible();
     expect(
       screen.getByText("Please include specific course details."),
     ).toBeVisible();
@@ -1414,9 +1472,23 @@ describe("Chirpy migrated pages", () => {
       within(hiddenCard).getByRole("button", { name: "Delete" }),
     ).toBeVisible();
 
-    await user.click(within(approvedCard).getByRole("button", { name: "Delete" }));
+    // Filter tab narrows posts to pending only
+    await user.click(screen.getByRole("tab", { name: /Pending/i }));
+    await waitFor(() => {
+      expect(screen.queryByText("Approved post headline")).toBeNull();
+    });
+    expect(screen.getByText("Pending post headline")).toBeVisible();
+
+    // Switch back to All and delete approved post
+    await user.click(screen.getByRole("tab", { name: /All/i }));
+    const approvedAfterFilter = (
+      await screen.findByText("Approved post headline")
+    ).closest("article") as HTMLElement;
+    await user.click(
+      within(approvedAfterFilter).getByRole("button", { name: "Delete" }),
+    );
     const deleteDialog = document.getElementById(
-      "my-post-delete-dialog",
+      "profile-post-delete-dialog",
     ) as HTMLElement;
     expect(
       await within(deleteDialog).findByText(
@@ -1431,6 +1503,98 @@ describe("Chirpy migrated pages", () => {
       expect(deletedPostId).toBe("p-approved");
     });
     expect(await screen.findByText("Review deleted successfully.")).toBeVisible();
+  });
+
+  it("links author's own @username on PostCard to /profile and keeps other authors non-clickable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/auth/me") {
+          return jsonResponse({
+            user: {
+              userId: "u-self",
+              username: "my_handle",
+              universityDepartmentId: "ud-1",
+              isVerified: true,
+              role: "user",
+              isProfileComplete: true,
+            },
+          });
+        }
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({ universityDepartments: [] });
+        }
+        if (url === "/api/posts/tags") {
+          return jsonResponse({ tags: [] });
+        }
+        if (url.startsWith("/api/posts")) {
+          return jsonResponse({
+            posts: [
+              {
+                postId: "p-own",
+                title: "My own campus review",
+                content: "Written by the currently signed-in student.",
+                sentiment: "positive",
+                createdAt: new Date().toISOString(),
+                score: 2,
+                upvotes: 2,
+                downvotes: 0,
+                userVote: null,
+                isAuthor: true,
+                authorUsername: "my_handle",
+                authorVerified: true,
+                university: { universityId: "u-1", name: "NSU", shortName: "NSU" },
+                department: { departmentId: "d-1", name: "CSE", abbreviation: "CSE" },
+                tags: [],
+              },
+              {
+                postId: "p-other",
+                title: "Another student's review",
+                content: "Written by someone else on campus.",
+                sentiment: "neutral",
+                createdAt: new Date().toISOString(),
+                score: 1,
+                upvotes: 1,
+                downvotes: 0,
+                userVote: null,
+                isAuthor: false,
+                authorUsername: "other_student",
+                authorVerified: false,
+                university: { universityId: "u-1", name: "NSU", shortName: "NSU" },
+                department: { departmentId: "d-1", name: "CSE", abbreviation: "CSE" },
+                tags: [],
+              },
+            ],
+            pagination: { page: 1, totalPages: 1, total: 2 },
+          });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/posts"]}>
+        <Routes>
+          <Route path="/posts" element={<PostsPage />} />
+          <Route path="/profile" element={<div>Profile Route</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const ownCard = (
+      await screen.findByText("My own campus review")
+    ).closest("article") as HTMLElement;
+    expect(
+      within(ownCard).getByRole("link", { name: "@my_handle" }),
+    ).toHaveAttribute("href", "/profile");
+
+    const otherCard = screen
+      .getByText("Another student's review")
+      .closest("article") as HTMLElement;
+    expect(
+      within(otherCard).queryByRole("link", { name: "@other_student" }),
+    ).toBeNull();
+    expect(within(otherCard).getByText("@other_student")).toBeVisible();
   });
 
   it("edits a rejected review in WriteReviewPage with locked sentiment and tags", async () => {
@@ -1498,7 +1662,7 @@ describe("Chirpy migrated pages", () => {
       <MemoryRouter initialEntries={["/write-review?edit=p-rej"]}>
         <Routes>
           <Route path="/write-review" element={<WriteReviewPage />} />
-          <Route path="/my-posts" element={<div>My Posts Route</div>} />
+          <Route path="/profile" element={<div>Profile Route</div>} />
         </Routes>
       </MemoryRouter>,
     );
@@ -1534,7 +1698,7 @@ describe("Chirpy migrated pages", () => {
         content: "Updated explanation covering midterm grading rubrics.",
       });
     });
-    expect(await screen.findByText("My Posts Route")).toBeVisible();
+    expect(await screen.findByText("Profile Route")).toBeVisible();
   });
 
   it("handles AdminPage Approvals tab approve and reject with optional reason", async () => {

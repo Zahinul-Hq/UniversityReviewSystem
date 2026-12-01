@@ -435,11 +435,16 @@ export const postsQueries = {
     userId: string,
     page: number,
     limit: number,
+    status?: PostStatus,
   ): Promise<{ posts: MyPostItem[]; total: number }> {
+    const whereClause = status
+      ? and(eq(posts.userId, userId), eq(posts.status, status))
+      : eq(posts.userId, userId);
+
     const [totalResult] = await db
       .select({ total: count() })
       .from(posts)
-      .where(eq(posts.userId, userId));
+      .where(whereClause);
     const total = Number(totalResult?.total ?? 0);
 
     const postRows = await db
@@ -474,7 +479,7 @@ export const postsQueries = {
         departments,
         eq(universityDepartments.departmentId, departments.departmentId),
       )
-      .where(eq(posts.userId, userId))
+      .where(whereClause)
       .orderBy(desc(posts.createdAt))
       .limit(limit)
       .offset((page - 1) * limit);

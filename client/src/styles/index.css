@@ -67,7 +67,7 @@ body {
 }
 
 .nav__link.nav__user {
-  cursor: default;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;

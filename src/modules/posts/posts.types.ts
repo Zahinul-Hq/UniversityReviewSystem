@@ -74,6 +74,7 @@ export type MyPostItem = {
 export type ListMyPostsQuery = {
   page?: number;
   limit?: number;
+  status?: PostStatus;
 };
 
 export type PaginatedMyPostsResult = {

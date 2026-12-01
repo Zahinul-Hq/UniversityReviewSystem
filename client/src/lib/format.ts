@@ -28,6 +28,16 @@ export function formatShortDate(isoString: string | null | undefined): string {
   });
 }
 
+export function formatMonthYear(isoString: string | null | undefined): string {
+  if (!isoString) return "-";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export function getMonogram(name: string): string {
   if (!name) return "U";
   const words = name.trim().split(/\s+/).filter(Boolean);

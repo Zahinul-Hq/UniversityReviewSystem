@@ -34,7 +34,7 @@ import {
   writeSessionStorage,
 } from "../lib/format";
 import { usePageSetup } from "../lib/tasteKit";
-import type { MyPostItem } from "./MyPostsPage";
+import type { MyPostItem } from "./ProfilePage";
 
 export type ReviewSentiment = "positive" | "neutral" | "negative";
 type SentimentChoice = "" | ReviewSentiment;
@@ -416,7 +416,7 @@ export function WriteReviewPage(): ReactElement {
           content: trimmedContent,
         });
 
-        navigate("/my-posts", {
+        navigate("/profile", {
           state: {
             submittedNotice:
               editPost.status === "rejected"
@@ -449,7 +449,7 @@ export function WriteReviewPage(): ReactElement {
       });
 
       removeSessionStorage(draftStorageKey(user.userId));
-      navigate("/my-posts", {
+      navigate("/profile", {
         state: {
           submittedNotice:
             "Submitted — your post will appear in the feed once an admin approves it.",
@@ -496,7 +496,7 @@ export function WriteReviewPage(): ReactElement {
     <>
       <Navbar
         skipHref="#write-review-main"
-        active={isEditMode ? "my-posts" : "posts"}
+        active={isEditMode ? "profile" : "posts"}
         user={user}
         showSessionActions
         onLogout={handleLogout}
@@ -516,7 +516,7 @@ export function WriteReviewPage(): ReactElement {
                 <div className="flex min-w-0 flex-col gap-[var(--s-5)]">
                   <header className="flex flex-col gap-[var(--s-2)] border-b border-[var(--line)] pb-[var(--s-4)]">
                     <Link
-                      to={isEditMode ? "/my-posts" : "/posts"}
+                      to={isEditMode ? "/profile" : "/posts"}
                       className="m-link inline-flex w-fit items-center gap-1.5 text-[length:var(--t-small)] font-medium text-support transition-colors hover:text-ink max-md:min-h-[44px]"
                     >
                       <svg
@@ -533,7 +533,7 @@ export function WriteReviewPage(): ReactElement {
                         <path d="M13 8H3" />
                         <path d="M7.5 3.5 3 8l4.5 4.5" />
                       </svg>
-                      <span>{isEditMode ? "Back to my posts" : "Back to reviews"}</span>
+                      <span>{isEditMode ? "Back to profile" : "Back to reviews"}</span>
                     </Link>
 
                     <h1
@@ -655,8 +655,8 @@ export function WriteReviewPage(): ReactElement {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-[var(--s-3)]">
-                        <Link className="btn btn--primary" to="/my-posts">
-                          Back to my posts
+                        <Link className="btn btn--primary" to="/profile">
+                          Back to profile
                         </Link>
                       </div>
                     </div>
@@ -964,7 +964,7 @@ export function WriteReviewPage(): ReactElement {
                             <Link
                               id="composer-cancel-btn"
                               className="btn btn--secondary max-sm:order-2 max-sm:w-full"
-                              to="/my-posts"
+                              to="/profile"
                             >
                               Cancel
                             </Link>

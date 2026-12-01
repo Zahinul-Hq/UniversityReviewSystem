@@ -6,8 +6,8 @@ import { AuthPage } from "./pages/AuthPage";
 import { CheckInboxPage } from "./pages/CheckInboxPage";
 import { CompleteProfilePage } from "./pages/CompleteProfilePage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
-import { MyPostsPage } from "./pages/MyPostsPage";
 import { PostsPage } from "./pages/PostsPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { RateUniversityPage } from "./pages/RateUniversityPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { UniversityReviewsPage } from "./pages/UniversityReviewsPage";
@@ -26,7 +26,7 @@ createRoot(rootElement).render(
       <Routes>
         <Route path="/" element={<AuthPage />} />
         <Route path="/posts" element={<PostsPage />} />
-        <Route path="/my-posts" element={<MyPostsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/write-review" element={<WriteReviewPage />} />
         <Route path="/university-reviews" element={<UniversityReviewsPage />} />
         <Route path="/rate-university" element={<RateUniversityPage />} />

@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 
-import type { Sentiment } from "./posts.types.js";
+import type { PostStatus, Sentiment } from "./posts.types.js";
 import { postsService } from "./posts.service.js";
 
 export async function listTagsHandler(
@@ -131,7 +131,15 @@ export async function listMyPostsHandler(
 
     const page = req.query.page ? parseInt(String(req.query.page), 10) : undefined;
     const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : undefined;
-    const result = await postsService.listMyPosts(currentUserId, { page, limit });
+    const status =
+      typeof req.query.status === "string" && req.query.status.trim()
+        ? (req.query.status.trim() as PostStatus)
+        : undefined;
+    const result = await postsService.listMyPosts(currentUserId, {
+      page,
+      limit,
+      status,
+    });
     res.status(200).json(result);
   } catch (error) {
     next(error);

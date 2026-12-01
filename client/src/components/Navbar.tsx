@@ -4,7 +4,7 @@ import { logoutUser, type SessionUser } from "../lib/api";
 
 type NavbarProps = {
   skipHref?: string;
-  active?: "posts" | "my-posts" | "ratings" | "admin";
+  active?: "posts" | "profile" | "ratings" | "admin";
   user?: SessionUser | null;
   showSessionActions?: boolean;
   onLogout?: () => Promise<void> | void;
@@ -89,7 +89,6 @@ export function Navbar({
     );
   }
 
-  const showMyPosts = Boolean(user) || active === "my-posts";
   const showAdmin = Boolean(user && user.role === "admin") || active === "admin";
 
   return (
@@ -119,18 +118,6 @@ export function Navbar({
               Reviews
             </Link>
           </div>
-          {showMyPosts ? (
-            <div className="nav__item">
-              <Link
-                className="nav__link"
-                to="/my-posts"
-                aria-current={active === "my-posts" ? "page" : undefined}
-                onClick={() => setMenuOpen(false)}
-              >
-                My posts
-              </Link>
-            </div>
-          ) : null}
           <div className="nav__item">
             <Link
               className="nav__link"
@@ -166,9 +153,12 @@ export function Navbar({
                     Verify student
                   </Link>
                 ) : null}
-                <span
+                <Link
                   className="nav__link nav__user"
-                  title={user.isVerified ? "Verified student" : "Profile coming soon"}
+                  to="/profile"
+                  aria-current={active === "profile" ? "page" : undefined}
+                  title="View your profile"
+                  onClick={() => setMenuOpen(false)}
                 >
                   @{user.username}
                   {user.isVerified ? (
@@ -192,7 +182,7 @@ export function Navbar({
                       </svg>
                     </span>
                   ) : null}
-                </span>
+                </Link>
                 <button
                   className="btn btn--secondary"
                   type="button"

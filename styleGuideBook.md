@@ -153,6 +153,7 @@ client/
       CompleteProfilePage.tsx    # /complete-profile
       VerifyEduPage.tsx          # /verify-edu
       PostsPage.tsx              # /posts
+      ProfilePage.tsx            # /profile (intro + integrated posts management)
       WriteReviewPage.tsx        # /write-review
       UniversityReviewsPage.tsx  # /university-reviews
       RateUniversityPage.tsx     # /rate-university

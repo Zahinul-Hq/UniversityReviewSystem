@@ -8,6 +8,7 @@ import { adminRouter } from "./modules/admin/admin.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { requireCompleteProfileForApi } from "./modules/auth/auth.session.js";
 import { postsRouter } from "./modules/posts/posts.routes.js";
+import { profileRouter } from "./modules/profile/profile.routes.js";
 import { reviewsRouter } from "./modules/reviews/reviews.routes.js";
 import { scoreSystemRouter } from "./modules/scoreSystem/scoreSystem.routes.js";
 import { votesRouter } from "./modules/votes/votes.routes.js";
@@ -44,6 +45,7 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRouter);
+  app.use("/api/profile", profileRouter);
   app.use("/api/posts", postsRouter);
   app.use("/api/votes", votesRouter);
   app.use("/api/admin", adminRouter);
@@ -55,7 +57,7 @@ export function createApp() {
   const spaRoutes = [
     "/",
     "/posts",
-    "/my-posts",
+    "/profile",
     "/write-review",
     "/university-reviews",
     "/rate-university",

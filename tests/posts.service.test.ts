@@ -350,12 +350,43 @@ describe("PostsService", () => {
         VALID_USER_ID,
         1,
         20,
+        undefined,
       );
       expect(result.posts[0].status).toBe("rejected");
       expect(result.posts[0].rejectionReason).toBe(
         "Too vague; include course context.",
       );
       expect(result.pagination.totalPages).toBe(1);
+    });
+
+    it("passes validated status filter to listPostsByAuthor", async () => {
+      mocks.postsQueries.listPostsByAuthor.mockResolvedValue({
+        posts: [],
+        total: 0,
+      });
+
+      await service.listMyPosts(VALID_USER_ID, {
+        page: 1,
+        limit: 10,
+        status: "pending",
+      });
+
+      expect(mocks.postsQueries.listPostsByAuthor).toHaveBeenCalledWith(
+        VALID_USER_ID,
+        1,
+        10,
+        "pending",
+      );
+    });
+
+    it("rejects invalid status filters with 400", async () => {
+      await expect(
+        service.listMyPosts(VALID_USER_ID, {
+          page: 1,
+          limit: 10,
+          status: "archived" as never,
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
     });
   });
 

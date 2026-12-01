@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from "react";
+import { Link } from "react-router-dom";
 import { formatRelativeDate } from "../lib/format";
 import type { PostTagOption } from "./PostsFilterRail";
 
@@ -115,9 +116,19 @@ export function PostCard({
       <header className="flex items-start justify-between gap-[var(--s-3)]">
         <div className="flex min-w-0 flex-col gap-0.5">
           <div className="flex flex-wrap items-center gap-1.5 leading-tight">
-            <span className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
-              {displayAuthor}
-            </span>
+            {post.isAuthor && trimmedUsername ? (
+              <Link
+                to="/profile"
+                title="View your profile"
+                className="text-[14px] font-semibold tracking-[-0.01em] text-ink no-underline transition-colors hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                {displayAuthor}
+              </Link>
+            ) : (
+              <span className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
+                {displayAuthor}
+              </span>
+            )}
             {post.authorVerified ? (
               <span
                 className="inline-flex flex-none items-center"

@@ -17,7 +17,7 @@
 
 ## Overview
 
-Choosing or navigating a university often depends on details that brochures never cover: advising quality, lab maintenance, grading fairness, administration responsiveness, and day-to-day campus life.
+Choosing or navigating a university often depends on details that brochures never cover: advising quality, lab maintenance, grading fairness, responsiveness, and day-to-day campus life.
 
 **UniOpinion** gives students a pseudonymous space to share firsthand campus reviews alongside structured 1–5 category ratings, organized by university, department, and evaluation topic—while keeping personal email addresses private.
 
@@ -28,11 +28,11 @@ Choosing or navigating a university often depends on details that brochures neve
 ### Community Review Posts
 - Signed-in students with completed profiles can publish campus posts tied to their registered university and department.
 - Each post includes a title, review body, sentiment (`positive` or `negative`), and 1–2 topic tags.
-- New posts go through an admin moderation workflow (`pending` → `published`, `rejected`, or `hidden`) before appearing publicly.
-- Peers can endorse or disagree with published posts via voting, and flag problematic content with structured reports.
+- New posts are reviewed before appearing publicly.
+- Peers can endorse or disagree with published posts via voting, and flag problematic content with reports.
 
 ### Structured 1–5 Campus Ratings
-- Verified students can submit one complete 1–5 evaluation across every active campus category (such as academics, facilities, administration, and student life), guided by per-category rating rubrics.
+- Verified students can submit one complete 1–5 evaluation across every active campus category (such as academics, facilities, and student life), guided by per-category rating rubrics.
 - Category averages and overall university scores are aggregated and browseable across all active universities.
 
 ### How Posts Affect University Ratings
@@ -42,17 +42,9 @@ Choosing or navigating a university often depends on details that brochures neve
 - Contributions from `.edu`-verified students—both as post authors and as voters—carry more weight than those from unverified accounts.
 
 ### Two-Tier Verification & Pseudonymity
-- **Account verification:** Every user verifies their primary email address via a time-limited token link before accessing the platform.
+- **Account verification:** Every user verifies their primary email address before accessing the platform.
 - **Institutional student verification:** Signing up with a supported university email domain (such as `.edu` or `.edu.bd`) verifies campus affiliation automatically. Students who sign up with a personal email can verify their institutional address later from `/verify-edu`.
 - **Public pseudonymity:** Public posts display only the user's chosen `@username` and university/department affiliation—never their email address.
-
-### Admin & Moderation Console
-- Role-gated admin dashboard (`/admin`) and API (`/api/admin`) for platform metrics, post approval/rejection/removal, user report resolution, user role and verification management, and managing the universities, departments, and evaluation tags catalog.
-
-### Security & Abuse Controls
-- Password hashing with **Argon2**.
-- Server-side sessions stored in **PostgreSQL** (`HttpOnly`, `SameSite=Lax`, and `Secure` in production).
-- Database-backed rate limiting across registration, login, email verification, password reset, `.edu` verification, post creation/editing, voting, and reporting.
 
 ---
 
@@ -64,9 +56,9 @@ Choosing or navigating a university often depends on details that brochures neve
 | :---: | :---: |
 | `![University Ratings](path/to/university-reviews.png)` | `![Community Posts](path/to/posts-feed.png)` |
 
-| Rate Your University | Admin Moderation Console |
+| Rate Your University | Write a Review |
 | :---: | :---: |
-| `![Rate University](path/to/rate-university.png)` | `![Admin Console](path/to/admin-dashboard.png)` |
+| `![Rate University](path/to/rate-university.png)` | `![Write a Review](path/to/write-review.png)` |
 
 ---
 
@@ -75,9 +67,9 @@ Choosing or navigating a university often depends on details that brochures neve
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 19, React Router 7, Vite 8, Tailwind CSS 4, TypeScript |
-| **Backend** | Node.js 22, Express 5, TypeScript, Express Session (Postgres-backed) |
+| **Backend** | Node.js 22, Express 5, TypeScript |
 | **Database** | PostgreSQL (Neon), Drizzle ORM, Drizzle Kit migrations |
-| **Auth & Email** | Argon2 password hashing, Resend API for transactional verification & reset emails |
+| **Email** | Resend API for transactional verification & reset emails |
 | **Testing** | Vitest, React Testing Library, jsdom |
 | **Deployment** | Vercel (Express + static SPA bundle), Neon Postgres |
 
@@ -94,28 +86,25 @@ UniOpinion is structured as a modular monolith: a TypeScript Express API (`src/`
 │   └── src/
 │       ├── components/         # Reusable UI components (Navbar, PostCard, FilterRail, etc.)
 │       ├── lib/                # API client, auth helpers, formatting utilities
-│       ├── pages/              # Route pages (Posts, WriteReview, RateUniversity, Admin, Auth, etc.)
+│       ├── pages/              # Route pages (Posts, WriteReview, RateUniversity, Profile, Auth, etc.)
 │       ├── styles/             # Global styles
 │       └── __tests__/          # Frontend component & page tests
 ├── public/
 │   ├── assets/                 # Static assets, logo, design system stylesheets
 │   └── spa/                    # Production Vite build output served by Express
-├── scripts/
-│   └── seed-admin.js           # Utility script to seed a local admin account
 ├── src/                        # Express + TypeScript backend
-│   ├── app.ts                  # Express app setup, sessions, API routers, SPA routes
+│   ├── app.ts                  # Express app setup, API routers, SPA routes
 │   ├── index.ts                # HTTP server entrypoint
 │   ├── config.ts               # Centralized environment configuration
-│   ├── api/                    # Shared error classes, middleware, Postgres session store
+│   ├── api/                    # Shared error classes and middleware
 │   ├── db/
-│   │   ├── index.ts            # Postgres pool, Drizzle instance, auto-migration hook
+│   │   ├── index.ts            # Postgres pool, Drizzle instance, migration setup
 │   │   ├── schema.ts           # Drizzle PostgreSQL schema definitions
 │   │   ├── migrations/         # Versioned SQL migrations
 │   │   └── queries/            # Domain-specific database query modules
 │   └── modules/                # Feature modules (routes, handlers, services, types)
-│       ├── admin/              # Moderation & catalog management
 │       ├── auth/               # Signup, login, password reset, .edu verification, mailer
-│       ├── posts/              # Review posts, moderation status, reporting
+│       ├── posts/              # Review posts and reporting
 │       ├── profile/            # Authenticated user profile summary
 │       ├── reviews/            # Structured 1–5 university ratings & tag rubrics
 │       ├── scoreSystem/        # Blended university & category score aggregation
@@ -135,7 +124,7 @@ UniOpinion is structured as a modular monolith: a TypeScript Express API (`src/`
 
 - **Node.js** `22.14.0` (see `.nvmrc`) and `npm`
 - **PostgreSQL** database (local PostgreSQL or a [Neon](https://neon.tech/) project)
-- **Resend API key** (optional for local development if testing without outbound email, required for live verification/reset emails)
+- **Resend API key** (for outbound verification and password-reset emails)
 
 ### 1. Clone & Install
 
@@ -153,37 +142,10 @@ Copy `.env.example` to `.env` and fill in your values:
 cp .env.example .env
 ```
 
-```env
-PORT=8080
-PLATFORM=dev
-DATABASE_URL=postgres://USER:PASSWORD@HOST/DATABASE?sslmode=require
-DATABASE_URL_UNPOOLED=postgres://USER:PASSWORD@HOST/DATABASE?sslmode=require
-SESSION_SECRET=replace-with-a-long-random-secret
-SESSION_NAME=uniopinion.sid
-SESSION_MAX_AGE=86400000
-RESEND_API_KEY=re_your_api_key
-RESEND_FROM_ADDRESS=UniOpinion <no-reply@example.com>
-APP_BASE_URL=http://localhost:8080
-ADMIN_EMAILS=admin@example.com
-```
-
-| Variable | Required | Default | Description |
-| :--- | :---: | :--- | :--- |
-| `PORT` | No | `8080` | Port the Express server listens on |
-| `PLATFORM` | No | `dev` | Set to `prod` in production (enables `Secure` session cookies) |
-| `DATABASE_URL` | Yes | — | Pooled PostgreSQL connection string (also accepts `DB_URL`) |
-| `DATABASE_URL_UNPOOLED` | No | `DATABASE_URL` | Direct/unpooled connection string used for Drizzle migrations |
-| `SESSION_SECRET` | Recommended | Built-in dev fallback | Long random secret used to sign session cookies |
-| `SESSION_NAME` | No | Default session cookie name | Cookie name for Express sessions |
-| `SESSION_MAX_AGE` | No | `86400000` (24h) | Session lifetime in milliseconds |
-| `RESEND_API_KEY` | For email | — | Resend API key for verification and password-reset emails |
-| `RESEND_FROM_ADDRESS` | For email | — | Sender address for outbound emails |
-| `APP_BASE_URL` | In prod | `http://localhost:<PORT>` | Base URL used to build email verification and reset links |
-| `ADMIN_EMAILS` | No | — | Comma-separated list of admin email addresses |
 
 ### 3. Database Migrations
 
-When starting the server locally (`NODE_ENV !== "test"` and `VERCEL !== "1"`), UniOpinion automatically runs pending SQL migrations from `src/db/migrations/` against `DATABASE_URL_UNPOOLED` (or `DATABASE_URL`).
+When starting the server locally, UniOpinion automatically runs pending SQL migrations from `src/db/migrations/` against `DATABASE_URL_UNPOOLED` (or `DATABASE_URL`).
 
 You can also manage migrations manually with Drizzle Kit:
 
@@ -218,16 +180,6 @@ npm start
 
 The Express server will serve both the API (`/api/*`) and the built React SPA at `http://localhost:8080`.
 
-### 5. Seed a Local Admin Account (Optional)
-
-Ensure your database has at least one active university/department mapping (created by migrations), then run:
-
-```bash
-npm run seed:admin
-```
-
-This builds the server and creates or updates a verified local admin account, printing the generated login details to the terminal.
-
 ---
 
 ## Available Scripts
@@ -242,13 +194,12 @@ This builds the server and creates or updates a verified local admin account, pr
 | `npm start` | Start the compiled production server (`node dist/index.js`) |
 | `npm run typecheck` | Run TypeScript type checks for both server and client |
 | `npm test` | Run the full Vitest backend and frontend test suite |
-| `npm run seed:admin` | Build server and seed a local admin account |
 
 ---
 
 ## API Reference
 
-All API endpoints are prefixed with `/api`. Protected routes require an authenticated session cookie; admin routes require `role = "admin"`.
+All API endpoints are prefixed with `/api`. Protected routes require an authenticated session.
 
 ### Health
 | Method | Endpoint | Access | Description |
@@ -260,7 +211,7 @@ All API endpoints are prefixed with `/api`. Protected routes require an authenti
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/auth/university-departments` | Public | List active universities and their departments |
 | `POST` | `/api/auth/register` | Public | Create account and send primary email verification link |
-| `POST` | `/api/auth/verify-email` | Public | Verify primary email using token |
+| `POST` | `/api/auth/verify-email` | Public | Verify primary email |
 | `POST` | `/api/auth/resend-email-verification` | Public | Resend primary verification email |
 | `POST` | `/api/auth/complete-profile` | Auth | Set `@username` and university/department affiliation |
 | `POST` | `/api/auth/login` | Public | Sign in and create session |
@@ -268,10 +219,10 @@ All API endpoints are prefixed with `/api`. Protected routes require an authenti
 | `GET` | `/api/auth/me` | Auth | Get current authenticated user session details |
 | `POST` | `/api/auth/forgot-password` | Public | Request password reset email |
 | `POST` | `/api/auth/verify-reset-token` | Public | Validate a password reset token |
-| `POST` | `/api/auth/reset-password` | Public | Reset password with valid token |
+| `POST` | `/api/auth/reset-password` | Public | Reset password |
 | `GET` | `/api/auth/edu-verification/status` | Auth | Check institutional `.edu` verification status |
 | `POST` | `/api/auth/edu-verification/request` | Auth | Send `.edu` verification link to university email |
-| `POST` | `/api/auth/edu-verification/inspect` | Public | Inspect a `.edu` verification token before confirming |
+| `POST` | `/api/auth/edu-verification/inspect` | Public | Inspect a `.edu` verification link before confirming |
 | `POST` | `/api/auth/edu-verification/confirm` | Public | Confirm `.edu` email verification |
 
 ### Profile (`/api/profile`)
@@ -284,13 +235,13 @@ All API endpoints are prefixed with `/api`. Protected routes require an authenti
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/posts/tags` | Public | List active post/review topic tags |
 | `GET` | `/api/posts` | Public | Browse and filter published posts |
-| `GET` | `/api/posts/mine` | Auth | List the current user's own posts (including pending/rejected) |
+| `GET` | `/api/posts/mine` | Auth | List the current user's own posts |
 | `GET` | `/api/posts/:postId` | Public | View a single post |
 | `POST` | `/api/posts` | Auth | Submit a new campus review post |
 | `PATCH` | `/api/posts/:postId` | Auth | Edit own post |
 | `DELETE` | `/api/posts/:postId` | Auth | Delete own post |
 | `POST` | `/api/posts/:postId/vote` | Auth | Cast, switch, or remove an agree/disagree vote |
-| `POST` | `/api/posts/:postId/report` | Auth | Report a post for moderation review |
+| `POST` | `/api/posts/:postId/report` | Auth | Report a post for review |
 
 ### Structured University Reviews & Scores (`/api/reviews`, `/api/scores`)
 | Method | Endpoint | Access | Description |
@@ -302,24 +253,6 @@ All API endpoints are prefixed with `/api`. Protected routes require an authenti
 | `GET` | `/api/reviews/universities/:universityId` | Public | Get detailed structured ratings for a university |
 | `GET` | `/api/scores/universities` | Public | List universities with blended scores (reviews + posts) |
 | `GET` | `/api/scores/universities/:universityId` | Public | Get blended category and overall scores for a university |
-
-### Admin & Moderation (`/api/admin`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/admin/metrics` | Admin | Platform counts and moderation metrics |
-| `GET` | `/api/admin/posts` | Admin | List posts across all moderation statuses |
-| `POST` | `/api/admin/posts/:postId/approve` | Admin | Approve and publish a pending post |
-| `POST` | `/api/admin/posts/:postId/reject` | Admin | Reject a post with a reason |
-| `PATCH` | `/api/admin/posts/:postId/status` | Admin | Update post moderation status |
-| `DELETE` | `/api/admin/posts/:postId` | Admin | Permanently delete a post |
-| `GET` | `/api/admin/reports` | Admin | List user-submitted post reports |
-| `PATCH` | `/api/admin/reports/:reportId` | Admin | Update report resolution status |
-| `GET` | `/api/admin/users` | Admin | List registered users |
-| `PATCH` | `/api/admin/users/:userId/verification` | Admin | Update user verification status |
-| `PATCH` | `/api/admin/users/:userId/role` | Admin | Update user role |
-| `GET` / `POST` / `PATCH` | `/api/admin/universities[/:universityId]` | Admin | Manage university catalog and `.edu` domains |
-| `GET` / `POST` / `PATCH` | `/api/admin/departments[/:departmentId]` | Admin | Manage department catalog |
-| `GET` / `POST` / `PATCH` | `/api/admin/tags[/:tagId]` | Admin | Manage rating/post tags and rubrics |
 
 ---
 
@@ -348,7 +281,6 @@ UniOpinion includes a `vercel.json` configured for Vercel's Express framework su
    ```bash
    DATABASE_URL_UNPOOLED="<your-neon-unpooled-url>" npx drizzle-kit migrate
    ```
-   *(Auto-migrations are intentionally skipped when `VERCEL=1` to avoid running DDL on serverless cold starts.)*
 3. **Import the repository in Vercel** and set the build command to `npm run build`.
 4. **Configure Environment Variables** in Vercel:
    - `PLATFORM=prod`
@@ -356,7 +288,6 @@ UniOpinion includes a `vercel.json` configured for Vercel's Express framework su
    - `SESSION_SECRET` (strong random string)
    - `APP_BASE_URL` (your production HTTPS domain, e.g., `https://uniopinion.example.com`)
    - `RESEND_API_KEY` and `RESEND_FROM_ADDRESS`
-   - `ADMIN_EMAILS` (optional)
 5. **Deploy**—Vercel serves the Express app and the built React SPA from `public/spa`.
 
 ---

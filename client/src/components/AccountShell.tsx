@@ -7,6 +7,63 @@ export type StepItem = {
   state: "pending" | "current" | "done";
 };
 
+type MobileStepProgressProps = {
+  steps: readonly StepItem[];
+  label: string;
+  hint?: string;
+  className?: string;
+};
+
+export function MobileStepProgress({
+  steps,
+  label,
+  hint,
+  className = "",
+}: MobileStepProgressProps) {
+  if (steps.length === 0) return null;
+
+  const currentIdx = steps.findIndex((step) => step.state === "current");
+  const activeIndex = currentIdx >= 0 ? currentIdx : steps.length - 1;
+  const activeStep = steps[activeIndex];
+  const stepText = `Step ${activeIndex + 1} of ${steps.length} · ${activeStep.title}`;
+
+  return (
+    <div
+      className={`flex flex-col gap-2 sm:hidden ${className}`.trim()}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={1}
+      aria-valuemax={steps.length}
+      aria-valuenow={activeIndex + 1}
+      aria-valuetext={hint ? `${stepText} (${hint})` : stepText}
+    >
+      <div className="flex items-baseline justify-between gap-2 text-[13px] leading-[1.35]">
+        <span className="min-w-0 font-semibold text-ink">{stepText}</span>
+        {hint ? (
+          <span className="shrink-0 text-[12px] text-muted">{hint}</span>
+        ) : null}
+      </div>
+      <div className="flex w-full gap-1.5" aria-hidden="true">
+        {steps.map((step) => {
+          const segmentClass =
+            step.state === "current"
+              ? "bg-accent border border-[#1c6b43]/30"
+              : step.state === "done"
+                ? "bg-ink"
+                : "bg-[var(--line)]";
+
+          return (
+            <span
+              key={step.num}
+              className={`h-1.5 flex-1 rounded-full transition-colors ${segmentClass}`}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 type AccountShellProps = {
   header: ReactNode;
   headingId: string;
@@ -15,6 +72,7 @@ type AccountShellProps = {
   lead: string;
   stepsLabel: string;
   steps: readonly StepItem[];
+  mobileStepHint?: string;
   children: ReactNode;
 };
 
@@ -26,6 +84,7 @@ export function AccountShell({
   lead,
   stepsLabel,
   steps,
+  mobileStepHint,
   children,
 }: AccountShellProps) {
   return (
@@ -91,6 +150,12 @@ export function AccountShell({
                 className="account-panel span-6 start-7 w-full self-start rounded-lg border border-[var(--line)] bg-bg p-[clamp(24px,3vw,40px)] max-sm:p-6"
                 data-enter-media=""
               >
+                <MobileStepProgress
+                  steps={steps}
+                  label={stepsLabel}
+                  hint={mobileStepHint}
+                  className="mb-5 border-b border-[var(--line)] pb-4"
+                />
                 {children}
               </div>
             </div>

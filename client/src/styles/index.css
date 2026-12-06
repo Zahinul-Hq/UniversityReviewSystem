@@ -142,6 +142,18 @@ main > .account-hero > .wrap {
   text-wrap: balance;
 }
 
+.account-hero h1.account-hero__brand-title {
+  max-width: none;
+  text-wrap: initial;
+  font-size: clamp(28px, 2.85vw, 44px);
+  font-weight: var(--display-weight);
+  line-height: 1.1;
+}
+
+.account-hero__brand-tagline {
+  white-space: nowrap;
+}
+
 .account-auth__head h2 {
   font-size: clamp(24px, 1.8vw, 30px);
   line-height: 1.18;
@@ -366,6 +378,10 @@ dialog.chirpy-dialog::backdrop {
     flex-direction: column;
     gap: var(--s-6);
   }
+
+  .account-hero h1.account-hero__brand-title {
+    font-size: clamp(30px, 5.2vw, 48px);
+  }
 }
 
 @media (max-width: 639px) {
@@ -383,6 +399,10 @@ dialog.chirpy-dialog::backdrop {
     max-width: none;
     font-size: clamp(24px, 6.5vw, 30px);
     line-height: 1.15;
+  }
+
+  .account-hero h1.account-hero__brand-title {
+    font-size: clamp(21px, 6.2vw, 32px);
   }
 
   .tabs.account-tabs {

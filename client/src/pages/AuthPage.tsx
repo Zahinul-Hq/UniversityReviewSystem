@@ -5,6 +5,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { MobileStepProgress, type StepItem } from "../components/AccountShell";
 import { Footer } from "../components/Footer";
 import { type StatusState } from "../components/FormField";
 import { Navbar } from "../components/Navbar";
@@ -23,22 +24,129 @@ const REGISTRATION_STEPS = [
   {
     num: "01",
     title: "Register your email",
-    detail: "University email recommended for instant verification.",
+    detail: "University email recommended for instant studentship verification.",
     active: true,
   },
   {
     num: "02",
-    title: "Open your inbox",
-    detail: "Link expires after 30 minutes.",
+    title: "Open your mailbox to access verification link.",
+    detail: "Verification link expires after 30 minutes.",
     active: false,
   },
   {
     num: "03",
-    title: "Verify and set profile",
-    detail: "Campus auto-locks for edu emails; choices are permanent.",
+    title: "Click verification link and set profile",
+    detail: "Complete your profile and registration is complete.",
     active: false,
   },
 ] as const;
+
+const SIGNUP_PROGRESS_STEPS: readonly StepItem[] = [
+  {
+    num: "01",
+    title: "Register email",
+    meta: "University email recommended for instant studentship verification.",
+    state: "current",
+  },
+  {
+    num: "02",
+    title: "Open your inbox",
+    meta: "Verification link expires after 30 minutes.",
+    state: "pending",
+  },
+  {
+    num: "03",
+    title: "Set your profile",
+    meta: "Complete your profile and registration is complete.",
+    state: "pending",
+  },
+];
+
+type PlatformFeatureIcon = "anonymous" | "community" | "ratings";
+
+const PLATFORM_FEATURES: ReadonlyArray<{
+  id: PlatformFeatureIcon;
+  title: string;
+  mobileLabel: string;
+  detail: string;
+}> = [
+  {
+    id: "anonymous",
+    title: "Anonymous by default",
+    mobileLabel: "Anonymous",
+    detail:
+      "Speak freely under a @username. Your email and identity always stay private.",
+  },
+  {
+    id: "community",
+    title: "Community-driven reviews",
+    mobileLabel: "Community-Driven",
+    detail:
+      "Real campus stories from students, shaped by peer votes that surface what matters.",
+  },
+  {
+    id: "ratings",
+    title: "University ratings by students",
+    mobileLabel: "Verified",
+    detail:
+      "Verified students rate their university across key campus areas so you see the real picture, not brochures.",
+  },
+];
+
+function FeatureIcon({ icon }: { icon: PlatformFeatureIcon }) {
+  if (icon === "anonymous") {
+    return (
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M8 2.5 3.2 4.5v3.4c0 3 2 5 4.8 5.8 2.8-.8 4.8-2.8 4.8-5.8V4.5L8 2.5Z" />
+        <path d="M6.1 8.1 7.4 9.4 10.1 6.7" />
+      </svg>
+    );
+  }
+
+  if (icon === "community") {
+    return (
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M10.8 13.5v-1a2.4 2.4 0 0 0-2.4-2.4H4.6a2.4 2.4 0 0 0-2.4 2.4v1" />
+        <circle cx="6.5" cy="5.5" r="2.2" />
+        <path d="M13.8 13.5v-1a2.2 2.2 0 0 0-1.6-2.1" />
+        <path d="M10.4 3.4a2.2 2.2 0 0 1 0 4.2" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m8 2.2 1.75 3.55 3.92.57-2.84 2.76.67 3.9L8 11.14 4.5 12.98l.67-3.9-2.84-2.76 3.92-.57L8 2.2Z" />
+    </svg>
+  );
+}
 
 export function AuthPage() {
   const [mode, setMode] = useState<AuthMode>(() =>
@@ -46,7 +154,6 @@ export function AuthPage() {
       ? "signup"
       : "login",
   );
-  const [mobileStepsOpen, setMobileStepsOpen] = useState(false);
   const [loginBanner, setLoginBanner] = useState<{
     message: string;
     state: StatusState;
@@ -70,14 +177,14 @@ export function AuthPage() {
     }
   }, []);
 
-  usePageSetup("Chirpy: university reviews for students");
+  usePageSetup("UniOpinion: Your University, Your Opinion");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("reset") === "success") {
       params.delete("reset");
       const query = params.toString();
-      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+      const nextUrl = `${window.location.pathname}${query ? `?${query}`: ""}${window.location.hash}`;
       window.history.replaceState(null, "", nextUrl);
       setLoginBanner({
         message: "Your password has been reset. Sign in with your new password.",
@@ -151,20 +258,41 @@ export function AuthPage() {
         >
           <div className="wrap">
             <div className="hero-text grid account-hero__grid items-start gap-y-8 max-sm:gap-y-4">
-              <div className="hero-copy span-5 flex h-auto flex-col">
+              <div className="hero-copy span-5 flex h-auto flex-col max-lg:w-full">
                 <p className="hero-notice max-sm:hidden">
-                  {isSignup
-                    ? "1 step with university email · or verify later"
-                    : "1 account across reviews, votes, and campus ratings"}
+                  An unspoken opinion changes nothing. A shared one can guide someone's biggest decision
                 </p>
-                <h1 className="mt-4 max-sm:mt-0" id="account-h">
-                  University reviews for students
+                <h1
+                  className="account-hero__brand-title mt-4 max-sm:mt-0"
+                  id="account-h"
+                >
+                  <span className="block">UniOpinion</span>
+                  <span className="account-hero__brand-tagline block">
+                    Your University, Your Opinion.
+                  </span>
                 </h1>
-                <p className="hero__lead mt-6 max-w-[40ch] text-muted max-sm:hidden">
-                  {isSignup
-                    ? "Use your university email to verify both your account and student affiliation in one step — or sign up with a personal email and verify your campus anytime later."
-                    : "Sign in with your username or email to publish campus posts, endorse reviews, and rate your university."}
-                </p>
+
+                <ul
+                  className="mt-4 flex w-full items-start gap-2 text-center sm:hidden"
+                  aria-label="Key UniOpinion features"
+                >
+                  {PLATFORM_FEATURES.map((feature) => (
+                    <li
+                      key={feature.id}
+                      className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                    >
+                      <span
+                        className="inline-flex h-6 w-6 items-center justify-center text-ink"
+                        aria-hidden="true"
+                      >
+                        <FeatureIcon icon={feature.id} />
+                      </span>
+                      <span className="text-[12px] font-medium leading-[1.25] text-muted">
+                        {feature.mobileLabel}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
 
                 <div
                   className="account-aside flex flex-col"
@@ -173,65 +301,33 @@ export function AuthPage() {
                 >
                   <ul
                     className="onboarding-steps onboarding-steps--hide-mobile onboarding-steps--login mt-8 flex flex-col max-lg:mt-6"
-                    aria-label="Account capabilities"
+                    aria-label="Key UniOpinion features"
                   >
-                    <li className="flex items-start gap-3 border-t border-[var(--line)] py-3">
-                      <span className="flex w-[44px] shrink-0" aria-hidden="true">
-                        <span className="inline-flex h-[30px] min-w-[36px] items-center justify-center rounded-sm border border-[var(--line)] bg-surface px-1.5 text-[13px] font-medium text-ink">
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M8 2.5 3.2 4.5v3.4c0 3 2 5 4.8 5.8 2.8-.8 4.8-2.8 4.8-5.8V4.5L8 2.5Z" />
-                            <path d="M6.1 8.1 7.4 9.4 10.1 6.7" />
-                          </svg>
+                    {PLATFORM_FEATURES.map((feature, index) => (
+                      <li
+                        key={feature.id}
+                        className={`flex items-start gap-3 border-t border-[var(--line)] py-3 ${
+                          index === PLATFORM_FEATURES.length - 1 ? "border-b" : ""
+                        }`}
+                      >
+                        <span
+                          className="flex w-[44px] shrink-0"
+                          aria-hidden="true"
+                        >
+                          <span className="inline-flex h-[30px] min-w-[36px] items-center justify-center rounded-sm border border-[var(--line)] bg-surface px-1.5 text-[13px] font-medium text-ink">
+                            <FeatureIcon icon={feature.id} />
+                          </span>
                         </span>
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="text-[16px] font-medium leading-[1.35] text-ink">
-                          Pseudonymous campus posts
-                        </span>
-                        <span className="text-[14px] leading-[1.45] text-muted">
-                          Posts show your @username while your email stays private.
-                        </span>
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-3 border-t border-[var(--line)] py-3">
-                      <span className="flex w-[44px] shrink-0">
-                        <span className="mono inline-flex h-[30px] min-w-[36px] items-center justify-center rounded-sm border border-[var(--line)] bg-surface px-1.5 text-[13px] font-medium text-ink">
-                          1–5
-                        </span>
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="text-[16px] font-medium leading-[1.35] text-ink">
-                          Structured campus ratings
-                        </span>
-                        <span className="text-[14px] leading-[1.45] text-muted">
-                          Verified students submit 1 review across every category.
-                        </span>
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-3 border-y border-[var(--line)] py-3">
-                      <span className="flex w-[44px] shrink-0">
-                        <span className="mono inline-flex h-[30px] min-w-[36px] items-center justify-center rounded-sm border border-[var(--line)] bg-surface px-1.5 text-[13px] font-medium text-ink">
-                          2x
-                        </span>
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="text-[16px] font-medium leading-[1.35] text-ink">
-                          Verified vote weight
-                        </span>
-                        <span className="text-[14px] leading-[1.45] text-muted">
-                          Verified student endorsements count double in scores.
-                        </span>
-                      </div>
-                    </li>
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="text-[16px] font-medium leading-[1.35] text-ink">
+                            {feature.title}
+                          </span>
+                          <span className="text-[14px] leading-[1.45] text-muted">
+                            {feature.detail}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
@@ -273,66 +369,6 @@ export function AuthPage() {
                       </li>
                     ))}
                   </ol>
-
-                  <section
-                    className="mt-3 rounded-[var(--r-md)] border border-[var(--line)] bg-bg sm:hidden"
-                    aria-labelledby="mobile-registration-steps-title"
-                  >
-                    <div
-                      className={`flex items-center justify-between gap-[var(--s-3)] px-[var(--s-4)] py-1 ${
-                        mobileStepsOpen ? "border-b border-[var(--line)]" : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-[var(--s-2)]">
-                        <span className="mono inline-flex items-center rounded-[var(--r-sm)] bg-accent px-2 py-0.5 text-[12px] font-medium text-mint-ink">
-                          3 steps
-                        </span>
-                        <h2
-                          id="mobile-registration-steps-title"
-                          className="font-sans text-[length:var(--t-small)] font-semibold leading-[1.3] text-ink"
-                        >
-                          Registration steps
-                        </h2>
-                      </div>
-                      <button
-                        type="button"
-                        id="toggle-mobile-registration-steps"
-                        aria-expanded={mobileStepsOpen}
-                        aria-controls="mobile-registration-steps-list"
-                        onClick={() => setMobileStepsOpen((prev) => !prev)}
-                        className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-end border-0 bg-transparent px-1 text-[length:var(--t-label)] font-medium text-ink underline decoration-[var(--line-strong)] underline-offset-4 transition-colors hover:decoration-ink"
-                      >
-                        {mobileStepsOpen ? "Hide" : "Show"}
-                      </button>
-                    </div>
-
-                    <div id="mobile-registration-steps-list" hidden={!mobileStepsOpen}>
-                      <ol className="divide-y divide-[var(--line)] px-[var(--s-4)]">
-                        {REGISTRATION_STEPS.map((step) => (
-                          <li
-                            key={step.num}
-                            className="flex items-start gap-[var(--s-2)] py-2.5 text-[length:var(--t-label)] leading-[1.45]"
-                          >
-                            <span
-                              className={`mono mt-0.5 inline-flex flex-none items-center justify-center rounded-[var(--r-sm)] px-1.5 py-0.5 text-[12px] font-medium ${
-                                step.active
-                                  ? "bg-accent text-mint-ink"
-                                  : "bg-surface text-muted"
-                              }`}
-                            >
-                              {step.num}
-                            </span>
-                            <span className="min-w-0 text-support">
-                              <strong className="font-semibold text-ink">
-                                {step.title}.
-                              </strong>{" "}
-                              {step.detail}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  </section>
                 </div>
               </div>
 
@@ -351,8 +387,8 @@ export function AuthPage() {
                       id="account-panel-sub"
                     >
                       {isSignup
-                        ? "Use your university email for 1-step verification, or a personal email."
-                        : "Use your username, personal email, or verified university email."}
+                        ? "Use your university email or a personal email to register."
+                        : "Use your username, personal email, or verified university email to login."}
                     </p>
                   </div>
 
@@ -411,6 +447,12 @@ export function AuthPage() {
                     aria-labelledby="signup-tab"
                     hidden={!isSignup}
                   >
+                    <MobileStepProgress
+                      steps={SIGNUP_PROGRESS_STEPS}
+                      label="Registration steps"
+                      hint="30 min link"
+                      className="mb-4"
+                    />
                     <SignupForm
                       active={isSignup}
                       focusEmailSignal={focusSignupSignal}

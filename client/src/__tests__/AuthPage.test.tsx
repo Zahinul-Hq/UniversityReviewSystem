@@ -260,7 +260,7 @@ describe("AuthPage", () => {
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("omits the old verification statement section, toggles mobile registration steps, and renders compact footer links", async () => {
+  it("omits the old verification statement section, renders mobile trust strip and step progress, and renders compact footer links", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
@@ -280,6 +280,10 @@ describe("AuthPage", () => {
         name: "One step with university email, or verify later",
       }),
     ).not.toBeInTheDocument();
+
+    expect(screen.getByText("Anonymous")).toBeInTheDocument();
+    expect(screen.getByText("Community-Driven")).toBeInTheDocument();
+    expect(screen.getByText("Verified")).toBeInTheDocument();
 
     const footer = screen.getByRole("contentinfo", { name: "Site footer" });
     expect(within(footer).getByRole("link", { name: "About Chirpy" })).toHaveAttribute(
@@ -305,14 +309,10 @@ describe("AuthPage", () => {
 
     await user.click(screen.getByRole("tab", { name: "Create account" }));
 
-    const stepsToggle = screen.getByRole("button", { name: "Show" });
-    expect(stepsToggle).toHaveAttribute("aria-expanded", "false");
-
-    await user.click(stepsToggle);
-    expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByText(/Register your email\./)).toBeVisible();
+    const progress = screen.getByRole("progressbar", { name: "Registration steps" });
+    expect(progress).toHaveAttribute("aria-valuenow", "1");
+    expect(progress).toHaveAttribute("aria-valuemax", "3");
+    expect(screen.getByText("Step 1 of 3 · Register email")).toBeVisible();
+    expect(screen.getByText("30 min link")).toBeVisible();
   });
 });

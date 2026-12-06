@@ -675,7 +675,7 @@ export function RateUniversityPage() {
                     className="text-[length:var(--t-small)] font-normal leading-[1.5] text-support"
                     id="rating-lead"
                   >
-                    Score each campus category from 1 to 5 based on your
+                    Review each campus category based on your
                     day-to-day student experience, then confirm all categories
                     together.
                   </p>

@@ -97,19 +97,19 @@ export function CheckInboxPage({ mode }: CheckInboxPageProps) {
     ? [
         {
           num: "01",
-          title: "Email registered",
-          meta: "Account credentials saved.",
+          title: "Email verification mail sent",
+          meta: "Email submitted and verification mail sent.",
           state: "done",
         },
         {
           num: "02",
-          title: "Open your inbox",
-          meta: "Link expires after 30 minutes.",
+          title: "Verification link sent. Check your inbox/spam folder",
+          meta: "The link is valid for 30 minutes from request.",
           state: "current",
         },
         {
           num: "03",
-          title: "Verify and set profile",
+          title: "Set your profile",
           meta: "Pick username, university, and department.",
           state: "pending",
         },
@@ -117,14 +117,14 @@ export function CheckInboxPage({ mode }: CheckInboxPageProps) {
     : [
         {
           num: "01",
-          title: "Reset requested",
-          meta: "Account email submitted.",
+          title: "Password Reset requested",
+          meta: "Account email submitted and verification mail sent.",
           state: "done",
         },
         {
           num: "02",
-          title: "Open your inbox",
-          meta: "Link expires after 30 minutes.",
+          title: "Verification link sent. Check your inbox/spam folder",
+          meta: "The link is valid for 30 minutes from request.",
           state: "current",
         },
         {
@@ -157,15 +157,16 @@ export function CheckInboxPage({ mode }: CheckInboxPageProps) {
         />
       }
       headingId={isSignup ? "check-email-h" : "check-reset-email-h"}
-      notice="Step 2 of 3 · Link expires in 30 minutes"
-      title="Check your email"
+      notice="Step 2 of 3 · Verification mail sent."
+      title="Check your email or spam folder"
       lead={
         isSignup
-          ? "Open the verification link we sent to your inbox, then set your username, university, and department to verify your account."
-          : "Open the password reset link we sent to your inbox, then choose a new password to regain access to your account."
+          ? "Open the verification link we sent to your inbox, then set your username, university, and department to verify your account. If you don't see the mail, check your spam folder."
+          : "Open the password reset link we sent to your inbox, then choose a new password to regain access to your account. If you don't see the mail, check your spam folder."
       }
       stepsLabel={isSignup ? "Account setup progress" : "Password reset progress"}
       steps={steps}
+      mobileStepHint="30 min link"
     >
       <div className="flex flex-col gap-4">
         <div className="account-auth__head flex flex-col gap-1">
@@ -193,7 +194,7 @@ export function CheckInboxPage({ mode }: CheckInboxPageProps) {
 
         <p className="t-small muted">
           {isSignup
-            ? "Open the link within 30 minutes and submit your profile to verify your address. Incomplete signups are removed after 30 minutes."
+            ? "Open the link within 30 minutes and submit your profile to verify your address. Requesting a new link invalidates any earlier verification link."
             : "Open the link within 30 minutes and submit a new password. Requesting a new link invalidates any earlier reset link."}
         </p>
 

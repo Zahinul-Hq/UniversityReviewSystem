@@ -186,7 +186,7 @@ The Express server will serve both the API (`/api/*`) and the built React SPA at
 
 | Script | Description |
 | :--- | :--- |
-| `npm run dev` | Compile TypeScript server and start Express on `PORT` |
+| `npm run dev` | Build both server (`dist/`) and client SPA (`public/spa/`) and start Express on `PORT` |
 | `npm run dev:client` | Start Vite dev server (`http://localhost:5173`) with API proxy |
 | `npm run build` | Build both server (`dist/`) and client SPA (`public/spa/`) |
 | `npm run build:server` | Compile backend TypeScript (`tsc`) |

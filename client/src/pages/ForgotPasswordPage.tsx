@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AccountShell, type StepItem } from "../components/AccountShell";
 import {
-  ArrowIcon,
   FormField,
   FormStatus,
   type StatusState,
@@ -22,13 +21,13 @@ const STEPS: StepItem[] = [
   },
   {
     num: "02",
-    title: "Open your inbox",
-    meta: "Link expires after 30 minutes.",
+    title: "Open your inbox/spam folder and click the reset link",
+    meta: "if the mail is not found in your inbox, check your spam folder for the reset link.",
     state: "pending",
   },
   {
     num: "03",
-    title: "Set a new password",
+    title: "Set a new password and confirm",
     meta: "Active sessions sign out after reset.",
     state: "pending",
   },
@@ -81,7 +80,7 @@ export function ForgotPasswordPage() {
 
     setEmailError(undefined);
     setSubmitting(true);
-    setStatus({ message: "Sending password reset link.", state: "" });
+    setStatus({ message: "Sending password reset link. Check your inbox or spam folder.", state: "" });
 
     try {
       const result = await postJson<{ message?: string }>(
@@ -94,7 +93,7 @@ export function ForgotPasswordPage() {
       writeSessionStorage(
         "chirpy:pendingResetMessage",
         result.message ||
-          "If an account exists for that email address, a password reset link has been sent.",
+          "If an account exists for that email address, a password reset link has been sent. Check your inbox or spam folder.",
       );
       navigate("/check-reset-email");
     } catch (error) {
@@ -172,7 +171,6 @@ export function ForgotPasswordPage() {
             disabled={submitting}
           >
             Send reset link
-            <ArrowIcon />
           </button>
 
           <FormStatus message={status.message} state={status.state} />

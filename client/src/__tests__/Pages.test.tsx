@@ -204,6 +204,114 @@ describe("Chirpy migrated pages", () => {
     expect(await screen.findByText("Posts Destination")).toBeVisible();
   });
 
+  it("handles CompleteProfilePage edge cases: locked .edu university, catalog retry, live username checklist, and 409 taken username", async () => {
+    let catalogAttempts = 0;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/auth/verify-email") {
+        return jsonResponse({
+          valid: true,
+          matchedUniversity: {
+            universityId: "u-buet",
+            universityName: "BUET",
+            universityShortName: "BUET",
+          },
+        });
+      }
+      if (url === "/api/auth/university-departments") {
+        catalogAttempts += 1;
+        if (catalogAttempts === 1) {
+          return jsonResponse({ error: "Temporary failure" }, 500);
+        }
+        return jsonResponse({
+          universityDepartments: [
+            {
+              universityDepartmentId: "ud-buet-cse",
+              universityId: "u-buet",
+              universityName: "BUET",
+              universityShortName: "BUET",
+              departmentId: "d-cse",
+              departmentName: "Computer Science",
+              departmentAbbreviation: "CSE",
+              eduMailDomains: ["buet.ac.bd"],
+            },
+          ],
+        });
+      }
+      if (url === "/api/auth/complete-profile") {
+        return jsonResponse({ error: "Username is already in use" }, 409);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    window.sessionStorage.setItem("chirpy:pendingVerificationToken", "tok-edu");
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/complete-profile"]}>
+        <Routes>
+          <Route path="/complete-profile" element={<CompleteProfilePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const usernameInput = await screen.findByLabelText("Username");
+    expect(screen.getByText(/Skip your real name, nickname, or student ID/)).toBeVisible();
+    expect(screen.getByText(/Matched via BUET email:/)).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: "University" })).not.toBeInTheDocument();
+
+    // Type username before retrying failed catalog load to confirm input is preserved
+    await user.type(usernameInput, "quiet_owl_42");
+    const retryButton = await screen.findByRole("button", { name: "Retry" });
+    await user.click(retryButton);
+
+    const deptSelect = screen.getByLabelText("Department");
+    await waitFor(() => expect(deptSelect).not.toBeDisabled());
+    expect(usernameInput).toHaveValue("quiet_owl_42");
+
+    await user.selectOptions(deptSelect, "d-cse");
+    await user.click(screen.getByRole("button", { name: "Complete profile" }));
+
+    expect(
+      await screen.findByText("That username is already taken. Try another."),
+    ).toBeVisible();
+    expect(usernameInput).toHaveAttribute("aria-invalid", "true");
+    expect(usernameInput).toHaveFocus();
+  });
+
+  it("shows clear recovery actions on CompleteProfilePage when verification link is expired", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/auth/verify-email") {
+          return jsonResponse({ error: "Verification link is invalid or expired" }, 400);
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    window.sessionStorage.setItem("chirpy:pendingVerificationToken", "tok-expired");
+    render(
+      <MemoryRouter initialEntries={["/complete-profile"]}>
+        <Routes>
+          <Route path="/complete-profile" element={<CompleteProfilePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "This verification link is no longer active",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Create account again" }),
+    ).toHaveAttribute("href", "/#signup");
+    expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+  });
+
   it("validates university domain on VerifyEduPage for unverified student", async () => {
     vi.stubGlobal(
       "fetch",

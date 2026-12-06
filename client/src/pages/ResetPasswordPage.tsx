@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AccountShell, type StepItem } from "../components/AccountShell";
 import {
-  ArrowIcon,
   FormField,
   FormStatus,
   type StatusState,
@@ -27,14 +26,14 @@ const RESET_STORAGE_KEYS = [
 const STEPS: StepItem[] = [
   {
     num: "01",
-    title: "Reset requested",
-    meta: "Account email submitted.",
+    title: "Password Reset requested",
+    meta: "Account email submitted and verification mail sent.",
     state: "done",
   },
   {
     num: "02",
     title: "Reset link opened",
-    meta: "Valid for 30 minutes from request.",
+    meta: "The link is valid for 30 minutes from request.",
     state: "done",
   },
   {
@@ -211,7 +210,7 @@ export function ResetPasswordPage() {
         />
       }
       headingId="reset-password-h"
-      notice="Step 3 of 3 · One-time reset link"
+      notice="Step 3 of 3 · Choose a new password."
       title="Choose a new password"
       lead="Set a strong password for your Chirpy account. All active sessions will be signed out when your password changes."
       stepsLabel="Password reset progress"
@@ -303,7 +302,6 @@ export function ResetPasswordPage() {
               disabled={submitting}
             >
               Update password
-              <ArrowIcon />
             </button>
             <FormStatus message={status.message} state={status.state} />
           </form>

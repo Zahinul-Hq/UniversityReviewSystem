@@ -93,7 +93,7 @@ async function fetchWithFallback<T>(
 }
 
 export function UniversityReviewsPage() {
-  usePageSetup("Chirpy: University ratings");
+  usePageSetup("UniOpinion: University ratings");
 
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedUniversityId = searchParams.get("universityId");

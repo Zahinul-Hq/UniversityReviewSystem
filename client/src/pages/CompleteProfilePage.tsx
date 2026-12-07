@@ -22,7 +22,7 @@ import {
 } from "../lib/format";
 import { usePageSetup } from "../lib/tasteKit";
 
-const TOKEN_KEY = "chirpy:pendingVerificationToken";
+const TOKEN_KEY = "uniopinion:pendingVerificationToken";
 
 const STEPS: StepItem[] = [
   {
@@ -167,7 +167,7 @@ function getUsernameValidationError(trimmedUsername: string): string | undefined
 }
 
 export function CompleteProfilePage() {
-  usePageSetup("Complete your profile | Chirpy");
+  usePageSetup("Complete your profile | UniOpinion");
   const navigate = useNavigate();
 
   const [gate, setGate] = useState<GateState>({ kind: "checking" });

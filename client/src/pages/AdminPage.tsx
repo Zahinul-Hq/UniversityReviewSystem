@@ -145,7 +145,7 @@ function pillVariant(kind: string): string {
 }
 
 export function AdminPage() {
-  usePageSetup("Chirpy: Admin Panel");
+  usePageSetup("UniOpinion: Admin Panel");
 
   const navigate = useNavigate();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -153,7 +153,7 @@ export function AdminPage() {
     "checking" | "unauthorized" | "authorized"
   >("checking");
   const [unauthMessage, setUnauthMessage] = useState(
-    "You must be signed in with an administrator account to view the Chirpy control panel.",
+    "You must be signed in with an administrator account to view the UniOpinion control panel.",
   );
 
   const [activeTab, setActiveTab] = useState<AdminTab>("reports");
@@ -471,7 +471,7 @@ export function AdminPage() {
 
         if (!current) {
           setUnauthMessage(
-            "Please sign in with an administrator account to access the Chirpy control panel.",
+            "Please sign in with an administrator account to access the UniOpinion control panel.",
           );
           setAuthState("unauthorized");
           return;
@@ -490,7 +490,7 @@ export function AdminPage() {
         if (cancelled) return;
         setUser(null);
         setUnauthMessage(
-          "Please sign in with an administrator account to access the Chirpy control panel.",
+          "Please sign in with an administrator account to access the UniOpinion control panel.",
         );
         setAuthState("unauthorized");
       });

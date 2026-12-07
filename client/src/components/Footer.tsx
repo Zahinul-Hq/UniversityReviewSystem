@@ -7,14 +7,14 @@ type FooterProps = {
 export function Footer({ isAuthPage = false }: FooterProps) {
   return (
     <footer
-      className="footer footer--dark ground-inverse chirpy-footer"
+      className="footer footer--dark ground-inverse uniopinion-footer"
       id="site-footer"
       aria-label="Site footer"
     >
       <div className="wrap">
-        <div className="chirpy-footer__grid [display:grid] grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-8">
+        <div className="uniopinion-footer__grid [display:grid] grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-8">
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-4">
-            <Link className="nav__logo w-fit" to="/posts" aria-label="Chirpy home">
+            <Link className="nav__logo w-fit" to="/posts" aria-label="UniOpinion home">
               <img
                 className="brand-logo"
                 src="/assets/logo.png"
@@ -22,14 +22,14 @@ export function Footer({ isAuthPage = false }: FooterProps) {
                 width={32}
                 height={32}
               />
-              <span>Chirpy</span>
+              <span>UniOpinion</span>
             </Link>
             <p className="max-w-[30ch] text-[length:var(--t-small)] leading-[1.55] text-[var(--muted)]">
               Pseudonymous student reviews and structured 1–5 campus ratings.
             </p>
           </div>
 
-          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Platform">
+          <nav className="uniopinion-footer__col lg:col-span-2" aria-label="Platform">
             <h3>Platform</h3>
             <ul>
               <li>
@@ -44,11 +44,11 @@ export function Footer({ isAuthPage = false }: FooterProps) {
             </ul>
           </nav>
 
-          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Resources">
+          <nav className="uniopinion-footer__col lg:col-span-2" aria-label="Resources">
             <h3>Resources</h3>
             <ul>
               <li>
-                <Link to="/about">About Chirpy</Link>
+                <Link to="/about">About UniOpinion</Link>
               </li>
               <li>
                 <Link to="/rules">Community rules</Link>
@@ -59,7 +59,7 @@ export function Footer({ isAuthPage = false }: FooterProps) {
             </ul>
           </nav>
 
-          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Legal">
+          <nav className="uniopinion-footer__col lg:col-span-2" aria-label="Legal">
             <h3>Legal</h3>
             <ul>
               <li>
@@ -71,7 +71,7 @@ export function Footer({ isAuthPage = false }: FooterProps) {
             </ul>
           </nav>
 
-          <nav className="chirpy-footer__col lg:col-span-2" aria-label="Account">
+          <nav className="uniopinion-footer__col lg:col-span-2" aria-label="Account">
             <h3>Account</h3>
             <ul>
               <li>
@@ -88,9 +88,9 @@ export function Footer({ isAuthPage = false }: FooterProps) {
           </nav>
         </div>
 
-        <div className="footer__legal chirpy-footer__legal">
-          <span>&copy; 2026 Chirpy</span>
-          <span>support@chirpy.example</span>
+        <div className="footer__legal uniopinion-footer__legal">
+          <span>&copy; 2026 UniOpinion</span>
+          <span>support@uniopinion.example</span>
         </div>
       </div>
     </footer>

@@ -206,7 +206,7 @@ describe("SignupService", () => {
     mocks.authMailer.sendVerificationEmail.mockResolvedValue(undefined);
 
     const personalResult = await service.register({
-      emailAddress: "alice+chirpy@gmail.com",
+      emailAddress: "alice+uniopinion@gmail.com",
       password: "StrongPassword1!",
       confirmPassword: "StrongPassword1!",
     });

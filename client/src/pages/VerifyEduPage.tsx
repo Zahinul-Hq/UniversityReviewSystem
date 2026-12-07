@@ -30,7 +30,7 @@ import {
 } from "../lib/format";
 import { usePageSetup } from "../lib/tasteKit";
 
-const TOKEN_KEY = "chirpy:pendingEduVerificationToken";
+const TOKEN_KEY = "uniopinion:pendingEduVerificationToken";
 
 type EduStatusResponse = {
   isVerified: boolean;
@@ -112,7 +112,7 @@ function ContextBox({
 }
 
 export function VerifyEduPage() {
-  usePageSetup("Verify university email | Chirpy");
+  usePageSetup("Verify university email | UniOpinion");
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [view, setView] = useState<ViewState>({
@@ -194,7 +194,7 @@ export function VerifyEduPage() {
           kind: "gate",
           title: "Sign in to verify your university email",
           message:
-            "Log in to your Chirpy account first so we can send a verification link for your campus email.",
+            "Log in to your UniOpinion account first so we can send a verification link for your campus email.",
           showActions: true,
           primaryTo: "/",
           primaryLabel: "Sign in",
@@ -439,7 +439,7 @@ export function VerifyEduPage() {
           <div className="account-auth__head flex flex-col gap-1">
             <h2>Your student affiliation is verified</h2>
             <p className="text-[14px] leading-[1.45] text-muted">
-              Your verified campus status is permanent and active across Chirpy.
+              Your verified campus status is permanent and active across UniOpinion.
             </p>
           </div>
           <ContextBox
@@ -599,10 +599,10 @@ export function VerifyEduPage() {
           <ContextBox
             rows={[
               {
-                label: "Chirpy account",
+                label: "UniOpinion account",
                 value: view.inspection.username
                   ? `@${view.inspection.username}`
-                  : "Your Chirpy account",
+                  : "Your UniOpinion account",
                 mono: true,
               },
               {
@@ -665,10 +665,10 @@ export function VerifyEduPage() {
           <ContextBox
             rows={[
               {
-                label: "Chirpy account",
+                label: "UniOpinion account",
                 value: view.result.user?.username
                   ? `@${view.result.user.username}`
-                  : "Your Chirpy account",
+                  : "Your UniOpinion account",
                 mono: true,
               },
               {
@@ -691,7 +691,7 @@ export function VerifyEduPage() {
             >
               {view.result.isCurrentSessionUser
                 ? "Rate your university"
-                : "Sign in to Chirpy"}
+                : "Sign in to UniOpinion"}
               <ArrowIcon />
             </Link>
             <Link className="btn btn--secondary max-sm:w-full" to="/posts">

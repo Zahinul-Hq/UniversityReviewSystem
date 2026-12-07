@@ -12,11 +12,11 @@ const SECTIONS: readonly InfoSectionLink[] = [
 export function TermsPage() {
   return (
     <InfoPageLayout
-      documentTitle="Terms of Service — Chirpy"
+      documentTitle="Terms of Service — UniOpinion"
       kicker="Legal"
       meta="Effective 2026"
       title="Terms of service"
-      lead="The ground rules for creating an account, verifying student status, publishing campus reviews, and using Chirpy responsibly."
+      lead="The ground rules for creating an account, verifying student status, publishing campus reviews, and using UniOpinion responsibly."
       sections={SECTIONS}
     >
       <section id="accounts" className="scroll-mt-[calc(var(--nav)+var(--s-5))] space-y-3">
@@ -48,7 +48,7 @@ export function TermsPage() {
           User content &amp; acceptable use
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-body)] leading-[1.65] text-muted">
-          You retain ownership of the reviews you write and grant Chirpy a non-exclusive license to
+          You retain ownership of the reviews you write and grant UniOpinion a non-exclusive license to
           display, format, and moderate them on the platform. You agree not to post content that
           violates our{" "}
           <Link
@@ -67,7 +67,7 @@ export function TermsPage() {
           Moderation &amp; enforcement
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-body)] leading-[1.65] text-muted">
-          Chirpy may review reported posts, remove content that breaks these terms, enforce rate
+          UniOpinion may review reported posts, remove content that breaks these terms, enforce rate
           limits, or suspend accounts involved in abuse, harassment, or rating manipulation.
         </p>
       </section>
@@ -81,8 +81,8 @@ export function TermsPage() {
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-small)] leading-[1.6] text-muted">
           Reviews and ratings reflect the personal opinions of individual students and are not
-          endorsed by Chirpy or any university. Questions about these terms can be sent to{" "}
-          <span className="mono font-medium text-ink">support@chirpy.example</span>.
+          endorsed by UniOpinion or any university. Questions about these terms can be sent to{" "}
+          <span className="mono font-medium text-ink">support@uniopinion.example</span>.
         </p>
       </section>
     </InfoPageLayout>

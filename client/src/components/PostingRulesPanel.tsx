@@ -12,7 +12,7 @@ export type PostingRuleItem = {
 
 /**
  * Authoritative list of community posting guidelines shown on /write-review.
- * Edit this array to customize, reorder, or expand Chirpy's posting rules.
+ * Edit this array to customize, reorder, or expand UniOpinion's posting rules.
  */
 export const POSTING_RULES: readonly PostingRuleItem[] = [
   {

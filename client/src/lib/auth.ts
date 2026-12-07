@@ -122,7 +122,7 @@ export function getSignupEmailHint(
   if (EMAIL_PATTERN.test(normalized) && catalogLoaded) {
     return {
       state: "personal",
-      text: "Personal email — you'll enter Chirpy right away and can verify your university email anytime later.",
+      text: "Personal email — you'll enter UniOpinion right away and can verify your university email anytime later.",
     };
   }
 

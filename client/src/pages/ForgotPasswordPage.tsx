@@ -34,7 +34,7 @@ const STEPS: StepItem[] = [
 ];
 
 export function ForgotPasswordPage() {
-  usePageSetup("Forgot password | Chirpy");
+  usePageSetup("Forgot password | UniOpinion");
   const navigate = useNavigate();
 
   const [emailAddress, setEmailAddress] = useState("");
@@ -89,9 +89,9 @@ export function ForgotPasswordPage() {
         "Password reset link could not be sent.",
       );
 
-      writeSessionStorage("chirpy:pendingResetEmail", trimmed);
+      writeSessionStorage("uniopinion:pendingResetEmail", trimmed);
       writeSessionStorage(
-        "chirpy:pendingResetMessage",
+        "uniopinion:pendingResetMessage",
         result.message ||
           "If an account exists for that email address, a password reset link has been sent. Check your inbox or spam folder.",
       );

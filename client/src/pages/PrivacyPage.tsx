@@ -11,11 +11,11 @@ const SECTIONS: readonly InfoSectionLink[] = [
 export function PrivacyPage() {
   return (
     <InfoPageLayout
-      documentTitle="Privacy Policy — Chirpy"
+      documentTitle="Privacy Policy — UniOpinion"
       kicker="Legal"
       meta="Effective 2026"
       title="Privacy policy"
-      lead="How Chirpy collects, protects, and uses your account information, institutional verification email, and student contributions."
+      lead="How UniOpinion collects, protects, and uses your account information, institutional verification email, and student contributions."
       sections={SECTIONS}
     >
       <section id="collection" className="scroll-mt-[calc(var(--nav)+var(--s-5))] space-y-3">
@@ -23,7 +23,7 @@ export function PrivacyPage() {
           Information we collect
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-body)] leading-[1.65] text-muted">
-          When you create and use a Chirpy account, we store only the information needed to operate
+          When you create and use a UniOpinion account, we store only the information needed to operate
           authentication, campus verification, and reviews:
         </p>
         <ul className="list-disc space-y-2 pl-5 text-[length:var(--t-small)] leading-[1.6] text-muted max-w-[65ch]">
@@ -64,7 +64,7 @@ export function PrivacyPage() {
           Sessions &amp; security
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-body)] leading-[1.65] text-muted">
-          Chirpy uses strictly necessary server-backed session cookies to keep you signed in and
+          UniOpinion uses strictly necessary server-backed session cookies to keep you signed in and
           protect state-changing requests. Passwords are hashed using Argon2id, and email
           verification or password reset links expire automatically. We do not sell personal data or
           embed third-party advertising trackers.
@@ -92,7 +92,7 @@ export function PrivacyPage() {
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-small)] leading-[1.6] text-muted">
           For privacy questions or data deletion requests, email{" "}
-          <span className="mono font-medium text-ink">support@chirpy.example</span>.
+          <span className="mono font-medium text-ink">support@uniopinion.example</span>.
         </p>
       </section>
     </InfoPageLayout>

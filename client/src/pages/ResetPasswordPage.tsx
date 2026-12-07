@@ -16,11 +16,11 @@ import {
 } from "../lib/format";
 import { usePageSetup } from "../lib/tasteKit";
 
-const TOKEN_KEY = "chirpy:pendingResetToken";
+const TOKEN_KEY = "uniopinion:pendingResetToken";
 const RESET_STORAGE_KEYS = [
   TOKEN_KEY,
-  "chirpy:pendingResetEmail",
-  "chirpy:pendingResetMessage",
+  "uniopinion:pendingResetEmail",
+  "uniopinion:pendingResetMessage",
 ] as const;
 
 const STEPS: StepItem[] = [
@@ -50,7 +50,7 @@ type GateState =
   | { kind: "ready"; token: string };
 
 export function ResetPasswordPage() {
-  usePageSetup("Choose a new password | Chirpy");
+  usePageSetup("Choose a new password | UniOpinion");
   const navigate = useNavigate();
 
   const [gate, setGate] = useState<GateState>({ kind: "checking" });
@@ -212,7 +212,7 @@ export function ResetPasswordPage() {
       headingId="reset-password-h"
       notice="Step 3 of 3 · Choose a new password."
       title="Choose a new password"
-      lead="Set a strong password for your Chirpy account. All active sessions will be signed out when your password changes."
+      lead="Set a strong password for your UniOpinion account. All active sessions will be signed out when your password changes."
       stepsLabel="Password reset progress"
       steps={STEPS}
     >

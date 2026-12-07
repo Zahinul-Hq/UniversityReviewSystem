@@ -66,7 +66,7 @@ export function Navbar({
           <a className="skip-link" href={skipHref}>
             Skip to content
           </a>
-          <Link className="nav__logo" to="/posts" aria-label="Chirpy home">
+          <Link className="nav__logo" to="/posts" aria-label="UniOpinion home">
             <img
               className="brand-logo"
               src="/assets/logo.png"
@@ -74,7 +74,7 @@ export function Navbar({
               width={32}
               height={32}
             />
-            <span>Chirpy</span>
+            <span>UniOpinion</span>
           </Link>
           <div className="nav__actions">
             {stepLabel ? (
@@ -97,7 +97,7 @@ export function Navbar({
         <a className="skip-link" href={skipHref}>
           Skip to content
         </a>
-        <Link className="nav__logo" to="/posts" aria-label="Chirpy home">
+        <Link className="nav__logo" to="/posts" aria-label="UniOpinion home">
           <img
             className="brand-logo"
             src="/assets/logo.png"
@@ -105,7 +105,7 @@ export function Navbar({
             width={32}
             height={32}
           />
-          <span>Chirpy</span>
+          <span>UniOpinion</span>
         </Link>
         <nav className="nav__links" aria-label="Main">
           <div className="nav__item">

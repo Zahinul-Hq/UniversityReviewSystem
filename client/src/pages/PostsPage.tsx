@@ -67,7 +67,7 @@ function capitalize(value: string): string {
 }
 
 export function PostsPage(): ReactElement {
-  usePageSetup("Chirpy: Student University Reviews");
+  usePageSetup("UniOpinion: Student University Reviews");
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -722,7 +722,7 @@ export function PostsPage(): ReactElement {
       {/* Report Dialog */}
       <dialog
         ref={reportDialogRef}
-        className="chirpy-dialog w-[90vw] max-w-[480px] border-0 bg-transparent p-0"
+        className="uniopinion-dialog w-[90vw] max-w-[480px] border-0 bg-transparent p-0"
         id="report-dialog"
         aria-labelledby="report-dialog-title"
       >
@@ -813,7 +813,7 @@ export function PostsPage(): ReactElement {
               </button>
             </div>
             <p
-              className="chirpy-status text-[length:var(--t-small)]"
+              className="uniopinion-status text-[length:var(--t-small)]"
               id="report-status"
               role="status"
               aria-live="polite"

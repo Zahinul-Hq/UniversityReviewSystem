@@ -120,12 +120,12 @@ export class AuthMailer {
       ? `Verify your email address and ${matchedUniversityName} student affiliation in one step by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`
       : `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`;
     const html = matchedUniversityName
-      ? `<p>Verify your email address to finish creating your Chirpy account and confirm your <strong>${safeUniversityName}</strong> student affiliation in one step.</p><p><a href="${link}">Verify email and complete profile</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`
-      : `<p>Verify your email address to finish creating your Chirpy account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`;
+      ? `<p>Verify your email address to finish creating your UniOpinion account and confirm your <strong>${safeUniversityName}</strong> student affiliation in one step.</p><p><a href="${link}">Verify email and complete profile</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`
+      : `<p>Verify your email address to finish creating your UniOpinion account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`;
 
     await this.sendEmail({
       to: emailAddress,
-      subject: "Verify your Chirpy email address",
+      subject: "Verify your UniOpinion email address",
       text,
       html,
       failureMessage:
@@ -148,9 +148,9 @@ export class AuthMailer {
 
     await this.sendEmail({
       to: eduMailAddress,
-      subject: `Verify your ${context.universityName} email on Chirpy`,
-      text: `Confirm linking ${eduMailAddress} to your Chirpy account (@${context.username}) for ${context.universityName} by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.`,
-      html: `<p>Confirm linking this institutional email to Chirpy account <strong>@${safeUsername}</strong> for <strong>${safeUniversityName}</strong>.</p><p><a href="${link}">Confirm institutional email</a></p><p>This link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.</p>`,
+      subject: `Verify your ${context.universityName} email on UniOpinion`,
+      text: `Confirm linking ${eduMailAddress} to your UniOpinion account (@${context.username}) for ${context.universityName} by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.`,
+      html: `<p>Confirm linking this institutional email to UniOpinion account <strong>@${safeUsername}</strong> for <strong>${safeUniversityName}</strong>.</p><p><a href="${link}">Confirm institutional email</a></p><p>This link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.</p>`,
       failureMessage:
         "The institutional verification email could not be sent. Please try again.",
     });
@@ -164,9 +164,9 @@ export class AuthMailer {
 
     await this.sendEmail({
       to: emailAddress,
-      subject: "Reset your Chirpy password",
-      text: `Reset your Chirpy password by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request a password reset, you can ignore this email.`,
-      html: `<p>Reset your Chirpy password using the link below.</p><p><a href="${link}">Reset password</a></p><p>This link expires in 30 minutes. If you did not request a password reset, you can ignore this email.</p>`,
+      subject: "Reset your UniOpinion password",
+      text: `Reset your UniOpinion password by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request a password reset, you can ignore this email.`,
+      html: `<p>Reset your UniOpinion password using the link below.</p><p><a href="${link}">Reset password</a></p><p>This link expires in 30 minutes. If you did not request a password reset, you can ignore this email.</p>`,
       failureMessage:
         "The password reset email could not be sent. Please try again.",
     });

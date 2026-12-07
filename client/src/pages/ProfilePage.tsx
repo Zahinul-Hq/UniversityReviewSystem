@@ -116,7 +116,7 @@ const EMPTY_FILTER_LABELS: Record<PostFilter, string> = {
 };
 
 export function ProfilePage(): ReactElement {
-  usePageSetup("Chirpy: Profile");
+  usePageSetup("UniOpinion: Profile");
 
   const navigate = useNavigate();
   const location = useLocation();

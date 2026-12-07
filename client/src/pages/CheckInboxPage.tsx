@@ -8,14 +8,14 @@ import { readSessionStorage, removeSessionStorage } from "../lib/format";
 import { usePageSetup } from "../lib/tasteKit";
 
 const SIGNUP_KEYS = [
-  "chirpy:pendingSignupEmail",
-  "chirpy:pendingSignupMessage",
-  "chirpy:pendingSignupUniversity",
+  "uniopinion:pendingSignupEmail",
+  "uniopinion:pendingSignupMessage",
+  "uniopinion:pendingSignupUniversity",
 ] as const;
 
 const RESET_KEYS = [
-  "chirpy:pendingResetEmail",
-  "chirpy:pendingResetMessage",
+  "uniopinion:pendingResetEmail",
+  "uniopinion:pendingResetMessage",
 ] as const;
 
 type CheckInboxPageProps = {
@@ -24,7 +24,7 @@ type CheckInboxPageProps = {
 
 export function CheckInboxPage({ mode }: CheckInboxPageProps) {
   const isSignup = mode === "signup";
-  usePageSetup("Check your email | Chirpy");
+  usePageSetup("Check your email | UniOpinion");
 
   const [pendingEmail] = useState(() =>
     readSessionStorage(isSignup ? SIGNUP_KEYS[0] : RESET_KEYS[0]),

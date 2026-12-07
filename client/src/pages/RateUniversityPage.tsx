@@ -162,7 +162,7 @@ function formatSubmittedDate(value: string | undefined): string {
 }
 
 function draftKey(userId: string | undefined): string {
-  return userId ? `chirpy:ratingDraft:${userId}` : "";
+  return userId ? `uniopinion:ratingDraft:${userId}` : "";
 }
 
 function restoreDraft(
@@ -199,7 +199,7 @@ function restoreDraft(
 }
 
 export function RateUniversityPage() {
-  usePageSetup("Chirpy: Rate your university");
+  usePageSetup("UniOpinion: Rate your university");
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [mode, setMode] = useState<RatingMode>("guest");
@@ -1134,7 +1134,7 @@ export function RateUniversityPage() {
 
                           {stageError ? (
                             <p
-                              className="chirpy-field-error text-[13px]"
+                              className="uniopinion-field-error text-[13px]"
                               id="stage-error"
                               role="alert"
                             >
@@ -1286,7 +1286,7 @@ export function RateUniversityPage() {
                               </button>
                             </div>
                             <p
-                              className="chirpy-status text-[length:var(--t-small)]"
+                              className="uniopinion-status text-[length:var(--t-small)]"
                               id="rating-form-status"
                               role="status"
                               aria-live="polite"

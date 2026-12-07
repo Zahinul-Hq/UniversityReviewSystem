@@ -60,7 +60,7 @@ export function ConfirmDialog({
       id={dialogId}
       aria-labelledby="confirm-title"
       aria-describedby="confirm-message"
-      className="chirpy-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+      className="uniopinion-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
     >
       <div className="flex flex-col gap-[var(--s-4)] rounded-[var(--r-lg)] border border-[var(--line)] bg-white p-[var(--s-6)]">
         <h3

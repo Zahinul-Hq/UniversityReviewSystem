@@ -11,9 +11,9 @@ import {
   validateSignupFields,
 } from "../lib/auth";
 
-const PENDING_SIGNUP_EMAIL_KEY = "chirpy:pendingSignupEmail";
-const PENDING_SIGNUP_MESSAGE_KEY = "chirpy:pendingSignupMessage";
-const PENDING_SIGNUP_UNIVERSITY_KEY = "chirpy:pendingSignupUniversity";
+const PENDING_SIGNUP_EMAIL_KEY = "uniopinion:pendingSignupEmail";
+const PENDING_SIGNUP_MESSAGE_KEY = "uniopinion:pendingSignupMessage";
+const PENDING_SIGNUP_UNIVERSITY_KEY = "uniopinion:pendingSignupUniversity";
 
 type SignupFormProps = {
   active: boolean;

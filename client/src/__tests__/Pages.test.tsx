@@ -39,7 +39,7 @@ beforeAll(() => {
   }
 });
 
-describe("Chirpy migrated pages", () => {
+describe("UniOpinion migrated pages", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     vi.stubGlobal("scrollTo", vi.fn());
@@ -52,11 +52,11 @@ describe("Chirpy migrated pages", () => {
 
   it("renders CheckInboxPage in signup mode and resends verification email", async () => {
     window.sessionStorage.setItem(
-      "chirpy:pendingSignupEmail",
+      "uniopinion:pendingSignupEmail",
       "alice@g.bracu.ac.bd",
     );
     window.sessionStorage.setItem(
-      "chirpy:pendingSignupUniversity",
+      "uniopinion:pendingSignupUniversity",
       "BRAC University",
     );
 
@@ -184,7 +184,7 @@ describe("Chirpy migrated pages", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    window.sessionStorage.setItem("chirpy:pendingVerificationToken", "tok-123");
+    window.sessionStorage.setItem("uniopinion:pendingVerificationToken", "tok-123");
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/complete-profile"]}>
@@ -244,7 +244,7 @@ describe("Chirpy migrated pages", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    window.sessionStorage.setItem("chirpy:pendingVerificationToken", "tok-edu");
+    window.sessionStorage.setItem("uniopinion:pendingVerificationToken", "tok-edu");
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/complete-profile"]}>
@@ -289,7 +289,7 @@ describe("Chirpy migrated pages", () => {
       }),
     );
 
-    window.sessionStorage.setItem("chirpy:pendingVerificationToken", "tok-expired");
+    window.sessionStorage.setItem("uniopinion:pendingVerificationToken", "tok-expired");
     render(
       <MemoryRouter initialEntries={["/complete-profile"]}>
         <Routes>
@@ -1245,7 +1245,7 @@ describe("Chirpy migrated pages", () => {
     let shouldFailPost = true;
 
     window.sessionStorage.setItem(
-      "chirpy:reviewDraft:u-draft",
+      "uniopinion:reviewDraft:u-draft",
       JSON.stringify({
         title: "Saved draft title",
         content: "Previously typed campus review body.",
@@ -1364,7 +1364,7 @@ describe("Chirpy migrated pages", () => {
     expect(titleInput).toHaveValue("");
     expect(screen.getByLabelText("Your review")).toHaveValue("");
     expect(screen.getByLabelText("Negative")).not.toBeChecked();
-    expect(window.sessionStorage.getItem("chirpy:reviewDraft:u-draft")).toBeNull();
+    expect(window.sessionStorage.getItem("uniopinion:reviewDraft:u-draft")).toBeNull();
 
     // Fresh submission succeeds and clears draft
     shouldFailPost = false;
@@ -1378,7 +1378,7 @@ describe("Chirpy migrated pages", () => {
     await user.click(screen.getByRole("button", { name: "Submit review" }));
 
     expect(await screen.findByText("Profile Route")).toBeVisible();
-    expect(window.sessionStorage.getItem("chirpy:reviewDraft:u-draft")).toBeNull();
+    expect(window.sessionStorage.getItem("uniopinion:reviewDraft:u-draft")).toBeNull();
   });
 
   it("renders ProfilePage intro, stats, status filters, edit gates, and delete confirmation", async () => {

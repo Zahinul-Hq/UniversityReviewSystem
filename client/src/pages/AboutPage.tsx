@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { InfoPageLayout, type InfoSectionLink } from "../components/InfoPageLayout";
 
 const SECTIONS: readonly InfoSectionLink[] = [
-  { id: "overview", label: "What Chirpy does" },
+  { id: "overview", label: "What UniOpinion does" },
   { id: "signals", label: "Posts vs. campus ratings" },
   { id: "verification", label: "Account & student verification" },
   { id: "pseudonymity", label: "Public pseudonymity" },
@@ -12,20 +12,20 @@ const SECTIONS: readonly InfoSectionLink[] = [
 export function AboutPage() {
   return (
     <InfoPageLayout
-      documentTitle="About Chirpy — Chirpy"
-      kicker="About Chirpy"
+      documentTitle="About UniOpinion — UniOpinion"
+      kicker="About UniOpinion"
       title="Honest university reviews, structured by campus experience"
-      lead="Chirpy gives university students one place to share candid campus posts and structured 1 to 5 ratings—while keeping personal email addresses private."
+      lead="UniOpinion gives university students one place to share candid campus posts and structured 1 to 5 ratings—while keeping personal email addresses private."
       sections={SECTIONS}
     >
       <section id="overview" className="scroll-mt-[calc(var(--nav)+var(--s-5))] space-y-3">
         <h2 className="font-display text-[length:var(--t-h3)] font-medium tracking-[-0.02em] text-ink">
-          What Chirpy does
+          What UniOpinion does
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-body)] leading-[1.65] text-muted">
           Choosing or navigating a university often depends on details that brochures never cover:
           how responsive advising is, whether labs are maintained, how fair grading feels, and what
-          day-to-day campus life looks like. Chirpy organizes those firsthand accounts by university,
+          day-to-day campus life looks like. UniOpinion organizes those firsthand accounts by university,
           department, and evaluation topic.
         </p>
       </section>
@@ -35,7 +35,7 @@ export function AboutPage() {
           Community posts vs. structured ratings
         </h2>
         <p className="max-w-[65ch] text-[length:var(--t-body)] leading-[1.65] text-muted">
-          Chirpy separates open discussion from quantitative scoring so both remain easy to read:
+          UniOpinion separates open discussion from quantitative scoring so both remain easy to read:
         </p>
         <div className="[display:grid] grid-cols-1 gap-[var(--s-4)] sm:grid-cols-2">
           <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-surface/55 p-[var(--s-5)] space-y-2">
@@ -104,7 +104,7 @@ export function AboutPage() {
         <p className="max-w-[65ch] text-[length:var(--t-small)] leading-[1.6] text-muted">
           Need to request a university domain addition, report an issue, or ask a question about
           your account? Reach us at{" "}
-          <span className="mono font-medium text-ink">support@chirpy.example</span>.
+          <span className="mono font-medium text-ink">support@uniopinion.example</span>.
         </p>
       </section>
     </InfoPageLayout>

@@ -12,7 +12,7 @@ const SECTIONS: readonly InfoSectionLink[] = [
 export function RulesPage() {
   return (
     <InfoPageLayout
-      documentTitle="Community & Verification Rules — Chirpy"
+      documentTitle="Community & Verification Rules — UniOpinion"
       kicker="Guidelines"
       title="Community & verification rules"
       lead="Standards that keep campus reviews firsthand, respectful, and trustworthy—and how account verification differs from verified university affiliation."
@@ -24,7 +24,7 @@ export function RulesPage() {
             Posting guidelines
           </h2>
           <p className="max-w-[65ch] text-[length:var(--t-small)] leading-[1.6] text-muted">
-            Every community post published on Chirpy must follow these core rules:
+            Every community post published on UniOpinion must follow these core rules:
           </p>
         </div>
 

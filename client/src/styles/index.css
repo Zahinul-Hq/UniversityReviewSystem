@@ -22,7 +22,7 @@
   --radius-lg: 20px;
 }
 
-/* Chirpy product tokens overriding system.css defaults */
+/* UniOpinion product tokens overriding system.css defaults */
 :root {
   --p-bg: #ffffff;
   --p-surface: #f3f3f3;
@@ -229,13 +229,13 @@ main > .account-hero > .wrap {
 }
 
 .account-form .field__error,
-.chirpy-field-error {
+.uniopinion-field-error {
   color: #a22d25;
   font-weight: 400;
 }
 
 .account-form .field__error::before,
-.chirpy-field-error::before {
+.uniopinion-field-error::before {
   display: none;
 }
 
@@ -269,45 +269,45 @@ main > .account-hero > .wrap {
 }
 
 .account-panel .form__status,
-.chirpy-status {
+.uniopinion-status {
   color: var(--muted);
 }
 
 .account-panel .form__status:empty,
-.chirpy-status:empty {
+.uniopinion-status:empty {
   display: none;
 }
 
 .account-panel .form__status[data-state="error"],
-.chirpy-status[data-state="error"] {
+.uniopinion-status[data-state="error"] {
   color: #a22d25;
 }
 
 .account-panel .form__status[data-state="success"],
-.chirpy-status[data-state="success"] {
+.uniopinion-status[data-state="success"] {
   color: #1c6b43;
 }
 
 /* Compact dark site footer */
-.chirpy-footer {
+.uniopinion-footer {
   padding-block: var(--s-8) var(--s-6);
   border-top: 1px solid var(--line);
 }
 
-.chirpy-footer__col h3 {
+.uniopinion-footer__col h3 {
   font: 500 var(--t-label) / 1.4 var(--font-text);
   letter-spacing: 0;
   color: var(--muted);
   margin-bottom: var(--s-3);
 }
 
-.chirpy-footer__col ul {
+.uniopinion-footer__col ul {
   display: grid;
   gap: var(--s-2);
   font-size: var(--t-small);
 }
 
-.chirpy-footer__legal {
+.uniopinion-footer__legal {
   margin-top: var(--s-7);
   padding-top: var(--s-5);
 }
@@ -317,7 +317,7 @@ main > .account-hero > .wrap {
 }
 
 /* Native <dialog> modal backdrop */
-dialog.chirpy-dialog::backdrop {
+dialog.uniopinion-dialog::backdrop {
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4px);
 }
@@ -326,19 +326,19 @@ dialog.chirpy-dialog::backdrop {
 .shimmer-card {
   background: linear-gradient(90deg, #f3f3f3 25%, #ececec 50%, #f3f3f3 75%);
   background-size: 200% 100%;
-  animation: chirpy-shimmer 1.5s infinite;
+  animation: uniopinion-shimmer 1.5s infinite;
 }
 
-@keyframes chirpy-shimmer {
+@keyframes uniopinion-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
 .toast-in {
-  animation: chirpy-toast-in 200ms ease-out;
+  animation: uniopinion-toast-in 200ms ease-out;
 }
 
-@keyframes chirpy-toast-in {
+@keyframes uniopinion-toast-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
@@ -421,11 +421,11 @@ dialog.chirpy-dialog::backdrop {
     display: none;
   }
 
-  .chirpy-footer {
+  .uniopinion-footer {
     padding-block: var(--s-7) var(--s-6);
   }
 
-  .chirpy-footer__col ul {
+  .uniopinion-footer__col ul {
     gap: 0;
   }
 }

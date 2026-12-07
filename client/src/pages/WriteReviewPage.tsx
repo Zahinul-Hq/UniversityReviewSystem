@@ -90,7 +90,7 @@ function isReviewSentiment(value: unknown): value is ReviewSentiment {
 }
 
 function draftStorageKey(userId: string): string {
-  return `chirpy:reviewDraft:${userId}`;
+  return `uniopinion:reviewDraft:${userId}`;
 }
 
 function restoreReviewDraft(
@@ -141,7 +141,7 @@ export function WriteReviewPage(): ReactElement {
   const editPostId = searchParams.get("edit")?.trim() || "";
   const isEditMode = Boolean(editPostId);
 
-  usePageSetup(isEditMode ? "Chirpy: Edit review" : "Chirpy: Write a review");
+  usePageSetup(isEditMode ? "UniOpinion: Edit review" : "UniOpinion: Write a review");
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [departments, setDepartments] = useState<UniversityDepartmentItem[]>([]);
@@ -621,7 +621,7 @@ export function WriteReviewPage(): ReactElement {
                           Sign in to write a review
                         </h2>
                         <p className="max-w-[54ch] text-[length:var(--t-small)] leading-[1.55] text-support">
-                          Sign in with your Chirpy account to publish a campus
+                          Sign in with your UniOpinion account to publish a campus
                           review under your @username. Your email is never shown.
                         </p>
                       </div>
@@ -725,7 +725,7 @@ export function WriteReviewPage(): ReactElement {
                         />
                         <p
                           id="post-title-error"
-                          className="chirpy-field-error text-[length:var(--t-small)] leading-[1.4]"
+                          className="uniopinion-field-error text-[length:var(--t-small)] leading-[1.4]"
                           hidden={!fieldErrors.title}
                         >
                           {fieldErrors.title ?? ""}
@@ -779,7 +779,7 @@ export function WriteReviewPage(): ReactElement {
                         />
                         <p
                           id="post-content-error"
-                          className="chirpy-field-error text-[length:var(--t-small)] leading-[1.4]"
+                          className="uniopinion-field-error text-[length:var(--t-small)] leading-[1.4]"
                           hidden={!fieldErrors.content}
                         >
                           {fieldErrors.content ?? ""}
@@ -852,7 +852,7 @@ export function WriteReviewPage(): ReactElement {
                         </div>
                         <p
                           id="post-sentiment-error"
-                          className="chirpy-field-error text-[length:var(--t-small)] leading-[1.4]"
+                          className="uniopinion-field-error text-[length:var(--t-small)] leading-[1.4]"
                           hidden={!fieldErrors.sentiment}
                         >
                           {fieldErrors.sentiment ?? ""}
@@ -942,7 +942,7 @@ export function WriteReviewPage(): ReactElement {
 
                         <p
                           id="post-tags-error"
-                          className="chirpy-field-error text-[length:var(--t-small)] leading-[1.4]"
+                          className="uniopinion-field-error text-[length:var(--t-small)] leading-[1.4]"
                           hidden={!fieldErrors.tags}
                         >
                           {fieldErrors.tags ?? ""}

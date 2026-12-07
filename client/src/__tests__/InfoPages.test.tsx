@@ -80,7 +80,7 @@ describe("Informational and legal pages", () => {
       screen.getByRole("heading", { level: 2, name: "Information we collect" }),
     ).toBeVisible();
     const footer = screen.getByRole("contentinfo", { name: "Site footer" });
-    expect(within(footer).getByText("support@chirpy.example")).toBeVisible();
+    expect(within(footer).getByText("support@uniopinion.example")).toBeVisible();
   });
 
   it("renders TermsPage with terms sections and link to community rules", () => {

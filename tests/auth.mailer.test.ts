@@ -4,7 +4,7 @@ const config = vi.hoisted(() => ({
   api: { platform: "prod" },
   email: {
     resendApiKey: "test-key",
-    resendFromAddress: "Chirpy <noreply@example.com>",
+    resendFromAddress: "UniOpinion <noreply@example.com>",
     appBaseUrl: "http://localhost:8080",
   },
 }));
@@ -32,7 +32,7 @@ describe("AuthMailer", () => {
   });
 
   it("sends a verification link over HTTPS in production", async () => {
-    config.email.appBaseUrl = "https://chirpy.example";
+    config.email.appBaseUrl = "https://uniopinion.example";
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", fetchMock);
     const mailer = new AuthMailer();
@@ -41,12 +41,12 @@ describe("AuthMailer", () => {
 
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.html).toContain(
-      "https://chirpy.example/complete-profile?token=token",
+      "https://uniopinion.example/complete-profile?token=token",
     );
   });
 
   it("sends a password reset link over HTTPS in production", async () => {
-    config.email.appBaseUrl = "https://chirpy.example";
+    config.email.appBaseUrl = "https://uniopinion.example";
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", fetchMock);
     const mailer = new AuthMailer();
@@ -54,14 +54,14 @@ describe("AuthMailer", () => {
     await mailer.sendPasswordResetEmail("student@example.com", "reset-token");
 
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(request.subject).toBe("Reset your Chirpy password");
+    expect(request.subject).toBe("Reset your UniOpinion password");
     expect(request.html).toContain(
-      "https://chirpy.example/reset-password?token=reset-token",
+      "https://uniopinion.example/reset-password?token=reset-token",
     );
   });
 
   it("includes escaped university details on institutional signup verification emails", async () => {
-    config.email.appBaseUrl = "https://chirpy.example";
+    config.email.appBaseUrl = "https://uniopinion.example";
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", fetchMock);
     const mailer = new AuthMailer();
@@ -75,12 +75,12 @@ describe("AuthMailer", () => {
     const request = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(request.html).toContain("BRAC &lt;University&gt;");
     expect(request.html).toContain(
-      "https://chirpy.example/complete-profile?token=edu-signup-token",
+      "https://uniopinion.example/complete-profile?token=edu-signup-token",
     );
   });
 
   it("sends an institutional verification link with escaped username and university", async () => {
-    config.email.appBaseUrl = "https://chirpy.example";
+    config.email.appBaseUrl = "https://uniopinion.example";
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", fetchMock);
     const mailer = new AuthMailer();
@@ -95,7 +95,7 @@ describe("AuthMailer", () => {
     expect(request.html).toContain("@student_1");
     expect(request.html).toContain("BRAC &amp; Partners");
     expect(request.html).toContain(
-      "https://chirpy.example/verify-edu?token=edu-token",
+      "https://uniopinion.example/verify-edu?token=edu-token",
     );
   });
 });

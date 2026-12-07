@@ -148,7 +148,7 @@ export function AdminUniversityDialog({
     <dialog
       ref={dialogRef}
       id="admin-uni-dialog"
-      className="chirpy-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+      className="uniopinion-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
     >
       <form
         id="uni-form"
@@ -342,7 +342,7 @@ export function AdminDepartmentDialog({
     <dialog
       ref={dialogRef}
       id="admin-dept-dialog"
-      className="chirpy-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+      className="uniopinion-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
     >
       <form
         id="dept-form"
@@ -566,7 +566,7 @@ export function AdminTagDialog({
     <dialog
       ref={dialogRef}
       id="admin-tag-dialog"
-      className="chirpy-dialog w-[90%] max-w-[600px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+      className="uniopinion-dialog w-[90%] max-w-[600px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
     >
       <form
         id="tag-form"
@@ -779,7 +779,7 @@ export function AdminRejectPostDialog({
       ref={dialogRef}
       id="admin-reject-dialog"
       aria-labelledby="reject-dialog-title"
-      className="chirpy-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
+      className="uniopinion-dialog w-[90%] max-w-[480px] rounded-[var(--r-lg)] border-0 bg-transparent p-0 shadow-[0_20px_40px_rgba(0,0,0,0.15)]"
     >
       <form
         className="flex flex-col gap-[var(--s-4)] rounded-[var(--r-lg)] border border-[var(--line)] bg-white p-[var(--s-6)]"

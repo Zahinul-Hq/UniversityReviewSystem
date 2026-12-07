@@ -209,10 +209,10 @@ describe("AuthPage", () => {
     await waitFor(() => {
       expect(assignMock).toHaveBeenCalledWith("/check-email");
     });
-    expect(window.sessionStorage.getItem("chirpy:pendingSignupEmail")).toBe(
+    expect(window.sessionStorage.getItem("uniopinion:pendingSignupEmail")).toBe(
       "alice@g.bracu.ac.bd",
     );
-    expect(window.sessionStorage.getItem("chirpy:pendingSignupUniversity")).toBe(
+    expect(window.sessionStorage.getItem("uniopinion:pendingSignupUniversity")).toBe(
       "BRAC University",
     );
   });
@@ -286,7 +286,7 @@ describe("AuthPage", () => {
     expect(screen.getByText("Verified")).toBeInTheDocument();
 
     const footer = screen.getByRole("contentinfo", { name: "Site footer" });
-    expect(within(footer).getByRole("link", { name: "About Chirpy" })).toHaveAttribute(
+    expect(within(footer).getByRole("link", { name: "About UniOpinion" })).toHaveAttribute(
       "href",
       "/about",
     );

@@ -1,6 +1,6 @@
 # University Review System (URS) — Full Backend & Architectural Context
 
-This document provides a comprehensive, end-to-end technical breakdown of the **University Review System (Chirpy)** backend implementation. It covers the system architecture, database design, modular structure, API contracts, core algorithms, security mechanisms, and data lifecycle flows.
+This document provides a comprehensive, end-to-end technical breakdown of the **University Review System (UniOpinion)** backend implementation. It covers the system architecture, database design, modular structure, API contracts, core algorithms, security mechanisms, and data lifecycle flows.
 
 ---
 

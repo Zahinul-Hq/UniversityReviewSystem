@@ -41,7 +41,7 @@ export function createApp() {
   app.use("/api", requireCompleteProfileForApi);
 
   app.get("/api", (_req, res) => {
-    res.json({ status: "ok", service: "Chirpy API" });
+    res.json({ status: "ok", service: "UniOpinion API" });
   });
 
   app.use("/api/auth", authRouter);

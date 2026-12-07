@@ -117,7 +117,7 @@ export function FormStatus({
 }) {
   return (
     <p
-      className="form__status chirpy-status text-[14px] leading-[1.45]"
+      className="form__status uniopinion-status text-[14px] leading-[1.45]"
       id={id}
       role="status"
       aria-live="polite"

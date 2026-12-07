@@ -1,7 +1,7 @@
-# Chirpy Style Guide
+# UniOpinion Style Guide
 
 This guide records the current frontend design system and the conventions for extending it. It is
-for Chirpy's student-facing university review product, not a generic marketing-site template.
+for UniOpinion's student-facing university review product, not a generic marketing-site template.
 
 ## 1. Design principles
 
@@ -17,7 +17,7 @@ for Chirpy's student-facing university review product, not a generic marketing-s
 
 ## 2. Brand and visual tokens
 
-The current Chirpy UI uses the shared Taste system assets, with its product palette and type set in
+The current UniOpinion UI uses the shared Taste system assets, with its product palette and type set in
 `src/modules/auth/view/styles/theme.css`. Use these variables instead of redefining colors or type
 inside page rules.
 
@@ -117,20 +117,20 @@ individual page without a product-level design decision.
   labels and help text.
 - Posts display the author's pseudonymous `@username` and campus affiliation; never expose email addresses or personal identity in public-facing UI.
 - Show real product functionality where a visual helps. Do not add a generic dashboard mockup,
-  stock imagery presented as Chirpy's product, or invented social proof.
+  stock imagery presented as UniOpinion's product, or invented social proof.
 - For account and review workflows, prioritize form clarity and the task flow over marketing
   effects or cinematic sections.
 
 ## 7. Frontend file organization
 
-Chirpy's frontend is a minimal React 19 + TypeScript + Vite + Tailwind CSS v4 + React Router application in `client/` (compiled to gitignored `public/spa/` and served by Express on clean URLs alongside the untouched `/assets/` Taste kit, with 302 redirects for legacy `/*.html` paths):
+UniOpinion's frontend is a minimal React 19 + TypeScript + Vite + Tailwind CSS v4 + React Router application in `client/` (compiled to gitignored `public/spa/` and served by Express on clean URLs alongside the untouched `/assets/` Taste kit, with 302 redirects for legacy `/*.html` paths):
 
 ```text
 client/
   index.html                     # React shell loading untouched /assets/ kit styles + fonts
   src/
     main.tsx                     # React Router entry point for all 16 routes
-    styles/index.css             # Tailwind v4 (theme + utilities, no preflight) + Chirpy tokens
+    styles/index.css             # Tailwind v4 (theme + utilities, no preflight) + UniOpinion tokens
     lib/
       api.ts                     # Typed same-origin fetch helpers
       auth.ts                    # Edu-domain matching and form validation rules

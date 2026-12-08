@@ -12,8 +12,9 @@ import { profileRouter } from "./modules/profile/profile.routes.js";
 import { reviewsRouter } from "./modules/reviews/reviews.routes.js";
 import { scoreSystemRouter } from "./modules/scoreSystem/scoreSystem.routes.js";
 import { votesRouter } from "./modules/votes/votes.routes.js";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-export function createApp() {
+export function createApp(options?: { publicDirectory?: string }) {
   const app = express();
 
   app.set("trust proxy", 1);
@@ -51,8 +52,28 @@ export function createApp() {
   app.use("/api/admin", adminRouter);
   app.use("/api/reviews", reviewsRouter);
   app.use("/api/scores", scoreSystemRouter);
-  const publicDirectory = path.resolve(process.cwd(), "public");
+  const publicDirectory =
+    options?.publicDirectory ?? path.resolve(process.cwd(), "public");
   const reactIndexPath = path.join(publicDirectory, "spa", "index.html");
+  const spaAssetsDirectory = path.join(publicDirectory, "spa", "assets");
+
+  const sendSpaIndex = async (
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ) => {
+    try {
+      // Vercel pins packaged file mtimes, and Express 5's res.sendFile() forces
+      // size+mtime ETags that collide across deploys when Vite emits same-length
+      // hashed bundle names. Send the HTML directly without validators.
+      const html = await readFile(reactIndexPath, "utf8");
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.status(200).end(html);
+    } catch (error) {
+      next(error);
+    }
+  };
 
   const spaRoutes = [
     "/",
@@ -96,12 +117,18 @@ export function createApp() {
   }
 
   for (const spaPath of spaRoutes) {
-    app.get(spaPath, (_req, res) => {
-      res.sendFile(reactIndexPath);
-    });
+    app.get(spaPath, sendSpaIndex);
   }
+  app.get("/spa/index.html", sendSpaIndex);
 
-  app.use(express.static(publicDirectory));
+  app.use(
+    "/spa/assets",
+    express.static(spaAssetsDirectory, {
+      immutable: true,
+      maxAge: "1y",
+    }),
+  );
+  app.use(express.static(publicDirectory, { index: false }));
   app.use(middlewareErrorHandler);
 
   return app;

@@ -11,7 +11,7 @@ import type {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const MIN_VERIFIED_REVIEWS_FOR_POSTS = 1;
+const MIN_VERIFIED_REVIEWS_FOR_POSTS = 5;
 const FULL_EFFECT_NET_VOTES = 50;
 const VERIFIED_VOTE_POWER = 2;
 const clamp = (value: number, min: number, max: number) =>

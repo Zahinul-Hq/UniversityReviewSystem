@@ -95,11 +95,50 @@ describe("PostgresSessionStore", () => {
 
     expect(insertion.values).toHaveBeenCalledWith({
       sessionId: "session-1",
+      userId: null,
       sessionData,
       expiresAt: expires,
     });
     expect(insertion.onConflictDoUpdate).toHaveBeenCalledTimes(1);
     expect(transactionDeletion.where).toHaveBeenCalledTimes(1);
+  });
+
+  it("persists userId alongside authenticated session data", async () => {
+    const expires = new Date(Date.now() + 60_000);
+    const sessionData = {
+      cookie: { expires },
+      user: {
+        userId: "user-1",
+        username: "student_1",
+        role: "user",
+        isVerified: false,
+        isProfileComplete: true,
+        universityDepartmentId: "ud-1",
+      },
+    } as SessionData;
+    const store = new PostgresSessionStore();
+
+    await new Promise<void>((resolve, reject) => {
+      store.set("session-auth", sessionData, (error) =>
+        error ? reject(error) : resolve(),
+      );
+    });
+
+    expect(insertion.values).toHaveBeenCalledWith({
+      sessionId: "session-auth",
+      userId: "user-1",
+      sessionData,
+      expiresAt: expires,
+    });
+    expect(insertion.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: {
+          userId: "user-1",
+          sessionData,
+          expiresAt: expires,
+        },
+      }),
+    );
   });
 
   it("touches and destroys sessions through the database", async () => {

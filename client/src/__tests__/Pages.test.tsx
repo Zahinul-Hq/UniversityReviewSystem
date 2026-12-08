@@ -256,6 +256,9 @@ describe("UniOpinion migrated pages", () => {
 
     const usernameInput = await screen.findByLabelText("Username");
     expect(screen.getByText(/Skip your real name, nickname, or student ID/)).toBeVisible();
+    expect(
+      screen.getByText(/Avoid vulgar, offensive, or inappropriate usernames/),
+    ).toBeVisible();
     expect(screen.getByText(/Matched via BUET email:/)).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "University" })).not.toBeInTheDocument();
 

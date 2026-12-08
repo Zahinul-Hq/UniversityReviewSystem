@@ -97,6 +97,25 @@ function LockIcon({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
   );
 }
 
+function WarningIcon({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 2.4 13.8 12.8a.9.9 0 0 1-.8 1.3H3a.9.9 0 0 1-.8-1.3L8 2.4Z" />
+      <path d="M8 6.2v3.3" />
+      <path d="M8 11.7h.01" />
+    </svg>
+  );
+}
+
 type ChecklistRuleState = "idle" | "valid" | "invalid";
 
 function UsernameRuleRow({
@@ -595,6 +614,17 @@ export function CompleteProfilePage() {
                     label="Only letters, numbers, dots (.), or underscores (_)"
                   />
                 </ul>
+                <div
+                  className="profile-permanent-notice flex items-start gap-2 rounded-[var(--r-sm)] border px-2.5 py-2 text-[13px] leading-[1.45]"
+                  role="note"
+                >
+                  <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    <strong className="font-semibold">Keep it respectful:</strong>{" "}
+                    Avoid vulgar, offensive, or inappropriate usernames — accounts
+                    that break this rule may be banned.
+                  </span>
+                </div>
               </div>
             </div>
 

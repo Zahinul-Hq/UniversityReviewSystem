@@ -45,20 +45,25 @@ export class PostgresSessionStore extends session.Store {
     sessionData: SessionData,
     callback?: StoreCallback,
   ) {
+    const userId = sessionData.user?.userId ?? null;
+    const expiresAt = getSessionExpiry(sessionData);
+
     void db
       .transaction(async (tx) => {
         await tx
           .insert(webSessions)
           .values({
             sessionId,
+            userId,
             sessionData,
-            expiresAt: getSessionExpiry(sessionData),
+            expiresAt,
           })
           .onConflictDoUpdate({
             target: webSessions.sessionId,
             set: {
+              userId,
               sessionData,
-              expiresAt: getSessionExpiry(sessionData),
+              expiresAt,
             },
           });
 

@@ -1,5 +1,11 @@
 import { ServiceUnavailableError } from "../../api/errors.js";
 import { config } from "../../config.js";
+import {
+  buildEduVerificationEmail,
+  buildPasswordResetEmail,
+  buildVerificationEmail,
+  type EduVerificationEmailContext,
+} from "./auth.email-templates.js";
 
 type ResendConfig = {
   apiKey: string;
@@ -14,20 +20,6 @@ type SendEmailParams = {
   html: string;
   failureMessage: string;
 };
-
-type EduVerificationEmailContext = {
-  username: string;
-  universityName: string;
-};
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 export class AuthMailer {
   private getResendConfig(): ResendConfig {
@@ -97,7 +89,7 @@ export class AuthMailer {
 
     if (!response.ok) {
       console.error(
-        `Resend rejected an email request with status ${response.status}`,
+        `The mail was rejected by the email service. Status: ${response.status}`,
       );
       throw new ServiceUnavailableError(params.failureMessage);
     }
@@ -111,23 +103,16 @@ export class AuthMailer {
     const { appBaseUrl } = this.getResendConfig();
     const verificationUrl = new URL("/complete-profile", appBaseUrl);
     verificationUrl.searchParams.set("token", token);
-    const link = verificationUrl.toString();
-
-    const safeUniversityName = matchedUniversityName
-      ? escapeHtml(matchedUniversityName)
-      : "";
-    const text = matchedUniversityName
-      ? `Verify your email address and ${matchedUniversityName} student affiliation in one step by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`
-      : `Verify your email address by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not create this account, you can ignore this email.`;
-    const html = matchedUniversityName
-      ? `<p>Verify your email address to finish creating your UniOpinion account and confirm your <strong>${safeUniversityName}</strong> student affiliation in one step.</p><p><a href="${link}">Verify email and complete profile</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`
-      : `<p>Verify your email address to finish creating your UniOpinion account.</p><p><a href="${link}">Verify email address</a></p><p>This link expires in 30 minutes. If you did not create this account, you can ignore this email.</p>`;
+    const email = buildVerificationEmail(
+      verificationUrl.toString(),
+      matchedUniversityName,
+    );
 
     await this.sendEmail({
       to: emailAddress,
-      subject: "Verify your UniOpinion email address",
-      text,
-      html,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
       failureMessage:
         "The verification email could not be sent. Please try again.",
     });
@@ -141,16 +126,17 @@ export class AuthMailer {
     const { appBaseUrl } = this.getResendConfig();
     const verificationUrl = new URL("/verify-edu", appBaseUrl);
     verificationUrl.searchParams.set("token", token);
-    const link = verificationUrl.toString();
-
-    const safeUsername = escapeHtml(context.username);
-    const safeUniversityName = escapeHtml(context.universityName);
+    const email = buildEduVerificationEmail(
+      eduMailAddress,
+      verificationUrl.toString(),
+      context,
+    );
 
     await this.sendEmail({
       to: eduMailAddress,
-      subject: `Verify your ${context.universityName} email on UniOpinion`,
-      text: `Confirm linking ${eduMailAddress} to your UniOpinion account (@${context.username}) for ${context.universityName} by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.`,
-      html: `<p>Confirm linking this institutional email to UniOpinion account <strong>@${safeUsername}</strong> for <strong>${safeUniversityName}</strong>.</p><p><a href="${link}">Confirm institutional email</a></p><p>This link expires in 30 minutes. If you did not request this verification, you can safely ignore this email.</p>`,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
       failureMessage:
         "The institutional verification email could not be sent. Please try again.",
     });
@@ -160,13 +146,13 @@ export class AuthMailer {
     const { appBaseUrl } = this.getResendConfig();
     const resetUrl = new URL("/reset-password", appBaseUrl);
     resetUrl.searchParams.set("token", token);
-    const link = resetUrl.toString();
+    const email = buildPasswordResetEmail(resetUrl.toString());
 
     await this.sendEmail({
       to: emailAddress,
-      subject: "Reset your UniOpinion password",
-      text: `Reset your UniOpinion password by opening this link: ${link}\n\nThe link expires in 30 minutes. If you did not request a password reset, you can ignore this email.`,
-      html: `<p>Reset your UniOpinion password using the link below.</p><p><a href="${link}">Reset password</a></p><p>This link expires in 30 minutes. If you did not request a password reset, you can ignore this email.</p>`,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
       failureMessage:
         "The password reset email could not be sent. Please try again.",
     });

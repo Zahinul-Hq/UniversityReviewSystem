@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ConfirmDialog, type ConfirmModalState } from "../components/ConfirmDialog";
-import { ArrowIcon } from "../components/FormField";
 import { Navbar } from "../components/Navbar";
 import {
   deleteJson,
@@ -346,7 +345,6 @@ export function ProfilePage(): ReactElement {
                   <div className="flex flex-wrap gap-[var(--s-3)] max-sm:flex-col max-sm:items-stretch">
                     <Link className="btn btn--primary max-sm:w-full" to="/">
                       <span>Sign in</span>
-                      <ArrowIcon />
                     </Link>
                     <Link
                       className="btn btn--secondary max-sm:w-full"
@@ -427,7 +425,6 @@ export function ProfilePage(): ReactElement {
                           className="btn btn--primary max-sm:w-full"
                         >
                           <span>Write a review</span>
-                          <ArrowIcon />
                         </Link>
                       </div>
                     </div>
@@ -707,7 +704,6 @@ export function ProfilePage(): ReactElement {
                                 to="/write-review"
                               >
                                 <span>Write a review</span>
-                                <ArrowIcon />
                               </Link>
                             </>
                           ) : (

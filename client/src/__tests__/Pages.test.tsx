@@ -1084,8 +1084,19 @@ describe("UniOpinion migrated pages", () => {
       await screen.findByRole("heading", { name: "Academics" }),
     ).toBeVisible();
     expect(screen.getByText("Lab quality")).toBeVisible();
+    expect(screen.queryByText("Select 1 to 5")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Keys 1–5 to select/i),
+    ).not.toBeInTheDocument();
+
+    const stepList = document.getElementById("rating-step-list");
+    expect(stepList).not.toBeNull();
+    expect(stepList).not.toHaveTextContent("Course quality and exams.");
+    expect(stepList).not.toHaveTextContent("All required");
 
     await user.click(screen.getByRole("radio", { name: /4 out of 5/i }));
+    expect(stepList).toHaveTextContent("4 / 5");
+
     await user.click(screen.getByRole("button", { name: /Review ratings/i }));
 
     expect(
@@ -1098,6 +1109,151 @@ describe("UniOpinion migrated pages", () => {
     expect(
       await screen.findByRole("heading", { name: "Ratings saved" }),
     ).toBeVisible();
+  });
+
+  it("locks the rating scale for guests and allows category browsing without preview banner", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/reviews/tags") {
+          return jsonResponse({
+            tags: [
+              {
+                tagId: "t-1",
+                name: "Academics",
+                description: "Course quality and exams.",
+                longDescription: "Lab quality | Fair exams",
+                ratingRubric: null,
+              },
+              {
+                tagId: "t-2",
+                name: "Campus Life",
+                description: "Clubs and events.",
+                longDescription: "Student clubs | Cultural fests",
+                ratingRubric: null,
+              },
+            ],
+          });
+        }
+        if (url === "/api/auth/me") {
+          return jsonResponse({ user: null }, 401);
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/rate-university"]}>
+        <RateUniversityPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Academics" }),
+    ).toBeVisible();
+
+    expect(document.getElementById("rating-preview-banner")).toBeNull();
+    expect(document.getElementById("rail-rated-count")).toBeNull();
+    expect(screen.queryByText("Confirm and submit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Select 1 to 5")).not.toBeInTheDocument();
+
+    const stepList = document.getElementById("rating-step-list");
+    expect(stepList).not.toBeNull();
+    expect(stepList).not.toHaveTextContent("Course quality and exams.");
+    expect(stepList).not.toHaveTextContent("Clubs and events.");
+
+    const lockLink = screen.getByRole("link", { name: /Log in or sign up/i });
+    expect(lockLink).toHaveAttribute("href", "/");
+    expect(document.getElementById("impact-fieldset")).toBeDisabled();
+
+    // Pressing number keys does not score a locked scale
+    await user.keyboard("4");
+    expect(stepList).not.toHaveTextContent("4 / 5");
+
+    // Previous/Next navigation still works across categories and stops at the last category
+    const nextBtn = screen.getByRole("button", { name: /Next category/i });
+    await user.click(nextBtn);
+    expect(
+      await screen.findByRole("heading", { name: "Campus Life" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /Next category/i })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(
+      await screen.findByRole("heading", { name: "Academics" }),
+    ).toBeVisible();
+  });
+
+  it("locks the rating scale for unverified students with a verify university email link", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/reviews/tags") {
+          return jsonResponse({
+            tags: [
+              {
+                tagId: "t-1",
+                name: "Academics",
+                description: "Course quality and exams.",
+                longDescription: "Lab quality | Fair exams",
+                ratingRubric: null,
+              },
+            ],
+          });
+        }
+        if (url === "/api/auth/me") {
+          return jsonResponse({
+            user: {
+              userId: "u-unverified",
+              username: "pending_student",
+              universityDepartmentId: "ud-1",
+              isVerified: false,
+              role: "user",
+              isProfileComplete: true,
+            },
+          });
+        }
+        if (url === "/api/reviews/me") {
+          return jsonResponse({ hasReviewed: false });
+        }
+        if (url === "/api/auth/university-departments") {
+          return jsonResponse({
+            universityDepartments: [
+              {
+                universityDepartmentId: "ud-1",
+                universityId: "u-bracu",
+                universityName: "BRAC University",
+                universityShortName: "BRACU",
+                departmentId: "d-cs",
+                departmentName: "Computer Science",
+                departmentAbbreviation: "CS",
+                eduMailDomains: ["g.bracu.ac.bd"],
+              },
+            ],
+          });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/rate-university"]}>
+        <RateUniversityPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Academics" }),
+    ).toBeVisible();
+
+    const verifyLink = screen.getByRole("link", {
+      name: /Verify university email/i,
+    });
+    expect(verifyLink).toHaveAttribute("href", "/verify-edu");
+    expect(document.getElementById("impact-fieldset")).toBeDisabled();
+    expect(document.getElementById("rating-preview-banner")).toBeNull();
+    expect(screen.queryByText("Confirm and submit")).not.toBeInTheDocument();
   });
 
   it("gates non-admins and renders metrics and reports tab for admins on AdminPage", async () => {

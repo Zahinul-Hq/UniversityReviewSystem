@@ -9,7 +9,7 @@ import {
   type ReactElement,
 } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowIcon, FormStatus, type StatusState } from "../components/FormField";
+import { FormStatus, type StatusState } from "../components/FormField";
 import { Navbar } from "../components/Navbar";
 import {
   PostingRulesAside,
@@ -631,7 +631,6 @@ export function WriteReviewPage(): ReactElement {
                           to="/"
                         >
                           <span>Sign in to review</span>
-                          <ArrowIcon />
                         </Link>
                         <Link
                           className="btn btn--secondary max-sm:w-full"
@@ -998,7 +997,6 @@ export function WriteReviewPage(): ReactElement {
                                   ? "Submitting..."
                                   : "Submit review"}
                             </span>
-                            <ArrowIcon />
                           </button>
                         </div>
                       </div>

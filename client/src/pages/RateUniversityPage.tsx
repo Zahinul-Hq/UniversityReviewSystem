@@ -9,7 +9,6 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import { Footer } from "../components/Footer";
-import { ArrowIcon } from "../components/FormField";
 import { Navbar } from "../components/Navbar";
 import {
   getCurrentUser,
@@ -98,6 +97,26 @@ const SCORES = [1, 2, 3, 4, 5] as const;
 
 function padStep(num: number): string {
   return String(num).padStart(2, "0");
+}
+
+function LockIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="9" width="12" height="8.5" rx="2" />
+      <path d="M6.75 9V6.75a3.25 3.25 0 0 1 6.5 0V9" />
+      <circle cx="10" cy="13.25" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
 }
 
 function getStopDescription(tag: ReviewTag | undefined, score: number): string {
@@ -298,7 +317,11 @@ export function RateUniversityPage() {
       }
 
       setMode(currentUser.isVerified ? "eligible" : "unverified");
-      setSelections(restoreDraft(currentUser.userId, loadedTags));
+      setSelections(
+        currentUser.isVerified
+          ? restoreDraft(currentUser.userId, loadedTags)
+          : {},
+      );
       setGateLoading(false);
     } catch (error) {
       setGateMessage(
@@ -326,28 +349,32 @@ export function RateUniversityPage() {
     else if (target === "receipt") receiptHeadingRef.current?.focus();
   }, [currentStep, receipt]);
 
+  const isLocked = mode !== "eligible";
+  const maxStep = isLocked ? Math.max(0, tags.length - 1) : tags.length;
   const activeTag = currentStep < tags.length ? tags[currentStep] : undefined;
-  const isSummaryStep = tags.length > 0 && currentStep >= tags.length;
+  const isSummaryStep = !isLocked && tags.length > 0 && currentStep >= tags.length;
   const ratedCount = Object.keys(selections).length;
   const allRated = tags.length > 0 && ratedCount === tags.length;
   const showWorkspace = !gateLoading && !gateError && !receipt && tags.length > 0;
 
   const goToStep = useCallback(
     (stepIndex: number, focusHeading = false) => {
-      const clamped = Math.max(0, Math.min(tags.length, stepIndex));
+      const clamped = Math.max(0, Math.min(maxStep, stepIndex));
       setCurrentStep(clamped);
       setMobileRailOpen(false);
       setStageError("");
       setFormStatus({ text: "", state: "" });
       if (focusHeading) {
-        pendingFocusRef.current = clamped >= tags.length ? "summary" : "stage";
+        pendingFocusRef.current =
+          !isLocked && clamped >= tags.length ? "summary" : "stage";
       }
     },
-    [tags.length],
+    [isLocked, maxStep, tags.length],
   );
 
   const selectScoreForCurrentTag = useCallback(
     (score: number) => {
+      if (isLocked) return;
       const tag = tags[currentStep];
       if (!tag || score < 1 || score > 5) return;
 
@@ -362,21 +389,28 @@ export function RateUniversityPage() {
         return next;
       });
     },
-    [currentStep, tags, user?.userId],
+    [currentStep, isLocked, tags, user?.userId],
   );
 
   const handleNextStep = useCallback(() => {
     const tag = tags[currentStep];
     if (!tag) return;
 
-    if (mode === "eligible" && selections[tag.tagId] === undefined) {
+    if (isLocked) {
+      if (currentStep < tags.length - 1) {
+        goToStep(currentStep + 1, true);
+      }
+      return;
+    }
+
+    if (selections[tag.tagId] === undefined) {
       setStageError(`Choose a rating from 1 to 5 for ${tag.name}.`);
       firstRadioRef.current?.focus();
       return;
     }
 
     goToStep(currentStep + 1, true);
-  }, [currentStep, goToStep, mode, selections, tags]);
+  }, [currentStep, goToStep, isLocked, selections, tags]);
 
   // Pointer drag across the 1..5 track
   const scoreFromClientX = useCallback((clientX: number): number | null => {
@@ -412,9 +446,9 @@ export function RateUniversityPage() {
     };
   }, [scoreFromClientX, selectScoreForCurrentTag]);
 
-  // Keyboard shortcuts: 1-5 selects score, Enter moves to next step
+  // Keyboard shortcuts: 1-5 selects score, Enter moves to next step (verified users only)
   useEffect(() => {
-    if (!showWorkspace || isSummaryStep) return;
+    if (!showWorkspace || isSummaryStep || isLocked) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -442,11 +476,18 @@ export function RateUniversityPage() {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [handleNextStep, isSummaryStep, selectScoreForCurrentTag, showWorkspace]);
+  }, [
+    handleNextStep,
+    isLocked,
+    isSummaryStep,
+    selectScoreForCurrentTag,
+    showWorkspace,
+  ]);
 
   function handleTrackPointerDown(
     event: ReactPointerEvent<HTMLDivElement>,
   ): void {
+    if (isLocked) return;
     if (event.button !== undefined && event.button !== 0) return;
     const score = scoreFromClientX(event.clientX);
     if (score !== null) {
@@ -554,31 +595,6 @@ export function RateUniversityPage() {
     }
   }
 
-  const noticeText =
-    tags.length > 0
-      ? `About 2 min · ${tags.length} ${tags.length === 1 ? "category" : "categories"} · 1 permanent submission`
-      : "About 2 min · 1 permanent submission";
-
-  const campusLabel =
-    gateLoading || gateError
-      ? "Your university"
-      : !user
-        ? "Preview mode"
-        : user.isVerified
-          ? "Verified student"
-          : "Affiliation pending";
-
-  const campusName =
-    gateLoading || gateError
-      ? "Checking account"
-      : affiliation
-        ? affiliation.universityName
-        : !user
-          ? "Not signed in"
-          : "Checking account";
-
-  const campusDept = affiliation?.departmentName ?? "";
-
   const summaryAverage = useMemo(
     () =>
       computeAverage(
@@ -653,61 +669,10 @@ export function RateUniversityPage() {
           aria-labelledby="rating-title"
         >
           <div className="wrap">
-            <div className="flex flex-col gap-[var(--s-5)] pt-[var(--s-6)] pb-[var(--s-9)]">
-              {/* Compact Context Topbar */}
-              <header className="flex items-end justify-between gap-[var(--s-6)] border-b border-[var(--line)] pb-[var(--s-5)] max-lg:flex-col max-lg:items-start max-lg:gap-[var(--s-4)]">
-                <div className="flex max-w-[64ch] flex-col gap-1.5">
-                  <div className="flex flex-wrap items-baseline gap-x-[var(--s-4)] gap-y-[var(--s-2)]">
-                    <h1
-                      id="rating-title"
-                      className="font-display text-[clamp(24px,2vw,30px)] font-medium leading-[1.16] tracking-[-0.032em] text-ink"
-                    >
-                      Rate your university
-                    </h1>
-                    <span
-                      className="text-[length:var(--t-label)] font-normal text-support"
-                      id="rating-notice"
-                    >
-                      {noticeText}
-                    </span>
-                  </div>
-                  <p
-                    className="text-[length:var(--t-small)] font-normal leading-[1.5] text-support"
-                    id="rating-lead"
-                  >
-                    Review each campus category based on your
-                    day-to-day student experience, then confirm all categories
-                    together.
-                  </p>
-                </div>
-
-                <div
-                  className="flex flex-none flex-col gap-[3px] rounded-[var(--r-md)] border border-[var(--line)] bg-bg px-[var(--s-4)] py-[var(--s-3)] text-right max-lg:text-left"
-                  aria-live="polite"
-                >
-                  <span
-                    className="text-[length:var(--t-label)] font-normal text-support"
-                    id="rating-campus-label"
-                  >
-                    {campusLabel}
-                  </span>
-                  <span
-                    className="text-[15px] font-medium tracking-[-0.01em] text-ink"
-                    id="rating-university-name"
-                  >
-                    {campusName}
-                  </span>
-                  {campusDept ? (
-                    <span
-                      className="text-[length:var(--t-label)] font-normal text-support"
-                      id="rating-department-name"
-                    >
-                      {campusDept}
-                    </span>
-                  ) : null}
-                </div>
-              </header>
-
+            <h1 id="rating-title" className="sr-only">
+              Rate your university
+            </h1>
+            <div className="flex flex-col gap-[var(--s-5)] pt-[var(--s-5)] pb-[var(--s-9)] max-sm:pt-[var(--s-4)]">
               {/* Loading / Error Gate */}
               {gateLoading || gateError ? (
                 <div
@@ -735,32 +700,6 @@ export function RateUniversityPage() {
                     </button>
                   ) : null}
                 </div>
-              ) : null}
-
-              {/* Quiet Preview Mode Bar */}
-              {showWorkspace && mode !== "eligible" ? (
-                <aside
-                  className="flex flex-wrap items-center justify-between gap-x-[var(--s-5)] gap-y-[var(--s-3)] rounded-[var(--r-md)] border border-[var(--line)] bg-surface px-[var(--s-4)] py-[var(--s-3)]"
-                  id="rating-preview-banner"
-                  aria-live="polite"
-                >
-                  <p className="text-[length:var(--t-small)] font-normal leading-[1.45] text-support">
-                    <span id="preview-banner-text">
-                      {mode === "guest"
-                        ? "Preview mode — explore each category and test the 1 to 5 scale below. Sign in with a verified student account to submit."
-                        : "Verify your university email to submit official 1 to 5 campus ratings — your selections below stay saved while you verify."}
-                    </span>
-                  </p>
-                  <Link
-                    className="m-link text-[length:var(--t-small)] font-medium text-ink underline decoration-[var(--line-strong)] underline-offset-4"
-                    id="preview-banner-link"
-                    to={mode === "guest" ? "/" : "/verify-edu"}
-                  >
-                    {mode === "guest"
-                      ? "Sign in to rate"
-                      : "Verify university email"}
-                  </Link>
-                </aside>
               ) : null}
 
               {/* Two-Column Workspace */}
@@ -804,14 +743,20 @@ export function RateUniversityPage() {
                           className="text-[length:var(--t-label)] font-normal text-support"
                           id="mobile-step-meta"
                         >
-                          {ratedCount} of {tags.length} categories rated
+                          {isLocked
+                            ? `Category ${currentStep + 1} of ${tags.length}`
+                            : `${ratedCount} of ${tags.length} categories rated`}
                         </span>
                       </span>
                       <span
                         className="text-[length:var(--t-label)] font-normal text-support"
                         id="mobile-toggle-action"
                       >
-                        {mobileRailOpen ? "Hide" : "All steps"}
+                        {mobileRailOpen
+                          ? "Hide"
+                          : isLocked
+                            ? "All categories"
+                            : "All steps"}
                       </span>
                     </button>
 
@@ -825,12 +770,14 @@ export function RateUniversityPage() {
                     >
                       <div className="flex items-baseline justify-between gap-[var(--s-3)] pb-[var(--s-3)] text-[length:var(--t-label)] tabular-nums">
                         <span className="font-medium text-ink">Categories</span>
-                        <span
-                          className="font-normal text-support"
-                          id="rail-rated-count"
-                        >
-                          {ratedCount} of {tags.length} rated
-                        </span>
+                        {!isLocked ? (
+                          <span
+                            className="font-normal text-support"
+                            id="rail-rated-count"
+                          >
+                            {ratedCount} of {tags.length} rated
+                          </span>
+                        ) : null}
                       </div>
 
                       <ol
@@ -840,7 +787,7 @@ export function RateUniversityPage() {
                         {tags.map((tag, index) => {
                           const score = selections[tag.tagId];
                           const isCurrent = currentStep === index;
-                          const isDone = Number.isInteger(score);
+                          const isDone = !isLocked && Number.isInteger(score);
 
                           const badgeClass = isCurrent
                             ? "bg-accent text-accent-ink font-medium"
@@ -851,76 +798,57 @@ export function RateUniversityPage() {
                           return (
                             <li
                               key={tag.tagId}
-                              className="border-t border-[var(--line)]"
+                              className="border-t border-[var(--line)] last:border-b"
                             >
                               <button
                                 type="button"
                                 aria-current={isCurrent ? "step" : undefined}
                                 onClick={() => goToStep(index, true)}
-                                className="w-full cursor-pointer items-start gap-[var(--s-3)] rounded-[var(--r-sm)] border-0 bg-transparent px-[var(--s-1)] py-[13px] text-left transition-colors [display:grid] grid-cols-[44px_minmax(0,1fr)] hover:bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink"
+                                className="w-full cursor-pointer items-center gap-[var(--s-3)] rounded-[var(--r-sm)] border-0 bg-transparent px-[var(--s-1)] py-[12px] text-left transition-colors [display:grid] grid-cols-[44px_minmax(0,1fr)_auto] hover:bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink"
                               >
                                 <span
                                   className={`mono inline-flex h-[30px] min-w-[36px] items-center justify-center rounded-[var(--r-sm)] px-1.5 text-[13px] ${badgeClass}`}
                                 >
                                   {padStep(index + 1)}
                                 </span>
-                                <span className="flex min-w-0 flex-col gap-[3px]">
-                                  <span className="text-[15.5px] font-medium leading-[1.32] tracking-[-0.01em] text-ink">
-                                    {tag.name}
-                                  </span>
-                                  <span
-                                    className={`line-clamp-2 text-[length:var(--t-label)] font-normal leading-[1.45] ${
-                                      isDone && !isCurrent
-                                        ? "text-[color-mix(in_oklab,var(--ink)_66%,var(--bg))]"
-                                        : "text-support"
-                                    }`}
-                                  >
-                                    {isDone
-                                      ? `${score} of 5 · ${STOP_META[score].title}`
-                                      : tag.description}
-                                  </span>
+                                <span className="min-w-0 text-[15.5px] font-medium leading-[1.32] tracking-[-0.01em] text-ink">
+                                  {tag.name}
                                 </span>
+                                {isDone ? (
+                                  <span className="shrink-0 whitespace-nowrap text-[length:var(--t-small)] font-medium tabular-nums text-[color-mix(in_oklab,var(--ink)_72%,var(--bg))]">
+                                    {score} / 5
+                                  </span>
+                                ) : null}
                               </button>
                             </li>
                           );
                         })}
 
-                        <li className="border-y border-[var(--line)]">
-                          <button
-                            type="button"
-                            aria-current={isSummaryStep ? "step" : undefined}
-                            onClick={() => goToStep(tags.length, true)}
-                            className="w-full cursor-pointer items-start gap-[var(--s-3)] rounded-[var(--r-sm)] border-0 bg-transparent px-[var(--s-1)] py-[13px] text-left transition-colors [display:grid] grid-cols-[44px_minmax(0,1fr)] hover:bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink"
-                          >
-                            <span
-                              className={`mono inline-flex h-[30px] min-w-[36px] items-center justify-center rounded-[var(--r-sm)] px-1.5 text-[13px] ${
-                                isSummaryStep
-                                  ? "bg-accent text-accent-ink font-medium"
-                                  : allRated
-                                    ? "bg-ink text-bg font-medium"
-                                    : "bg-surface text-support font-normal"
-                              }`}
+                        {!isLocked ? (
+                          <li className="border-y border-[var(--line)]">
+                            <button
+                              type="button"
+                              aria-current={isSummaryStep ? "step" : undefined}
+                              onClick={() => goToStep(tags.length, true)}
+                              className="w-full cursor-pointer items-center gap-[var(--s-3)] rounded-[var(--r-sm)] border-0 bg-transparent px-[var(--s-1)] py-[12px] text-left transition-colors [display:grid] grid-cols-[44px_minmax(0,1fr)] hover:bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink"
                             >
-                              {padStep(tags.length + 1)}
-                            </span>
-                            <span className="flex min-w-0 flex-col gap-[3px]">
-                              <span className="text-[15.5px] font-medium leading-[1.32] tracking-[-0.01em] text-ink">
-                                Confirm and submit
-                              </span>
                               <span
-                                className={`line-clamp-2 text-[length:var(--t-label)] font-normal leading-[1.45] ${
-                                  allRated && !isSummaryStep
-                                    ? "text-[color-mix(in_oklab,var(--ink)_66%,var(--bg))]"
-                                    : "text-support"
+                                className={`mono inline-flex h-[30px] min-w-[36px] items-center justify-center rounded-[var(--r-sm)] px-1.5 text-[13px] ${
+                                  isSummaryStep
+                                    ? "bg-accent text-accent-ink font-medium"
+                                    : allRated
+                                      ? "bg-ink text-bg font-medium"
+                                      : "bg-surface text-support font-normal"
                                 }`}
                               >
-                                {allRated
-                                  ? `All ${tags.length} categories rated`
-                                  : `${ratedCount} of ${tags.length} rated · All required`}
+                                {padStep(tags.length + 1)}
                               </span>
-                            </span>
-                          </button>
-                        </li>
+                              <span className="min-w-0 text-[15.5px] font-medium leading-[1.32] tracking-[-0.01em] text-ink">
+                                Confirm and submit
+                              </span>
+                            </button>
+                          </li>
+                        ) : null}
                       </ol>
                     </div>
                   </aside>
@@ -937,19 +865,6 @@ export function RateUniversityPage() {
                           <div className="flex items-baseline justify-between gap-[var(--s-3)] text-[length:var(--t-label)] font-normal tabular-nums text-support">
                             <span id="stage-step-eyebrow">
                               Category {currentStep + 1} of {tags.length}
-                            </span>
-                            <span
-                              id="stage-rated-pill"
-                              data-rated={hasSelectedScore ? "true" : undefined}
-                              className={
-                                hasSelectedScore
-                                  ? "font-medium text-ink"
-                                  : undefined
-                              }
-                            >
-                              {hasSelectedScore
-                                ? `${selectedScore} of 5 · ${STOP_META[selectedScore].title}`
-                                : "Select 1 to 5"}
                             </span>
                           </div>
                           <h2
@@ -997,151 +912,212 @@ export function RateUniversityPage() {
                           ) : null}
                         </div>
 
-                        {/* Interactive 1–5 Scale */}
-                        <fieldset
-                          className="m-0 flex min-w-0 flex-col gap-[var(--s-4)] border-0 border-t border-[var(--line)] px-0 pt-[var(--s-4)] pb-0"
-                          id="impact-fieldset"
+                        {/* Interactive 1–5 Scale (locked overlay for guests & unverified users) */}
+                        <div
+                          className={`relative border-t border-[var(--line)] pt-[var(--s-4)] ${
+                            isLocked ? "min-h-[272px] max-sm:min-h-[296px]" : ""
+                          }`}
                         >
-                          <legend
-                            className="mb-0.5 p-0 text-[length:var(--t-small)] font-medium tracking-[-0.005em] text-ink"
-                            id="impact-legend"
+                          <fieldset
+                            className={`m-0 flex min-w-0 flex-col gap-[var(--s-4)] border-0 p-0 ${
+                              isLocked
+                                ? "pointer-events-none select-none opacity-45 blur-[2.5px]"
+                                : ""
+                            }`}
+                            id="impact-fieldset"
+                            disabled={isLocked}
+                            aria-hidden={isLocked || undefined}
                           >
-                            Choose a stop from 1 to 5
-                          </legend>
+                            <legend
+                              className="mb-0.5 p-0 text-[length:var(--t-small)] font-medium tracking-[-0.005em] text-ink"
+                              id="impact-legend"
+                            >
+                              Choose a stop from 1 to 5
+                            </legend>
 
-                          <div
-                            className="flex items-center justify-between gap-[var(--s-2)] text-[length:var(--t-label)] font-normal text-support"
-                            aria-hidden="true"
-                          >
-                            <span>1 · Major gap</span>
-                            <span className="max-sm:hidden">3 · Mixed</span>
-                            <span>5 · Standout strength</span>
-                          </div>
-
-                          <div
-                            ref={trackRef}
-                            className="relative select-none py-[var(--s-1)] touch-pan-y"
-                            id="impact-track"
-                            role="radiogroup"
-                            aria-labelledby="impact-legend"
-                            onPointerDown={handleTrackPointerDown}
-                          >
                             <div
-                              className="pointer-events-none absolute top-[22px] right-[10%] left-[10%] h-px bg-[var(--line-strong)]"
+                              className="flex items-center justify-between gap-[var(--s-2)] text-[length:var(--t-label)] font-normal text-support"
                               aria-hidden="true"
                             >
-                              <div
-                                className="h-full w-full origin-left bg-[color-mix(in_oklab,var(--ink)_55%,transparent)] transition-transform duration-[var(--dur)] ease-[var(--ease)]"
-                                id="impact-track-fill"
-                                style={{
-                                  transform: `scaleX(${trackProgress})`,
-                                }}
-                              />
+                              <span>1 · Major gap</span>
+                              <span className="max-sm:hidden">3 · Mixed</span>
+                              <span>5 · Standout strength</span>
                             </div>
 
                             <div
-                              className="relative z-[1] gap-[var(--s-1)] [display:grid] grid-cols-5"
-                              id="impact-track-stops"
+                              ref={trackRef}
+                              className="relative select-none py-[var(--s-1)] touch-pan-y"
+                              id="impact-track"
+                              role="radiogroup"
+                              aria-labelledby="impact-legend"
+                              onPointerDown={handleTrackPointerDown}
                             >
-                              {SCORES.map((score) => {
-                                const meta = STOP_META[score];
-                                const isSelected = selectedScore === score;
-                                const isPassed =
-                                  hasSelectedScore && score < selectedScore;
+                              <div
+                                className="pointer-events-none absolute top-[22px] right-[10%] left-[10%] h-px bg-[var(--line-strong)]"
+                                aria-hidden="true"
+                              >
+                                <div
+                                  className="h-full w-full origin-left bg-[color-mix(in_oklab,var(--ink)_55%,transparent)] transition-transform duration-[var(--dur)] ease-[var(--ease)]"
+                                  id="impact-track-fill"
+                                  style={{
+                                    transform: `scaleX(${trackProgress})`,
+                                  }}
+                                />
+                              </div>
 
-                                const nodeClass = isSelected
-                                  ? "border-[color-mix(in_oklab,var(--ink)_45%,transparent)] bg-accent text-accent-ink font-medium"
-                                  : isPassed
-                                    ? "border-[color-mix(in_oklab,var(--ink)_35%,transparent)] bg-surface text-ink font-normal"
-                                    : "border-[var(--line-strong)] bg-bg text-support font-normal group-hover:border-ink group-hover:text-ink";
+                              <div
+                                className="relative z-[1] gap-[var(--s-1)] [display:grid] grid-cols-5"
+                                id="impact-track-stops"
+                              >
+                                {SCORES.map((score) => {
+                                  const meta = STOP_META[score];
+                                  const isSelected = selectedScore === score;
+                                  const isPassed =
+                                    hasSelectedScore && score < selectedScore;
 
-                                return (
-                                  <label
-                                    key={score}
-                                    data-score={score}
-                                    className="impact-stop group relative min-h-[44px] cursor-pointer justify-items-center gap-[var(--s-2)] [display:grid]"
-                                  >
-                                    <input
-                                      ref={
-                                        score === 1 ? firstRadioRef : undefined
-                                      }
-                                      type="radio"
-                                      name={`rating-stop-${activeTag.tagId}`}
-                                      value={score}
-                                      checked={isSelected}
-                                      aria-label={`${score} out of 5, ${meta.title}: ${getStopDescription(activeTag, score)}`}
-                                      onChange={() =>
-                                        selectScoreForCurrentTag(score)
-                                      }
-                                      className="sr-only"
-                                    />
-                                    <span
-                                      className={`impact-stop__node flex h-9 w-9 items-center justify-center rounded-full border text-[length:var(--t-small)] leading-none tabular-nums transition-[background-color,border-color,color] duration-[var(--dur)] ease-[var(--ease)] ${nodeClass}`}
-                                      aria-hidden="true"
+                                  const nodeClass = isSelected
+                                    ? "border-[color-mix(in_oklab,var(--ink)_45%,transparent)] bg-accent text-accent-ink font-medium"
+                                    : isPassed
+                                      ? "border-[color-mix(in_oklab,var(--ink)_35%,transparent)] bg-surface text-ink font-normal"
+                                      : "border-[var(--line-strong)] bg-bg text-support font-normal group-hover:border-ink group-hover:text-ink";
+
+                                  return (
+                                    <label
+                                      key={score}
+                                      data-score={score}
+                                      className="impact-stop group relative min-h-[44px] cursor-pointer justify-items-center gap-[var(--s-2)] [display:grid]"
                                     >
-                                      {score}
-                                    </span>
-                                    <span
-                                      className={`text-center text-[length:var(--t-label)] leading-[1.25] ${
-                                        isSelected
-                                          ? "font-medium text-ink"
-                                          : "font-normal text-support"
-                                      }`}
-                                      aria-hidden="true"
-                                    >
-                                      {meta.short}
-                                    </span>
-                                  </label>
-                                );
-                              })}
+                                      <input
+                                        ref={
+                                          score === 1
+                                            ? firstRadioRef
+                                            : undefined
+                                        }
+                                        type="radio"
+                                        name={`rating-stop-${activeTag.tagId}`}
+                                        value={score}
+                                        checked={isSelected}
+                                        disabled={isLocked}
+                                        tabIndex={isLocked ? -1 : undefined}
+                                        aria-label={`${score} out of 5, ${meta.title}: ${getStopDescription(activeTag, score)}`}
+                                        onChange={() =>
+                                          selectScoreForCurrentTag(score)
+                                        }
+                                        className="sr-only"
+                                      />
+                                      <span
+                                        className={`impact-stop__node flex h-9 w-9 items-center justify-center rounded-full border text-[length:var(--t-small)] leading-none tabular-nums transition-[background-color,border-color,color] duration-[var(--dur)] ease-[var(--ease)] ${nodeClass}`}
+                                        aria-hidden="true"
+                                      >
+                                        {score}
+                                      </span>
+                                      <span
+                                        className={`text-center text-[length:var(--t-label)] leading-[1.25] ${
+                                          isSelected
+                                            ? "font-medium text-ink"
+                                            : "font-normal text-support"
+                                        }`}
+                                        aria-hidden="true"
+                                      >
+                                        {meta.short}
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
                             </div>
-                          </div>
 
-                          {/* Verdict Box */}
-                          <div
-                            className="flex flex-col gap-1 rounded-[var(--r-md)] border border-[var(--line)] bg-surface p-[var(--s-4)]"
-                            id="impact-verdict"
-                            aria-live="polite"
-                            data-selected={
-                              hasSelectedScore ? "true" : undefined
-                            }
-                          >
-                            <p
-                              className={`text-[length:var(--t-small)] font-medium ${
-                                hasSelectedScore
-                                  ? "text-ink"
-                                  : "text-[color-mix(in_oklab,var(--ink)_74%,var(--bg))]"
-                              }`}
-                              id="impact-verdict-title"
+                            {/* Verdict Box */}
+                            <div
+                              className="flex flex-col gap-1 rounded-[var(--r-md)] border border-[var(--line)] bg-surface p-[var(--s-4)]"
+                              id="impact-verdict"
+                              aria-live="polite"
+                              data-selected={
+                                hasSelectedScore ? "true" : undefined
+                              }
                             >
-                              {hasSelectedScore
-                                ? `${selectedScore} of 5 · ${STOP_META[selectedScore].title}`
-                                : "What your score represents"}
-                            </p>
-                            <p
-                              className={`text-[13.5px] font-normal leading-[1.52] ${
-                                hasSelectedScore
-                                  ? "text-[color-mix(in_oklab,var(--ink)_72%,var(--bg))]"
-                                  : "text-support"
-                              }`}
-                              id="impact-verdict-desc"
-                            >
-                              {hasSelectedScore
-                                ? getStopDescription(activeTag, selectedScore)
-                                : "Tap or slide across the 5 stops above to compare what each rating means before moving to the next category."}
-                            </p>
-                          </div>
+                              <p
+                                className={`text-[length:var(--t-small)] font-medium ${
+                                  hasSelectedScore
+                                    ? "text-ink"
+                                    : "text-[color-mix(in_oklab,var(--ink)_74%,var(--bg))]"
+                                }`}
+                                id="impact-verdict-title"
+                              >
+                                {hasSelectedScore
+                                  ? `${selectedScore} of 5 · ${STOP_META[selectedScore].title}`
+                                  : "What your score represents"}
+                              </p>
+                              <p
+                                className={`text-[13.5px] font-normal leading-[1.52] ${
+                                  hasSelectedScore
+                                    ? "text-[color-mix(in_oklab,var(--ink)_72%,var(--bg))]"
+                                    : "text-support"
+                                }`}
+                                id="impact-verdict-desc"
+                              >
+                                {hasSelectedScore
+                                  ? getStopDescription(activeTag, selectedScore)
+                                  : "Tap or slide across the 5 stops above to compare what each rating means before moving to the next category."}
+                              </p>
+                            </div>
 
-                          {stageError ? (
-                            <p
-                              className="uniopinion-field-error text-[13px]"
-                              id="stage-error"
-                              role="alert"
+                            {stageError ? (
+                              <p
+                                className="uniopinion-field-error text-[13px]"
+                                id="stage-error"
+                                role="alert"
+                              >
+                                {stageError}
+                              </p>
+                            ) : null}
+                          </fieldset>
+
+                          {isLocked ? (
+                            <div
+                              className="absolute inset-0 z-[2] flex items-center justify-center px-[var(--s-3)] pt-[var(--s-4)] pb-[var(--s-2)]"
+                              id="rating-scale-lock"
                             >
-                              {stageError}
-                            </p>
+                              <div className="flex w-full max-w-[380px] flex-col items-center gap-[var(--s-3)] rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[color-mix(in_oklab,var(--p-bg)_94%,transparent)] px-[var(--s-5)] py-[var(--s-5)] text-center shadow-[0_8px_28px_rgb(0_0_0/0.07)] backdrop-blur-[2px] max-sm:px-[var(--s-4)] max-sm:py-[var(--s-4)]">
+                                <span
+                                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-surface text-ink"
+                                  aria-hidden="true"
+                                >
+                                  <LockIcon />
+                                </span>
+                                <div className="flex flex-col gap-1">
+                                  <p
+                                    className="text-[15px] font-medium leading-[1.35] text-ink"
+                                    id="rating-lock-title"
+                                  >
+                                    {mode === "guest"
+                                      ? "Log in or sign up to rate"
+                                      : "Verify your university email to rate"}
+                                  </p>
+                                  <p
+                                    className="text-[length:var(--t-label)] font-normal leading-[1.48] text-support"
+                                    id="rating-lock-desc"
+                                  >
+                                    {mode === "guest"
+                                      ? "Sign in with a student account to submit 1 to 5 ratings for your university."
+                                      : "Confirm your campus email address to unlock 1 to 5 university ratings."}
+                                  </p>
+                                </div>
+                                <Link
+                                  className="btn btn--primary mt-1 max-sm:w-full"
+                                  id="rating-lock-cta"
+                                  to={mode === "guest" ? "/" : "/verify-edu"}
+                                >
+                                  <span>
+                                    {mode === "guest"
+                                      ? "Log in or sign up"
+                                      : "Verify university email"}
+                                  </span>
+                                </Link>
+                              </div>
+                            </div>
                           ) : null}
-                        </fieldset>
+                        </div>
 
                         <footer className="flex items-center justify-between gap-[var(--s-3)] border-t border-[var(--line)] pt-[var(--s-4)] max-sm:flex-col-reverse max-sm:items-stretch">
                           <button
@@ -1153,21 +1129,18 @@ export function RateUniversityPage() {
                           >
                             Previous
                           </button>
-                          <span className="text-[length:var(--t-label)] font-normal text-support max-lg:hidden">
-                            Keys 1–5 to select · Enter for next
-                          </span>
                           <button
                             type="button"
                             className="btn btn--primary max-sm:w-full"
                             id="stage-next-btn"
+                            disabled={isLocked && currentStep >= tags.length - 1}
                             onClick={handleNextStep}
                           >
                             <span id="stage-next-label">
-                              {currentStep === tags.length - 1
+                              {!isLocked && currentStep === tags.length - 1
                                 ? "Review ratings"
                                 : "Next category"}
                             </span>
-                            <ArrowIcon />
                           </button>
                         </footer>
                       </section>
@@ -1253,87 +1226,46 @@ export function RateUniversityPage() {
                           })}
                         </ul>
 
-                        {mode === "eligible" ? (
-                          <form
-                            className="flex flex-col gap-[var(--s-3)]"
-                            id="rating-submit-form"
-                            noValidate
-                            onSubmit={(event) => {
-                              void handleAtomicSubmit(event);
-                            }}
-                          >
-                            <div className="flex items-center justify-between gap-[var(--s-3)] border-t border-[var(--line)] pt-[var(--s-4)] max-sm:flex-col-reverse max-sm:items-stretch">
-                              <button
-                                type="button"
-                                className="btn btn--secondary max-sm:w-full"
-                                id="summary-back-btn"
-                                onClick={() =>
-                                  goToStep(Math.max(0, tags.length - 1), true)
-                                }
-                              >
-                                Previous
-                              </button>
-                              <button
-                                type="submit"
-                                className="btn btn--primary max-sm:w-full"
-                                id="rating-submit"
-                                disabled={!allRated || submitting}
-                              >
-                                <span id="rating-submit-label">
-                                  Submit {tags.length} ratings
-                                </span>
-                                <ArrowIcon />
-                              </button>
-                            </div>
-                            <p
-                              className="uniopinion-status text-[length:var(--t-small)]"
-                              id="rating-form-status"
-                              role="status"
-                              aria-live="polite"
-                              data-state={formStatus.state || undefined}
+                        <form
+                          className="flex flex-col gap-[var(--s-3)]"
+                          id="rating-submit-form"
+                          noValidate
+                          onSubmit={(event) => {
+                            void handleAtomicSubmit(event);
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-[var(--s-3)] border-t border-[var(--line)] pt-[var(--s-4)] max-sm:flex-col-reverse max-sm:items-stretch">
+                            <button
+                              type="button"
+                              className="btn btn--secondary max-sm:w-full"
+                              id="summary-back-btn"
+                              onClick={() =>
+                                goToStep(Math.max(0, tags.length - 1), true)
+                              }
                             >
-                              {formStatus.text}
-                            </p>
-                          </form>
-                        ) : (
-                          <div
-                            className="flex flex-col gap-[var(--s-3)]"
-                            id="summary-preview-lock"
-                          >
-                            <p
-                              className="text-[length:var(--t-small)] font-normal leading-[1.5] text-support"
-                              id="summary-preview-lock-text"
+                              Previous
+                            </button>
+                            <button
+                              type="submit"
+                              className="btn btn--primary max-sm:w-full"
+                              id="rating-submit"
+                              disabled={!allRated || submitting}
                             >
-                              {mode === "guest"
-                                ? "Sign in with a verified student account to submit your permanent campus ratings."
-                                : "Verify your university email to submit official campus scores — your ratings stay saved on this browser while you verify."}
-                            </p>
-                            <div className="flex items-center justify-between gap-[var(--s-3)] border-t border-[var(--line)] pt-[var(--s-4)] max-sm:flex-col-reverse max-sm:items-stretch">
-                              <button
-                                type="button"
-                                className="btn btn--secondary max-sm:w-full"
-                                id="summary-preview-prev-btn"
-                                onClick={() =>
-                                  goToStep(Math.max(0, tags.length - 1), true)
-                                }
-                              >
-                                Previous
-                              </button>
-                              <Link
-                                className="btn btn--primary max-sm:w-full"
-                                id="summary-preview-cta"
-                                to={mode === "guest" ? "/" : "/verify-edu"}
-                              >
-                                <span id="summary-preview-cta-label">
-                                  {mode === "guest"
-                                    ? "Sign in to rate"
-                                    : "Verify university email"}
-                                </span>
-                                <ArrowIcon />
-                              </Link>
-                            </div>
+                              <span id="rating-submit-label">
+                                Submit {tags.length} ratings
+                              </span>
+                            </button>
                           </div>
-                        )}
+                          <p
+                            className="uniopinion-status text-[length:var(--t-small)]"
+                            id="rating-form-status"
+                            role="status"
+                            aria-live="polite"
+                            data-state={formStatus.state || undefined}
+                          >
+                            {formStatus.text}
+                          </p>
+                        </form>
                       </section>
                     )}
                   </div>
@@ -1436,7 +1368,6 @@ export function RateUniversityPage() {
                       }
                     >
                       <span>See university ratings</span>
-                      <ArrowIcon />
                     </Link>
                     <Link
                       className="btn btn--secondary max-sm:w-full"

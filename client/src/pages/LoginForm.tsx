@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowIcon, FormField, FormStatus, type StatusState } from "../components/FormField";
+import { FormField, FormStatus, type StatusState } from "../components/FormField";
 import { loginUser, resendVerificationEmail, type SessionUser } from "../lib/api";
 import { formatValidationSummary, isValidEmail, validateLoginFields } from "../lib/auth";
 
@@ -167,7 +167,6 @@ export function LoginForm({
           disabled={submitting}
         >
           Log in
-          <ArrowIcon />
         </button>
 
         <FormStatus id="login-status" message={status.message} state={status.state} />

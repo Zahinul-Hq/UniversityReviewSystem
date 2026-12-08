@@ -59,7 +59,8 @@ individual page without a product-level design decision.
 
 ## 3. Layout and responsive behavior
 
-- Keep the fixed header consistent: 72px on desktop and 56px on small screens.
+- Keep the fixed header consistent via `--nav`: `72px` on desktop (`>= 1024px`) and tablet (`640px–1023px`), `96px` on mobile (`<= 639px`) for the 2-row app bar (`52px` brand/identity row + `44px` icon tab bar), and `56px` on mobile for single-row `step` onboarding headers.
+- Navbar controls use `rounded-full` pills styled with the shared palette (`--p-bg`, `--p-surface`, `--p-ink`, `--p-muted`, `--p-action`, `--p-accent`) and inline SVG icons, while keeping `>= 44px` touch targets on touch screens. Secondary navigation and account actions open in a `320px` right slide-over drawer on tablet and a full-screen overlay drawer on mobile.
 - Use the system `.wrap` and its shared width/gutter tokens rather than page-specific container
   widths.
 - The auth screen uses a 5:7 introduction/form split on wide screens. It stacks at tablet widths;
@@ -137,10 +138,10 @@ client/
       format.ts                  # Relative/short dates, monograms, score & sessionStorage helpers
       tasteKit.ts                # Runtime bridge for untouched /assets/ motion & moments scripts
     components/
-      Navbar.tsx                 # Shared fixed header (app + step variants) and mobile drawer
+      Navbar.tsx                 # Shared fixed header (desktop bar, tablet bar + 320px slide-over drawer, 2-row mobile icon bar + drawer, and step variant)
       Footer.tsx                 # Compact dark footer (2-col mobile grid, 12-col desktop row)
       InfoPageLayout.tsx         # Shared editorial document layout with section jump links
-      FormField.tsx              # Accessible labeled inputs, selects, arrows, and status helpers
+      FormField.tsx              # Accessible labeled inputs, selects, and status helpers
       PostCard.tsx               # Minimal review post card with @username, campus, sentiment badge, See more, and half-cut endorse pill
       PostingRulesPanel.tsx      # Icon-led posting guidelines (right column >= 768px, open compact panel with Hide/Show < 768px)
       AccountShell.tsx           # Shared 5:7 split onboarding layout and steps rail

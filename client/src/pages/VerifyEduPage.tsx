@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AccountShell, type StepItem } from "../components/AccountShell";
 import {
-  ArrowIcon,
   FormField,
   FormStatus,
   type StatusState,
@@ -459,7 +458,6 @@ export function VerifyEduPage() {
               to="/rate-university"
             >
               Rate your university
-              <ArrowIcon />
             </Link>
             <Link className="btn btn--secondary max-sm:w-full" to="/posts">
               Browse reviews
@@ -578,7 +576,6 @@ export function VerifyEduPage() {
               disabled={busy}
             >
               Send verification link
-              <ArrowIcon />
             </button>
             <FormStatus
               message={requestStatus.message}
@@ -631,7 +628,6 @@ export function VerifyEduPage() {
               }}
             >
               Confirm and verify affiliation
-              <ArrowIcon />
             </button>
             <Link
               className="btn btn--secondary max-sm:w-full"
@@ -692,7 +688,6 @@ export function VerifyEduPage() {
               {view.result.isCurrentSessionUser
                 ? "Rate your university"
                 : "Sign in to UniOpinion"}
-              <ArrowIcon />
             </Link>
             <Link className="btn btn--secondary max-sm:w-full" to="/posts">
               Browse reviews

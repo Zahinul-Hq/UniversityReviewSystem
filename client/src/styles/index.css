@@ -56,7 +56,7 @@ body {
   color: var(--p-ink);
 }
 
-/* Shared nav brand & session additions */
+/* Shared nav brand & redesigned responsive header helpers */
 .nav__logo .brand-logo,
 .brand-logo {
   width: 32px;
@@ -66,15 +66,58 @@ body {
   flex: none;
 }
 
-.nav__link.nav__user {
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+@media (max-width: 639px) {
+  /* Default mobile header is a 2-row bar (52px identity row + 44px icon tab bar); step pages keep 56px */
+  :root:not(:has(.nav--step)) {
+    --nav: 96px;
+  }
+
+  .nav__logo .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
 }
 
-.nav__link.nav__user::before {
-  display: none;
+@media (max-width: 359px) {
+  .nav__logo .brand-logo {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Expand topbar pill hit areas to >= 44px on touch viewports without inflating bar height */
+@media (max-width: 1023px) {
+  .uo-nav-tap {
+    position: relative;
+  }
+
+  .uo-nav-tap::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+  }
+}
+
+.uo-drawer-enter {
+  animation: uniopinion-drawer-in 180ms var(--ease);
+}
+
+@keyframes uniopinion-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uo-drawer-enter {
+    animation: none;
+  }
 }
 
 .nav--step .nav__bar {

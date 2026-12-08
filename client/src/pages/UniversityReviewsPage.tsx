@@ -8,7 +8,6 @@ import {
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Footer } from "../components/Footer";
-import { ArrowIcon } from "../components/FormField";
 import { Navbar } from "../components/Navbar";
 import {
   getCurrentUser,
@@ -348,10 +347,6 @@ export function UniversityReviewsPage() {
 
   const hasSelection = Boolean(selectedUniversityId);
   const showGate = listLoading || Boolean(listError) || universities.length === 0;
-  const metaText =
-    universities.length > 0
-      ? `${universities.length} ${universities.length === 1 ? "university" : "universities"} · 1 to 5 campus scale`
-      : "1 to 5 campus scale";
 
   return (
     <>
@@ -369,42 +364,10 @@ export function UniversityReviewsPage() {
           aria-labelledby="university-results-title"
         >
           <div className="wrap">
-            <div className="flex flex-col gap-[var(--s-5)] pt-[var(--s-6)] pb-[var(--s-9)]">
-              {/* Compact Context Topbar */}
-              <header className="flex items-end justify-between gap-[var(--s-6)] border-b border-[var(--line)] pb-[var(--s-5)] max-lg:flex-col max-lg:items-start max-lg:gap-[var(--s-4)]">
-                <div className="flex max-w-[64ch] flex-col gap-1.5">
-                  <div className="flex flex-wrap items-baseline gap-x-[var(--s-4)] gap-y-[var(--s-2)]">
-                    <h1
-                      id="university-results-title"
-                      className="font-display text-[clamp(24px,2vw,30px)] font-medium leading-[1.16] tracking-[-0.032em] text-ink"
-                    >
-                      University ratings
-                    </h1>
-                    <span
-                      className="text-[length:var(--t-label)] font-normal text-support"
-                      id="university-results-meta"
-                    >
-                      {metaText}
-                    </span>
-                  </div>
-                  <p className="text-[length:var(--t-small)] font-normal leading-[1.5] text-support">
-                    Compare overall campus scores from verified student
-                    evaluations, then select a university to inspect its
-                    category breakdown.
-                  </p>
-                </div>
-
-                <div className="flex flex-none items-center max-sm:w-full">
-                  <Link
-                    className="btn btn--primary max-sm:w-full"
-                    to="/rate-university"
-                  >
-                    <span>Rate your university</span>
-                    <ArrowIcon />
-                  </Link>
-                </div>
-              </header>
-
+            <h1 id="university-results-title" className="sr-only">
+              University ratings
+            </h1>
+            <div className="flex flex-col gap-[var(--s-5)] pt-[var(--s-5)] pb-[var(--s-9)] max-sm:pt-[var(--s-4)]">
               {/* Loading / Empty / Error Gate */}
               {showGate ? (
                 <div
@@ -605,20 +568,6 @@ export function UniversityReviewsPage() {
                               onClick={clearSelection}
                               className="hidden min-h-[44px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--r-sm)] border border-[var(--line)] bg-bg px-[var(--s-3)] text-[length:var(--t-small)] font-medium text-ink max-[800px]:inline-flex"
                             >
-                              <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 14 14"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M11.5 7h-9" />
-                                <path d="M6.5 3 2.5 7l4 4" />
-                              </svg>
                               <span>All universities</span>
                             </button>
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowIcon, FormField, FormStatus, type StatusState } from "../components/FormField";
+import { FormField, FormStatus, type StatusState } from "../components/FormField";
 import {
   getUniversityCatalog,
   registerUser,
@@ -240,7 +240,6 @@ export function SignupForm({ active, focusEmailSignal }: SignupFormProps) {
         disabled={submitting}
       >
         Create account
-        <ArrowIcon />
       </button>
 
       <FormStatus id="signup-status" message={status.message} state={status.state} />
